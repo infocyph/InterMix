@@ -71,17 +71,20 @@ final class StaticRuntimeGenerator
         $manifestJson = $metadata->encode($manifest);
 
         $buildDirectory = $this->stageBuild($filePath, $source, $manifestJson, $build);
-        $this->activateBuild($filePath, $buildDirectory);
+        $artifactPath = realpath($buildDirectory . DIRECTORY_SEPARATOR . StaticRuntimeArtifactMetadata::RUNTIME_NAME);
+        if ($artifactPath === false) {
+            throw new ContainerException('Published static runtime artifact is unavailable.');
+        }
+        $verified = $metadata->validate($artifactPath);
+        if (!hash_equals($build, $verified['build']) || !hash_equals($digest, $verified['digest'])) {
+            throw new ContainerException('Published static runtime does not match the generated build.');
+        }
+        $this->assertEnvironmentMatches($verified, $fallback);
+        $this->assertGraphMatches($verified, $graph);
+        $this->assertFallbackMatches($verified, $fallback, $releaseIdentity);
+        $runtime = $this->attachFallback($this->loadRuntime($artifactPath), $fallback);
 
-        $runtime = $fallback instanceof ConfigurationContainer
-            ? $this->loadPrevalidated(
-                $filePath,
-                $digest,
-                $fallback,
-                $graph,
-                $releaseIdentity,
-            )
-            : $this->loadRuntime($this->artifactPath($filePath));
+        $this->activateBuild($filePath, dirname($artifactPath));
 
         return [
             'runtime' => $runtime,
@@ -90,7 +93,7 @@ final class StaticRuntimeGenerator
             'digest' => $digest,
             'graph' => $graphIdentity,
             'build' => $build,
-            'artifact' => $this->artifactPath($filePath),
+            'artifact' => $artifactPath,
         ];
     }
 

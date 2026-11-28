@@ -172,3 +172,22 @@ it('preserves the active build when publication of a replacement build fails', f
         removeStaticArtifact11Tree($probe);
     }
 });
+
+
+it('rejects corrupted reusable builds without replacing the active artifact', function (): void {
+    $path = staticArtifact11Path();
+
+    try {
+        $first = ContainerBuilder::create()->value('mode', 'first')->compile($path);
+        $second = ContainerBuilder::create()->value('mode', 'second')->compile($path);
+        file_put_contents($first['artifact'], "<?php return null;\n");
+
+        $candidate = ContainerBuilder::create()->value('mode', 'first');
+        expect(fn() => $candidate->compile($path))
+            ->toThrow(ContainerException::class, 'hash')
+            ->and(realpath($path))->toBe($second['artifact'])
+            ->and(ContainerBuilder::loadProductionArtifact($path, $second['graph'])->get('mode'))->toBe('second');
+    } finally {
+        removeStaticArtifact11Tree($path);
+    }
+});
