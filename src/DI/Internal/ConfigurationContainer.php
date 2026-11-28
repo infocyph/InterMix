@@ -42,6 +42,7 @@ final class ConfigurationContainer extends Container
      * Validate fallback seeds against declared scoped entries before scope attachment.
      *
      * @param array<string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertValidScopeSeeds(array $instances): void
     {
@@ -96,6 +97,7 @@ final class ConfigurationContainer extends Container
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function call(string|Closure|callable $target, string|bool|null $method = null): mixed
     {
@@ -459,6 +461,7 @@ final class ConfigurationContainer extends Container
      * Resolve only entries admitted by the native declaration contract.
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function strictGet(string $id): mixed
     {

@@ -104,6 +104,7 @@ final class StaticRuntimeArtifactMetadata
      *
      * @param array<string, array<string, mixed>> $plans
      * @param array<string, string> $skipped
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function graphIdentity(
         DefinitionGraph $graph,
@@ -176,6 +177,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function readCompatible(string $artifactPath): array
     {
@@ -257,6 +259,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function withBuildIdentity(array $manifest): array
     {

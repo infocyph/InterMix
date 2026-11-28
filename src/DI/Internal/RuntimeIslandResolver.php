@@ -30,6 +30,8 @@ final readonly class RuntimeIslandResolver
     /**
      * Resolve a property attribute through the same algorithm as dynamic injection.
      * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function applyAttributedProperty(object $instance, string $declaringClass, string $propertyName): void
     {
@@ -60,6 +62,8 @@ final readonly class RuntimeIslandResolver
     /**
      * Resolve runtime method arguments and invoke the reflected method on its target.
      * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function invokeMethod(object $instance, string $className, string $methodName): mixed
     {

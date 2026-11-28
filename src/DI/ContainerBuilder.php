@@ -76,6 +76,7 @@ final class ContainerBuilder
      * Load a self-contained deployment without reconstructing its builder.
      * Source the expected graph identity from immutable deployment metadata.
      * Artifacts requiring a runtime fallback must use production() instead.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function loadProductionArtifact(
         string $path,
@@ -87,6 +88,8 @@ final class ContainerBuilder
 
     /**
      * Declare an identifier redirect without constructing the target service.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function alias(string $id, string $target): self
     {
@@ -103,6 +106,7 @@ final class ContainerBuilder
      * @param array<int|string, mixed> $arguments
      * @param array<int, string> $tags
      * @param array<string, mixed> $properties
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function autowire(
         string $id,
@@ -128,6 +132,7 @@ final class ContainerBuilder
 
     /**
      * Declare an interface override selected only in the matching environment.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function bindInterfaceForEnv(string $environment, string $interface, string $concrete): self
     {
@@ -139,6 +144,7 @@ final class ContainerBuilder
 
     /**
      * Finalize the graph and return an isolated runtime with locked configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function build(): Container
     {
@@ -149,6 +155,7 @@ final class ContainerBuilder
 
     /**
      * Opt a definition into the explicitly configured persistent value cache.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function cacheDefinition(string $id): self
     {
@@ -245,6 +252,7 @@ final class ContainerBuilder
      * Return the finalized immutable definition graph.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function definitionGraph(): DefinitionGraph
     {
@@ -256,6 +264,7 @@ final class ContainerBuilder
      *
      * Disabled by default. Conversion must return an instance of the parameter's class;
      * classes without the method retain their existing injection behavior.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableAutoBind(bool $enable = true): self
     {
@@ -267,6 +276,7 @@ final class ContainerBuilder
 
     /**
      * Select resolution tracing verbosity; disabling tracing restores the off level.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableDebugTracing(
         bool $enable = true,
@@ -282,6 +292,7 @@ final class ContainerBuilder
 
     /**
      * Control storage of future class bindings without eagerly resolving existing definitions.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableLazyLoading(bool $lazy = true): self
     {
@@ -293,6 +304,7 @@ final class ContainerBuilder
 
     /**
      * Enable method attribute processing before the graph is finalized.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableMethodAttributes(bool $enable = true): self
     {
@@ -304,6 +316,7 @@ final class ContainerBuilder
 
     /**
      * Enable property attribute processing before the graph is finalized.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enablePropertyAttributes(bool $enable = true): self
     {
@@ -327,6 +340,7 @@ final class ContainerBuilder
      * Declare an exportable factory recipe or a closure that requires protected runtime fallback.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function factory(
         string $id,
@@ -345,6 +359,7 @@ final class ContainerBuilder
     /**
      * Finalize configuration and write deployment-specific paths for discoverable classes.
      * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function generatePreload(string $path): self
     {
@@ -356,6 +371,7 @@ final class ContainerBuilder
 
     /**
      * Let a provider add declarations while this builder is still mutable.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function import(ServiceProviderInterface $provider): self
     {
@@ -367,6 +383,7 @@ final class ContainerBuilder
 
     /**
      * Declare an execution-owned scoped value that must be supplied by the active scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function input(string $id): self
     {
@@ -377,6 +394,7 @@ final class ContainerBuilder
 
     /**
      * Record a post-construction hook and its fallback requirement in the frozen graph.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onResolved(string $id, callable $callback): self
     {
@@ -389,6 +407,7 @@ final class ContainerBuilder
 
     /**
      * Record a pre-construction hook and its fallback requirement in the frozen graph.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onResolving(string $id, callable $callback): self
     {
@@ -401,6 +420,7 @@ final class ContainerBuilder
 
     /**
      * Record scope cleanup work for protected fallback execution.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onScopeLeave(string $scope, callable $callback): self
     {
@@ -413,6 +433,7 @@ final class ContainerBuilder
 
     /**
      * Load the artifact against this finalized graph and lock its matching fallback runtime.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function production(string $path): ProductionContainer
     {
@@ -433,6 +454,7 @@ final class ContainerBuilder
 
     /**
      * Load with an expected digest while retaining graph and fallback identity validation.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function productionPrevalidated(string $path, string $digest): ProductionContainer
     {
@@ -487,6 +509,7 @@ final class ContainerBuilder
      * Override lifetime or tags only for the specified environment.
      *
      * @param array<int, string>|null $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefinitionMetaForEnv(
         string $environment,
@@ -512,6 +535,7 @@ final class ContainerBuilder
 
     /**
      * Select the environment used when freezing bindings and definition metadata.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setEnvironment(string $environment): self
     {
@@ -523,6 +547,7 @@ final class ContainerBuilder
 
     /**
      * Remove a declaration and its builder-owned cache and dynamic-service eligibility.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function unbind(string $id): self
     {
@@ -558,6 +583,7 @@ final class ContainerBuilder
 
     /**
      * Declare a literal value without interpreting strings or arrays as executable recipes.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function value(string $id, mixed $value): self
     {
@@ -583,6 +609,7 @@ final class ContainerBuilder
 
     /**
      * Start a consumer-specific override while the configuration is still mutable.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function when(string $consumer): ContextualBindingBuilder
     {
@@ -679,7 +706,10 @@ final class ContainerBuilder
         return $issues;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws \ReflectionException
+     */
     private function autowireIssues(string $id, AutowireDefinition $definition): array
     {
         if (!class_exists($definition->class)) {
@@ -869,6 +899,7 @@ final class ContainerBuilder
      * @template TKey of array-key
      * @param array<TKey, mixed> $values
      * @return array<TKey, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function snapshotMetadata(array $values, string $label): array
     {

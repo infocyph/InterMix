@@ -23,6 +23,7 @@ final class EnvironmentBindingSnapshot
      * @param array<string, mixed> $definitions
      * @param array<string, array<string, mixed>> $contextualBindings
      * @return array<string, class-string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function capture(
         Repository $repository,
@@ -51,6 +52,7 @@ final class EnvironmentBindingSnapshot
 
     /**
      * @param list<string> $pending
+     * @throws \ReflectionException
      */
     private function appendConstructorTypes(string $type, array &$pending): void
     {

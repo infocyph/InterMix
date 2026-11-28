@@ -66,7 +66,11 @@ final class ProductionInvocationPlanner
         return true;
     }
 
-    /** @return list<string>|null */
+    /**
+     * @return list<string>|null
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function dependencies(object $target, string $method): ?array
     {
         $key = $target::class . '::' . strtolower($method);

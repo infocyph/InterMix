@@ -68,6 +68,7 @@ final class CompiledCall
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function closureSettler(callable $closure, array $params = []): mixed
     {

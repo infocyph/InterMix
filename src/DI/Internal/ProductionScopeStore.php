@@ -181,6 +181,7 @@ final class ProductionScopeStore
      * Close nested scopes before releasing the borrowed frame and its attachment count.
      *
      * @param callable(ScopeState): void $beforeClose
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function detach(string $context, ScopeState $scope, callable $beforeClose): void
     {
@@ -252,6 +253,7 @@ final class ProductionScopeStore
      * Run cleanup and close the current frame while enforcing scope ownership.
      *
      * @param callable(ScopeState): void $beforeClose
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function leaveCurrent(ScopeState $sequentialScope, callable $beforeClose): ScopeState
     {
@@ -395,7 +397,10 @@ final class ProductionScopeStore
         }
     }
 
-    /** @param callable(ScopeState): void $beforeClose */
+    /**
+     * @param callable(ScopeState): void $beforeClose
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function closeSequentialScope(ScopeState $scope, callable $beforeClose): ScopeState
     {
         if ($scope->name === 'root') {
@@ -430,6 +435,7 @@ final class ProductionScopeStore
     /**
      * @param callable(ScopeState): void $beforeClose
      * @param list<\Throwable> $failures
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function resetAttached(
         string $context,
@@ -459,6 +465,7 @@ final class ProductionScopeStore
     /**
      * @param callable(ScopeState): void $beforeClose
      * @param list<\Throwable> $failures
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function resetOwnedContext(
         string $context,

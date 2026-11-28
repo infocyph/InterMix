@@ -104,6 +104,7 @@ final class StaticRuntimeGenerator
     /**
      * Validate manifest, content, environment, graph and any required fallback identity before
      * loading.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function load(
         string $filePath,

@@ -403,6 +403,7 @@ final class ExecutionScopeStore
 
     /**
      * Close the current frame and restore its parent, rejecting unsafe shared-scope closure.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function leaveScope(string $context): void
     {

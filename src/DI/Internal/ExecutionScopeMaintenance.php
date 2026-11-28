@@ -66,6 +66,7 @@ trait ExecutionScopeMaintenance
      *
      * @param callable(): void $leaveScope
      * @return array{failures: list<\Throwable>, count: int}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetContext(string $context, callable $leaveScope): array
     {

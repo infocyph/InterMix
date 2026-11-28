@@ -24,6 +24,7 @@ final class StaticInvocationPlanner
      * Plan a callable definition's construction and invocation, retaining unsupported reasons.
      *
      * @return array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}|string
+     * @throws \ReflectionException
      */
     public function plan(DefinitionGraph $graph, string $id, string $className, string $methodName): array|string
     {

@@ -65,6 +65,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Capture an active, container-owned scope for propagation between in-process carriers.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     public function captureScopeContext(): ScopeContext
@@ -145,6 +146,9 @@ class Container implements RuntimeContainerInterface
      * Resolve missing callable arguments through the container while honoring explicit arguments.
      *
      * @param array<int|string, mixed> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function invoke(callable $callable, array $arguments = []): mixed
@@ -156,6 +160,8 @@ class Container implements RuntimeContainerInterface
      * Construct a fresh instance without reusing the service lifetime cache.
      *
      * @param array<int|string, mixed> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[\Override]
     public function make(string $class, array $arguments = []): object
@@ -173,6 +179,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Release the current carrier's scope state and run its cleanup hooks.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     public function resetCurrentExecutionScope(): void
@@ -184,6 +191,7 @@ class Container implements RuntimeContainerInterface
      * Resolve tagged entries lazily; an iterator captured in a scope must remain in that scope.
      *
      * @return iterable<string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     public function tagged(string $tag): iterable
@@ -242,6 +250,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Attach an active scope handle for the callback and detach it afterward.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed
@@ -258,6 +267,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Bind an identifier to another entry using the requested lifetime.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function alias(string $id, string $target, LifetimeEnum $lifetime = LifetimeEnum::Singleton): self
     {
@@ -278,6 +288,7 @@ class Container implements RuntimeContainerInterface
      * Register a definition with lifetime and tags; locked configuration rejects mutations.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function bind(
         string $id,
@@ -333,6 +344,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Copy configuration into another runtime without sharing resolved execution state.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function copyConfigurationInto(self $runtime, bool $locked): void
     {
@@ -367,6 +379,7 @@ class Container implements RuntimeContainerInterface
      * Push an execution scope with supplied seeds; scope names cannot repeat in its ancestry.
      *
      * @param array<string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function enterScope(string $scope, array $instances = []): self
     {
@@ -381,6 +394,7 @@ class Container implements RuntimeContainerInterface
      * @return array<string, mixed>
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     protected function exportGraph(?string $warmFromId = null, bool $clear = false): array
     {
@@ -393,6 +407,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Start a closure binding whose lifetime is selected before registration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function factory(string $id, Closure $factory): PendingFactoryBinding
     {
@@ -405,6 +420,7 @@ class Container implements RuntimeContainerInterface
      * @return array<string, mixed>
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     protected function findByTag(string $tag): array
     {
@@ -576,6 +592,7 @@ class Container implements RuntimeContainerInterface
      * Register a service reused within each scope; omitted definitions use the identifier.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function scoped(string $id, mixed $definition = null, array $tags = []): self
     {
@@ -615,6 +632,7 @@ class Container implements RuntimeContainerInterface
      * Register a service reused by the container; omitted definitions use the identifier.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function singleton(string $id, mixed $definition = null, array $tags = []): self
     {
@@ -627,6 +645,7 @@ class Container implements RuntimeContainerInterface
      * Register a service rebuilt for each resolution; omitted definitions use the identifier.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function transient(string $id, mixed $definition = null, array $tags = []): self
     {
@@ -715,6 +734,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Store a singleton binding using the legacy definition interpretation rules.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function value(string $id, mixed $value): self
     {

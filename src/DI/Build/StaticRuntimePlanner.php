@@ -126,6 +126,7 @@ final class StaticRuntimePlanner
      * @param array<int|string, mixed> $constructorParameters
      * @param array<string, mixed> $propertyParameters
      * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|string
+     * @throws \ReflectionException
      */
     private function classPlan(
         DefinitionGraph $graph,
@@ -272,7 +273,10 @@ final class StaticRuntimePlanner
         return false;
     }
 
-    /** @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|string */
+    /**
+     * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|string
+     * @throws \ReflectionException
+     */
     private function implicitDependencyPlan(DefinitionGraph $graph, string $dependency): array|string
     {
         if (!class_exists($dependency)) {
@@ -334,6 +338,7 @@ final class StaticRuntimePlanner
     /**
      * @param array<int|string, mixed> $definition
      * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|InvocationPlan|string
+     * @throws \ReflectionException
      */
     private function planArrayDefinition(DefinitionGraph $graph, string $id, array $definition): array|string
     {
@@ -354,7 +359,10 @@ final class StaticRuntimePlanner
         return new StaticInvocationPlanner()->plan($graph, $id, $className, $methodName);
     }
 
-    /** @return ServicePlan|string */
+    /**
+     * @return ServicePlan|string
+     * @throws \ReflectionException
+     */
     private function planDefinition(DefinitionGraph $graph, string $id, mixed $definition): array|string
     {
         if ($graph->requiresDynamicService($id)) {
