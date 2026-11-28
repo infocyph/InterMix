@@ -2,10 +2,18 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
+use ArrayAccess;
+use BadMethodCallException;
+use DateInterval;
+use DateTimeImmutable;
+use DateTimeInterface;
+use Error;
 use Infocyph\InterMix\DI\Attribute\Inject;
 use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\ContainerBuilder;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Invoker;
 use Infocyph\InterMix\DI\Invoker\GenericCall;
 use Infocyph\InterMix\DI\Support\DebugTracer;
@@ -17,8 +25,13 @@ use Infocyph\InterMix\Fence\Fence;
 use Infocyph\InterMix\Internal\AtomicFileWriter;
 use Infocyph\InterMix\Remix\MacroMix;
 use Infocyph\InterMix\Serializer\ClosureSerializer;
+use InvalidArgumentException;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use ReflectionMethod;
+use RuntimeException;
+use stdClass;
+use TypeError;
 
 final class ReleaseMethodTarget
 {
@@ -266,7 +279,7 @@ return true;
     }
 }
 
-function releaseContainer(string $suffix): Container
+function releaseContainer(string $suffix): ConfigurationContainer
 {
     return new ConfigurationContainer('release-' . $suffix . '-' . uniqid());
 }

@@ -2,15 +2,21 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Integration;
+
+use Closure;
+use DateInterval;
+use DateTimeInterface;
 use Infocyph\CacheLayer\Cache\Cache;
-use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
-use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use RuntimeException;
+use stdClass;
 
 final class IntegrationCacheItem implements CacheItemInterface
 {
@@ -175,7 +181,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
     }
 }
 
-function cacheLayerContainer(string $alias): Container
+function cacheLayerContainer(string $alias): ConfigurationContainer
 {
     return new ConfigurationContainer('cachelayer.' . $alias);
 }
