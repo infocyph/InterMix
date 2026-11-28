@@ -25,12 +25,15 @@ test('feature modules respect InterMix dependency boundaries', function () {
         );
 
         foreach ($files as $file) {
-            if (!$file->isFile() || $file->getExtension() !== 'php') {
+            if (!$file instanceof SplFileInfo || !$file->isFile() || $file->getExtension() !== 'php') {
                 continue;
             }
 
             $source = file_get_contents($file->getPathname());
             expect($source)->toBeString();
+            if ($source === false) {
+                throw new RuntimeException('Unable to read architecture source file.');
+            }
 
             foreach ($forbiddenModules as $forbiddenModule) {
                 expect($source)->not->toContain("Infocyph\\InterMix\\$forbiddenModule");

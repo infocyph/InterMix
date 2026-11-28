@@ -327,7 +327,7 @@ class ParameterResolver
 
         return match (true) {
             $type instanceof ReflectionNamedType => [[$type]],
-            $type instanceof ReflectionIntersectionType => [$type->getTypes()],
+            $type instanceof ReflectionIntersectionType => [$this->namedIntersectionMembers($type)],
             !$type instanceof ReflectionUnionType => [],
             default => $this->unionTypeGroups($type),
         };
@@ -427,6 +427,15 @@ class ParameterResolver
         return $this->reflectorCacheKey($reflector)
             . "|$type|ma:"
             . ($this->repository->isMethodAttributeEnabled() ? '1' : '0');
+    }
+
+    /** @return list<ReflectionNamedType> */
+    private function namedIntersectionMembers(ReflectionIntersectionType $type): array
+    {
+        /** @var list<ReflectionNamedType> $members */
+        $members = $type->getTypes();
+
+        return $members;
     }
 
     /**
@@ -614,7 +623,7 @@ class ParameterResolver
         foreach ($type->getTypes() as $candidate) {
             $groups[] = $candidate instanceof ReflectionNamedType
                 ? [$candidate]
-                : $candidate->getTypes();
+                : $this->namedIntersectionMembers($candidate);
         }
 
         return $groups;

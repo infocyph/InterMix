@@ -320,7 +320,10 @@ final class StaticCompoundTypePlanner
     /** @return list<ReflectionNamedType> */
     private function namedIntersectionMembers(ReflectionIntersectionType $type): array
     {
-        return $type->getTypes();
+        /** @var list<ReflectionNamedType> $members */
+        $members = $type->getTypes();
+
+        return $members;
     }
 
     /** @param ReflectionClass<object> $consumer */
