@@ -481,6 +481,9 @@ final class StaticRuntimeGenerator
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function stageBuild(
         string $filePath,
         string $source,
@@ -530,6 +533,9 @@ final class StaticRuntimeGenerator
         }
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private function writeStagedBuild(
         string $staging,
         string $source,

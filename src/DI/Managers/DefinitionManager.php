@@ -43,6 +43,7 @@ class DefinitionManager implements ArrayAccess
      *
      * @param array<int|string, mixed> $definitions
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function addDefinitions(array $definitions): self
     {
@@ -143,6 +144,7 @@ class DefinitionManager implements ArrayAccess
     /**
      * Remove a declaration and invalidate its associated repository state.
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function unbind(string $id): self
     {
@@ -156,6 +158,7 @@ class DefinitionManager implements ArrayAccess
      *
      * @return array{hits: int, written: int, skipped: int, failed: int}
      * @throws ContainerException|InvalidArgumentException|ReflectionException
+     * @throws \Throwable
      */
     public function warmDefinitionCache(bool $rotateGeneration = false): array
     {
@@ -217,6 +220,9 @@ class DefinitionManager implements ArrayAccess
                 || $definition instanceof RuntimeFactoryDefinition);
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function commitDefinitionCache(CacheItemPoolInterface $cache): bool
     {
         try {

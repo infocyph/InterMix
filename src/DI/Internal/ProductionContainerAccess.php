@@ -11,6 +11,7 @@ abstract class ProductionContainerAccess extends ProductionContainer
 {
     /**
      * Attach a caller-supplied fallback through the protected production runtime boundary.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function attachFallback(
         ProductionContainer $runtime,

@@ -45,6 +45,7 @@ final class RunwireIntegration
 
     /**
      * Declare the Runwire runtime, request and coroutine inputs needed by execution boundaries.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function registerInputs(ContainerBuilder $builder): ContainerBuilder
     {

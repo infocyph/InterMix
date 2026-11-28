@@ -63,6 +63,7 @@ final class ContextualBindingBuilder
 
     /**
      * Resolve this consumer's dependency through an explicit runtime or exportable factory.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function giveFactory(Closure|FactoryDefinition $factory): Container|ContainerBuilder
     {
@@ -89,6 +90,7 @@ final class ContextualBindingBuilder
 
     /**
      * Supply a literal without interpreting it as a factory or class recipe.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function giveValue(mixed $value): Container|ContainerBuilder
     {

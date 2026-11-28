@@ -71,6 +71,8 @@ final readonly class DefinitionGraph
      * @param array<int, string> $resolvingHookIds
      * @param array<int, string> $resolvedHookIds
      * @param array<int, string> $scopeLeaveHookScopes
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public static function from(
         Repository $repository,

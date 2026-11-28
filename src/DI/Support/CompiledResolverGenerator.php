@@ -205,6 +205,7 @@ final class CompiledResolverGenerator
      * @param DefinitionGraph $graph Immutable build-time container state.
      * @param string $definition Registered class-string definition.
      * @return array{code: string|null, signature: array<string, mixed>|null, reason: string}
+     * @throws \ReflectionException
      */
     private function compileClassDefinition(DefinitionGraph $graph, string $definition): array
     {
@@ -215,6 +216,7 @@ final class CompiledResolverGenerator
      * @param DefinitionGraph $graph Immutable build-time container state.
      * @param mixed $definition Registered container definition.
      * @return array{code: string|null, signature: array<string, mixed>|null, reason: string}
+     * @throws \ReflectionException
      */
     private function compileEntry(DefinitionGraph $graph, mixed $definition): array
     {

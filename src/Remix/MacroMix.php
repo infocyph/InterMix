@@ -99,6 +99,7 @@ trait MacroMix
      *                             or an instance of the class.
      * @throws ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     public static function loadMacrosFromAnnotations(string|object $class): void
     {
@@ -132,6 +133,7 @@ trait MacroMix
      *
      * @param array<string, callable> $config An associative array where keys are
      *                                        macro names and values are callable macros.
+     * @throws \RuntimeException
      */
     public static function loadMacrosFromConfig(array $config): void
     {

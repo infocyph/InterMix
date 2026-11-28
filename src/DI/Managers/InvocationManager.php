@@ -63,6 +63,7 @@ class InvocationManager
      *
      * @throws ContainerException|ReflectionException|InvalidArgumentException
      * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     * @throws \Throwable
      */
     public function call(string|Closure|callable $classOrClosure, string|bool|null $method = null): mixed
     {
@@ -86,6 +87,7 @@ class InvocationManager
      *
      * @throws ContainerException|InvalidArgumentException|ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     * @throws \Exception
      */
     public function get(string $id): mixed
     {
@@ -125,6 +127,7 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function getLegacy(string $id): mixed
     {
@@ -171,6 +174,7 @@ class InvocationManager
      * Resolve a declared service and expose its recorded post-construction method result.
      *
      * @throws ContainerException|InvalidArgumentException|ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      */
     public function getReturn(string $id): mixed
     {
@@ -184,6 +188,9 @@ class InvocationManager
      *
      * @internal
      * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function getReturnLegacy(string $id): mixed
     {
@@ -234,6 +241,7 @@ class InvocationManager
      * @param array<int|string, mixed> $arguments
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function make(string $class, array $arguments = []): object
     {
@@ -325,6 +333,7 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      */
     private function callDefinition(string $id, string|bool|null $method): mixed
     {
@@ -339,6 +348,9 @@ class InvocationManager
         return $service->{$method}();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function findResolvedScoped(string $id, string &$scope, mixed &$resolved): bool
     {
         $this->assertScopedResolutionAllowed($id);
@@ -401,6 +413,11 @@ class InvocationManager
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveAndCache(string $id, bool $cacheable, ?string $scope): mixed
     {
         if ($scope === null && $cacheable) {
@@ -423,6 +440,7 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \InvalidArgumentException
      */
     private function resolveAndCacheDirect(string $id, bool $cacheable, ?string $scope): mixed
     {
@@ -449,6 +467,11 @@ class InvocationManager
         return $resolved;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveAndCacheGuarded(
         string $id,
         bool $cacheable,
@@ -466,6 +489,11 @@ class InvocationManager
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveAndCacheSingleton(string $id, ?ConcurrentRepository $repository): mixed
     {
         $constructionOwner = $repository !== null && $repository->beginSingletonConstruction($id)
@@ -498,6 +526,7 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveUncached(string $id, LifetimeEnum $lifetime, ?AliasDefinition $alias, string $scope): mixed
     {

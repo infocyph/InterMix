@@ -44,6 +44,7 @@ final class ProductionFallbackState
      * @param array<string, array{exists: bool, definition: mixed, lifetime: \Infocyph\InterMix\DI\Support\LifetimeEnum, tags: array<int, string>}> $snapshots
      * @param array<string, mixed> $bridges
      * @return array<string, true>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function restoreDefinitions(ConfigurationContainer $fallback, array $snapshots, array $bridges): array
     {

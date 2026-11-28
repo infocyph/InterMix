@@ -41,6 +41,8 @@ final readonly class FactoryDefinition
      *
      * @param class-string $class
      * @param array<int, scalar|array<array-key, mixed>|ServiceReference|null> $arguments
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public static function construct(string $class, array $arguments = []): self
     {
@@ -53,6 +55,7 @@ final readonly class FactoryDefinition
      * @param class-string $class
      * @param array<int, scalar|array<array-key, mixed>|ServiceReference|null> $arguments
      * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public static function staticFactory(string $class, string $method, array $arguments = []): self
     {

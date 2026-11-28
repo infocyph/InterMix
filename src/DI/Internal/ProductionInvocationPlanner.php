@@ -40,6 +40,8 @@ final class ProductionInvocationPlanner
      * @param array<int|string, mixed> $arguments
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function invoke(
         callable $callable,

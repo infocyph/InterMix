@@ -115,6 +115,7 @@ class DefinitionResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function getFromCacheOrResolve(string $name, bool $skipExternalCache = false): mixed
     {
@@ -138,6 +139,9 @@ class DefinitionResolver
         }
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function persistDefinition(
         CacheItemPoolInterface $cache,
         CacheItemInterface $item,
@@ -184,6 +188,8 @@ class DefinitionResolver
     /**
      * @param array<int, mixed> $definition
      * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function resolveArrayDefinition(array $definition): mixed
     {
@@ -203,7 +209,10 @@ class DefinitionResolver
         return $method !== null ? $resolved->returned : $resolved->instance;
     }
 
-    /** @param array<int|string, mixed> $definition */
+    /**
+     * @param array<int|string, mixed> $definition
+     * @throws \ReflectionException
+     */
     private function resolveArrayDefinitionTracked(string $name, array $definition): mixed
     {
         $class = $definition[0] ?? null;
@@ -214,6 +223,11 @@ class DefinitionResolver
         return $this->resolveArrayDefinition(array_values($definition));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveAutowireDefinition(
         string $name,
         AutowireDefinition $definition,
@@ -232,6 +246,11 @@ class DefinitionResolver
         )->instance;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveClassDefinition(string $name, string $definition): mixed
     {
         [$classResolver] = $this->resolvers();
@@ -245,6 +264,11 @@ class DefinitionResolver
         )->instance;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveClosure(Closure $definition): mixed
     {
         [, $parameterResolver] = $this->resolvers();
@@ -302,6 +326,11 @@ class DefinitionResolver
         return $value;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveTracked(string $name, bool $skipExternalCache): mixed
     {
         $context = $this->beginResolutionEntry(

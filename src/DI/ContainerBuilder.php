@@ -330,6 +330,9 @@ final class ContainerBuilder
      * Build an isolated runtime and export its optionally warmed dependency trace.
      *
      * @return array<string, mixed>
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function exportGraph(?string $warmFromId = null, bool $clear = false): array
     {
@@ -360,6 +363,7 @@ final class ContainerBuilder
      * Finalize configuration and write deployment-specific paths for discoverable classes.
      * @throws \ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \RuntimeException
      */
     public function generatePreload(string $path): self
     {
@@ -849,7 +853,10 @@ final class ContainerBuilder
         return $graph;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws \ReflectionException
+     */
     private function graphIssues(): array
     {
         $repository = $this->configuration->getRepository();

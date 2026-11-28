@@ -81,6 +81,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Use a supported compiled invocation recipe, otherwise delegate to the runtime invoker.
      *
      * @param array<int|string, mixed> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     #[\Override]
     final public function invoke(callable $callable, array $arguments = []): mixed
@@ -97,6 +100,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Construct a fresh instance through the runtime invoker without reusing lifetime caches.
      *
      * @param array<int|string, mixed> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[\Override]
     final public function make(string $class, array $arguments = []): object
@@ -230,6 +235,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Delegate an unsupported property attribute to the shared runtime injection algorithm.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     final protected function applyCompiledRuntimePropertyAttribute(
         object $instance,
@@ -441,6 +447,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Resolve through the fallback's declaration contract, without legacy class discovery.
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     final protected function fallbackGet(string $id): mixed
     {
@@ -462,6 +469,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * @return array<string, mixed>
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     final protected function findByTag(string $tag): array
     {
@@ -545,6 +553,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Execute a method requiring runtime reflection through the shared injection island.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     final protected function invokeCompiledRuntimeMethod(
         object $instance,
@@ -632,6 +641,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Return this runtime for container interfaces, otherwise resolve a fallback declaration.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     final protected function runtimeSelfOrFallback(string $id): mixed
     {
@@ -676,6 +687,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         array_push($failures, ...array_slice($failure->cleanupFailures, 0, 32 - count($failures)));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertTaggedScope(?ScopeContext $scopeContext): void
     {
         if ($scopeContext instanceof ScopeContext) {
@@ -720,6 +734,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function detachScopeContext(string $context, ScopeState $scope, bool $synchronizeFallback): void
     {
         if (!$this->productionScopes instanceof ProductionScopeStore) {
@@ -734,6 +751,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         $this->refreshScopeActivity();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function dynamic(): ConfigurationContainer
     {
         if (!$this->fallback instanceof ConfigurationContainer) {
@@ -777,6 +797,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function leaveScopeAfter(Throwable $workFailure): void
     {
@@ -844,6 +865,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * @param array<int, string> $compiledIds
      * @return iterable<string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function taggedValues(
         string $tag,

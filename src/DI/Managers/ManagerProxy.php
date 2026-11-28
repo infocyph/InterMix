@@ -101,6 +101,7 @@ trait ManagerProxy
      * @param string $id The service or parameter ID
      * @param mixed $definition The service definition or parameter value
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     public function __set(string $id, mixed $definition): void
     {
@@ -138,6 +139,7 @@ trait ManagerProxy
      * @throws InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function offsetGet(mixed $offset): mixed
     {

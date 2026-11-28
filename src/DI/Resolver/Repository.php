@@ -495,6 +495,7 @@ class Repository
 
     /**
      * Resolve effective lifetime through aliases and expose the alias wrapper when present.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function getDefinitionLifetime(string $id, ?AliasDefinition &$alias = null): LifetimeEnum
     {

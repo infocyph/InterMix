@@ -72,6 +72,7 @@ class OptionsManager implements ArrayAccess
      * Opt into public static fromBoundValue conversion before configuration is locked.
      *
      * Disabled by default; compatible objects and nullable null arguments pass through unchanged.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableAutoBind(bool $enable = true): self
     {
@@ -126,6 +127,7 @@ class OptionsManager implements ArrayAccess
      * @param string $path The path to the preload file.
      *
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     public function generatePreload(string $path): self
     {

@@ -214,6 +214,9 @@ trait ExecutionScopeMaintenance
         $state->resolvedScoped = [];
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function resetLogicalState(string $context, ExecutionScopeState $state): void
     {
         $attached = $state->attachedScope;

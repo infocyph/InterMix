@@ -106,6 +106,9 @@ class ClassResolver
      * Resolve the reflected class using current resources and return only its instance.
      *
      * @param ReflectionClass<object> $class
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function resolveClassInstance(ReflectionClass $class): object
     {
@@ -117,6 +120,7 @@ class ClassResolver
      * applicable.
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function resolveInject(Inject $inject): mixed
     {
@@ -218,6 +222,8 @@ class ClassResolver
      * @param array<int|string, mixed> $supplied
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     private function invokeResolvedMethod(
         string $className,
@@ -279,6 +285,7 @@ class ClassResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     private function resolveClassResources(
         ReflectionClass $class,
@@ -414,6 +421,7 @@ class ClassResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     private function resolveMake(
         ReflectionClass $class,

@@ -254,6 +254,7 @@ class ParameterResolver
      * @param ReflectionClass<object> $dependency
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function resolveContextualDependency(string $consumer, ReflectionClass $dependency): mixed
     {

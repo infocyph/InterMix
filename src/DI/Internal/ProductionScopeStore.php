@@ -273,6 +273,7 @@ final class ProductionScopeStore
      *
      * @param callable(ScopeState): void $beforeClose
      * @param list<\Throwable> $failures
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetCurrent(
         ScopeState $sequentialScope,
@@ -497,6 +498,7 @@ final class ProductionScopeStore
     /**
      * @param callable(ScopeState): void $beforeClose
      * @param list<\Throwable> $failures
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function resetSequential(
         ScopeState $scope,

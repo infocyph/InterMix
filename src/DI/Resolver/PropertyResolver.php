@@ -170,7 +170,10 @@ class PropertyResolver
         return false;
     }
 
-    /** @throws ContainerException|ReflectionException|InvalidArgumentException */
+    /**
+     * @throws ContainerException|ReflectionException|InvalidArgumentException
+     * @throws \Exception
+     */
     private function resolveAttributedValue(ReflectionProperty $property): mixed
     {
         $inject = $property->getAttributes(Inject::class)[0] ?? null;
@@ -198,7 +201,10 @@ class PropertyResolver
         return AttributeResolution::Unresolved;
     }
 
-    /** @throws ContainerException|ReflectionException|InvalidArgumentException */
+    /**
+     * @throws ContainerException|ReflectionException|InvalidArgumentException
+     * @throws \Exception
+     */
     private function resolveWithoutArgument(ReflectionProperty $property): mixed
     {
         $type = $property->getType();

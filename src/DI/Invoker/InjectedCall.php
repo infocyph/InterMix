@@ -63,6 +63,7 @@ final readonly class InjectedCall
      * @param array<int|string, mixed> $constructorParameters Ephemeral constructor arguments.
      * @param array<int|string, mixed> $methodParameters Ephemeral method arguments.
      * @throws ReflectionException|ContainerException
+     * @throws \InvalidArgumentException
      */
     public function classSettler(
         string|object $class,

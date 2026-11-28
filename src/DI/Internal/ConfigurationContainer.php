@@ -217,6 +217,7 @@ final class ConfigurationContainer extends Container
 
     /**
      * Create an isolated configuration-capable runtime, optionally locked against mutation.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function forkConfigurationRuntime(bool $locked = true): self
     {
@@ -270,6 +271,7 @@ final class ConfigurationContainer extends Container
 
     /**
      * Resolve an entry using legacy post-construction method-return semantics.
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      */
     public function getReturn(string $id): mixed
     {
@@ -393,6 +395,9 @@ final class ConfigurationContainer extends Container
      * @param array<array-key, mixed>|string|Closure|callable|null $spec
      * @param array<int|string, mixed> $parameters
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function resolveNow(string|Closure|callable|array|null $spec, array $parameters = []): mixed
     {

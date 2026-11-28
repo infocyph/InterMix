@@ -92,7 +92,10 @@ final class StaticRuntimePlanner
         return [];
     }
 
-    /** @return array{array<int|string, ServicePlan>, array<int|string, string>} */
+    /**
+     * @return array{array<int|string, ServicePlan>, array<int|string, string>}
+     * @throws \ReflectionException
+     */
     private function buildPlans(DefinitionGraph $graph): array
     {
         $plans = [];
@@ -199,6 +202,7 @@ final class StaticRuntimePlanner
      * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, string> $skipped
      * @return array<int|string, ServicePlan>
+     * @throws \ReflectionException
      */
     private function expandImplicitClasses(
         DefinitionGraph $graph,

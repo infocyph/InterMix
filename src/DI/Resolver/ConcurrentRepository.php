@@ -218,6 +218,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Run bounded cleanup, release carrier-local values and restore the parent frame.
      * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     public function leaveScope(): void
@@ -251,6 +252,7 @@ final class ConcurrentRepository extends Repository
      * carrier closes only its nested child frames and then releases its lease;
      * it never closes the shared owning scope.
      * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetCurrentExecutionScope(): void
     {
@@ -439,6 +441,9 @@ final class ConcurrentRepository extends Repository
         $this->rootContextActive = true;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     */
     private function resetSequentialExecutionScope(): void
     {
         $failures = [];

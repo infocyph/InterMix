@@ -32,6 +32,10 @@ trait ResolvesAssociativeParameters
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     private function autoBindParameter(ReflectionParameter $parameter, mixed $value): mixed
     {
         $type = $parameter->getType();
@@ -145,6 +149,7 @@ trait ResolvesAssociativeParameters
      * @param array<int, array<int, \ReflectionNamedType>> $groups
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveCompatibleDefinition(ReflectionParameter $parameter, array $groups): mixed
     {
@@ -172,6 +177,7 @@ trait ResolvesAssociativeParameters
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function resolveContextualGroups(ReflectionFunctionAbstract $reflector, ReflectionParameter $parameter, array $groups): mixed
     {
@@ -217,6 +223,13 @@ trait ResolvesAssociativeParameters
         return AttributeResolution::Unresolved;
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     private function resolveIndividualAttribute(
         ReflectionParameter $param,
         mixed $attributeValue,
@@ -325,6 +338,10 @@ trait ResolvesAssociativeParameters
      * @param array<int|string, mixed> $suppliedParameters
      * @param array<string, mixed> $parameterAttribute
      * @param array<string, mixed> $processed
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function tryResolveAssociative(
         ReflectionFunctionAbstract $reflector,

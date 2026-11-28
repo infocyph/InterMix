@@ -149,6 +149,7 @@ class Container implements RuntimeContainerInterface
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     #[\Override]
     public function invoke(callable $callable, array $arguments = []): mixed
@@ -268,6 +269,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Bind an identifier to another entry using the requested lifetime.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     protected function alias(string $id, string $target, LifetimeEnum $lifetime = LifetimeEnum::Singleton): self
     {
@@ -289,6 +291,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<int, string> $tags
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     protected function bind(
         string $id,
@@ -305,6 +308,7 @@ class Container implements RuntimeContainerInterface
      * Wrap a runtime closure for direct invocation with this configuration container.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function bindFactory(
         string $id,
@@ -329,6 +333,7 @@ class Container implements RuntimeContainerInterface
      * Write the legacy compiled resolver and optionally activate it on this configuration.
      *
      * @throws ContainerException|ReflectionException
+     * @throws \RuntimeException
      */
     protected function compileTo(string $path, bool $load = false): self
     {
@@ -367,6 +372,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Control how future class bindings are stored without eagerly resolving existing entries.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function enableLazyLoading(bool $lazy = true): self
     {
@@ -448,6 +454,7 @@ class Container implements RuntimeContainerInterface
      * Create an isolated runtime from this container's finalized configuration.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function forkRuntime(bool $locked = true): self
     {
@@ -534,6 +541,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Register a callback that may supply definitions when legacy resolution misses.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function onMissing(callable $callback): self
     {
@@ -544,6 +552,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Register a callback invoked after a service finishes construction.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function onResolved(string $id, callable $callback): self
     {
@@ -554,6 +563,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Register a callback invoked before a service begins construction.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function onResolving(string $id, callable $callback): self
     {
@@ -564,6 +574,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Register cleanup work for the named scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function onScopeLeave(string $scope, callable $callback): self
     {
@@ -593,6 +604,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<int, string> $tags
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     protected function scoped(string $id, mixed $definition = null, array $tags = []): self
     {
@@ -603,6 +615,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Select environment overrides and invalidate resolution state affected by the change.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function setEnvironment(string $env): self
     {
@@ -616,6 +629,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param class-string<InjectedCall|GenericCall> $resolverClass
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function setResolverClass(string $resolverClass): void
     {
@@ -633,6 +647,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<int, string> $tags
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     protected function singleton(string $id, mixed $definition = null, array $tags = []): self
     {
@@ -646,6 +661,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<int, string> $tags
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     protected function transient(string $id, mixed $definition = null, array $tags = []): self
     {
@@ -656,6 +672,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Remove a definition and invalidate the resolution state associated with it.
+     * @throws \InvalidArgumentException
      */
     protected function unbind(string $id): self
     {
@@ -735,6 +752,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Store a singleton binding using the legacy definition interpretation rules.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     protected function value(string $id, mixed $value): self
     {

@@ -197,6 +197,7 @@ final readonly class GenericCall
      *
      * @throws ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function resolveArrayDefinition(array $definition): mixed
     {
@@ -214,6 +215,7 @@ final readonly class GenericCall
     /**
      * @throws ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function resolveScalarDefinition(mixed $definition): mixed
     {
