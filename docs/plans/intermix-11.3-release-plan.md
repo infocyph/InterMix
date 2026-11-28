@@ -36,3 +36,5 @@ PHP 8.6 memory evidence: 607 passed / 1 failed (original stateless closure test)
 Batch E compiler type contracts: canonical service-plan shape now records optional method parameter names and static dispatch, with explicit PHPStan/Psalm aliases and shared imports in planners/renderers. This avoids divergent plan schemas; hosted analyzer verification pending.
 
 Compiler plan import follow-up plus nullable ownership guards in singleton construction and Runwire scope forwarding. Preserves existing ownership conditions. No broad analyzer workarounds.
+
+6ddd401 hosted evidence: native PHP 8.5 extension matrix, Pest across supported PHP versions, all three release regression jobs, benchmarks and documentation passed. Comment policy/Pint and analyzers remain red. Compiler alias failure traced to Psalm class-string<object> restriction, direct PHPDoc aliases need array shapes for comment-policy compatibility. Corrected native type annotations, unused imports, test narrowing, and nullsafe findings. No suppression or analyzer exclusions. Experiment PR #2 remains separate. Fresh CI required.

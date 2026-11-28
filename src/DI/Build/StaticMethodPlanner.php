@@ -24,7 +24,7 @@ final class StaticMethodPlanner
      *
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $supplied
-     * @return MethodPlan|string
+     * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}|string
      */
     public function explicitPlan(
         DefinitionGraph $graph,
@@ -49,7 +49,7 @@ final class StaticMethodPlanner
      * Plan the configured or attributed post-construction method, or null when none applies.
      *
      * @param ReflectionClass<object> $class
-     * @return MethodPlan|null
+     * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}|null
      */
     public function plan(DefinitionGraph $graph, ReflectionClass $class): ?array
     {
@@ -93,7 +93,7 @@ final class StaticMethodPlanner
 
     /**
      * @param array<int|string, mixed> $supplied
-     * @return MethodPlan
+     * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}
      */
     private function planMethod(DefinitionGraph $graph, ReflectionMethod $method, array $supplied): array
     {
@@ -162,7 +162,7 @@ final class StaticMethodPlanner
         return is_array($parameters) ? $parameters : [];
     }
 
-    /** @return MethodPlan */
+    /** @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool} */
     private function runtimePlan(ReflectionMethod $method): array
     {
         return [

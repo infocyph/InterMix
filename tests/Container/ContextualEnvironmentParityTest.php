@@ -34,6 +34,9 @@ test('named contextual literals and environment aliases have dynamic and compile
     try {
         foreach ([$builder->build(), $builder->production($path)] as $runtime) {
             $consumer = $runtime->get(BatchBConsumer::class);
+            if (!$consumer instanceof BatchBConsumer) {
+                throw new RuntimeException('Expected contextual consumer.');
+            }
             expect($consumer->limit)->toBe(0)
                 ->and($consumer->enabled)->toBeFalse()
                 ->and($consumer->label)->toBeNull()

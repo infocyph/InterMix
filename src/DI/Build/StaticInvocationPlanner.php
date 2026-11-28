@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\DI\Build;
 
-use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Internal\ReflectionResource;
 
 /**
@@ -23,7 +22,7 @@ final class StaticInvocationPlanner
     /**
      * Plan a callable definition's construction and invocation, retaining unsupported reasons.
      *
-     * @return InvocationPlan|string
+     * @return array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}|string
      */
     public function plan(DefinitionGraph $graph, string $id, string $className, string $methodName): array|string
     {

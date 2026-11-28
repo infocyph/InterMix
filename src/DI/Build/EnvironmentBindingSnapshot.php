@@ -22,7 +22,7 @@ final class EnvironmentBindingSnapshot
      *
      * @param array<string, mixed> $definitions
      * @param array<string, array<string, mixed>> $contextualBindings
-     * @return array<string, string>
+     * @return array<string, class-string>
      */
     public function capture(
         Repository $repository,
@@ -105,7 +105,7 @@ final class EnvironmentBindingSnapshot
 
     /**
      * @param list<string> $pending
-     * @param array<string, string> $bindings
+     * @param array<string, class-string> $bindings
      */
     private function resolveEnvironmentType(
         Repository $repository,
@@ -137,7 +137,7 @@ final class EnvironmentBindingSnapshot
         $types = [];
         foreach ($definitions as $id => $definition) {
             if ($definition instanceof AutowireDefinition) {
-                if (is_string($id) && interface_exists($id)) {
+                if (interface_exists($id)) {
                     $types[] = $id;
                 }
                 $types[] = $definition->class;

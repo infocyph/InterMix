@@ -78,7 +78,7 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param ClassPlan $plan
+     * @param array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function classConstruction(array $plan, array $slots): string
@@ -92,7 +92,7 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param ClassPlan $plan
+     * @param array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function classServiceStatements(array $plan, array $slots): string
@@ -110,7 +110,7 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param FactoryPlan $plan
+     * @param array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function factoryExpression(array $plan, array $slots): string
@@ -129,7 +129,7 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param AliasPlan $plan
+     * @param array{kind: 'alias', target: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function renderAliasMethod(
@@ -161,7 +161,7 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param ClassPlan $plan
+     * @param array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function renderClassMethod(
@@ -205,7 +205,7 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param ClassPlan $plan
+     * @param array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function renderClassReturn(array $plan, array $slots, string $assignment = ''): string
@@ -354,7 +354,7 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param FactoryPlan $plan
+     * @param array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function renderFactoryMethod(
@@ -650,7 +650,7 @@ final class StaticRuntimeRenderer
         return $source . "        };\n    }\n\n";
     }
 
-    /** @param ValuePlan $plan */
+    /** @param array{kind: 'value', code: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} $plan */
     private function renderValueMethod(
         DefinitionGraph $graph,
         string $id,

@@ -426,7 +426,7 @@ class InvocationManager
         } finally {
             $this->popLifetime();
             if ($constructionOwner) {
-                $repository?->endSingletonConstruction($id);
+                $repository->endSingletonConstruction($id);
             }
         }
     }

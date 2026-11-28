@@ -20,7 +20,7 @@ final class StaticFactoryPlanner
      * Translate an exportable constructor or static factory into literal and service-slot
      * arguments.
      *
-     * @return FactoryPlan
+     * @return array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
      */
     public function plan(DefinitionGraph $graph, string $id, FactoryDefinition $definition): array
     {

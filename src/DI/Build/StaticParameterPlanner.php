@@ -123,8 +123,8 @@ final class StaticParameterPlanner
 
     /**
      * @param ReflectionClass<object> $consumer
-     * @param ServiceArgument $argument
-     * @return ServiceArgument
+     * @param array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool} $argument
+     * @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
      */
     private function autoBindArgument(
         DefinitionGraph $graph,
@@ -209,7 +209,7 @@ final class StaticParameterPlanner
      * @param ReflectionClass<object> $consumer
      * @param array<int|string, mixed> $supplied
      * @param array<string, ServiceArgument> $attributeArguments
-     * @return ServiceArgument|string
+     * @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|string
      */
     private function parameterPlan(
         DefinitionGraph $graph,
@@ -295,7 +295,7 @@ final class StaticParameterPlanner
 
     /**
      * @param ReflectionClass<object> $consumer
-     * @return ServiceArgument|string
+     * @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|string
      */
     private function typedParameterPlan(
         DefinitionGraph $graph,
@@ -327,7 +327,7 @@ final class StaticParameterPlanner
         return $this->typedServicePlan($graph, $consumer->getName(), $dependency, $label);
     }
 
-    /** @return ServiceArgument|string */
+    /** @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|string */
     private function typedServicePlan(
         DefinitionGraph $graph,
         string $consumer,
@@ -367,7 +367,7 @@ final class StaticParameterPlanner
 
     /**
      * @param ReflectionClass<object> $consumer
-     * @return ServiceArgument|string|null
+     * @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|string|null
      */
     private function typeParameterPlan(
         DefinitionGraph $graph,

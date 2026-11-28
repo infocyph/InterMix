@@ -25,7 +25,7 @@ final class StaticInvocationRenderer
      * Render invocation resolution with seed precedence, lifetime caching and optional lifecycle
      * hooks.
      *
-     * @param InvocationPlan $plan
+     * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     public function renderMethod(
@@ -103,7 +103,7 @@ final class StaticInvocationRenderer
     }
 
     /**
-     * @param InvocationPlan $plan
+     * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function renderPlainMethod(
@@ -138,7 +138,7 @@ final class StaticInvocationRenderer
     }
 
     /**
-     * @param InvocationPlan $plan
+     * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
      * @param array<string, int> $slots
      */
     private function statements(array $plan, array $slots): string

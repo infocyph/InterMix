@@ -57,7 +57,7 @@ final class StaticPropertyPlanner
     }
 
     /**
-     * @param PropertyPlan $plan
+     * @param array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'} $plan
      * @param list<string> $dependencies
      * @param array<string, true> $seenDependencies
      */
@@ -125,7 +125,7 @@ final class StaticPropertyPlanner
 
     /**
      * @param array<string, mixed> $registered
-     * @return PropertyPlan|null
+     * @return array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}|null
      */
     private function propertyPlan(
         DefinitionGraph $graph,
@@ -178,7 +178,7 @@ final class StaticPropertyPlanner
         return $properties;
     }
 
-    /** @return PropertyPlan */
+    /** @return array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'} */
     private function runtimePropertyPlan(ReflectionProperty $property): array
     {
         return [

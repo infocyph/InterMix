@@ -292,7 +292,7 @@ final class RunwireIntegration
     ): mixed {
         $runtime = $this->requireRuntime();
         $hadLocal = $scope?->hasLocal($this->scopeContextLocal) ?? false;
-        $previous = $hadLocal ? $scope?->local($this->scopeContextLocal) : null;
+        $previous = $hadLocal ? $scope->local($this->scopeContextLocal) : null;
         $scope?->setLocal($this->scopeContextLocal, $context);
 
         try {

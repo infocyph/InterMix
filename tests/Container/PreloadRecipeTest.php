@@ -15,13 +15,18 @@ it('includes explicit autowire and factory class files in preload metadata', fun
     try {
         file_put_contents($classFile, '<?php final class ' . $class . ' {}');
         require $classFile;
+        if (!class_exists($class, false)) {
+            throw new RuntimeException('Preload fixture class was not loaded.');
+        }
         ContainerBuilder::create()
             ->autowire('service', $class)
             ->factory('factory', FactoryDefinition::construct($class))
             ->generatePreload($artifact);
         $source = file_get_contents($artifact);
-        expect($source)->toBeString()
-            ->and(substr_count($source, $classFile))->toBe(1);
+        if (!is_string($source)) {
+            throw new RuntimeException('Preload artifact could not be read.');
+        }
+        expect(substr_count($source, $classFile))->toBe(1);
     } finally {
         foreach ([$artifact, $classFile] as $file) {
             if (is_file($file)) {

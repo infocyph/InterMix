@@ -36,7 +36,7 @@ final readonly class DefinitionGraph
      * @param array<string, array<string, mixed>> $classResources
      * @param array<string, array{on: callable, params: array<int|string, mixed>}> $closureResources
      * @param array<string, array<string, mixed>> $contextualBindings
-     * @param array<string, string> $environmentBindings
+     * @param array<string, class-string> $environmentBindings
      * @param array<class-string, class-string> $attributeResolvers
      * @param array<string, true> $dynamicServiceIds
      * @param array<string, true> $resolvingHookIds
@@ -263,7 +263,7 @@ final readonly class DefinitionGraph
     /**
      * Expose reachable interface implementations captured from environment overrides.
      *
-     * @return array<string, string>
+     * @return array<string, class-string>
      */
     public function environmentBindings(): array
     {
@@ -272,6 +272,8 @@ final readonly class DefinitionGraph
 
     /**
      * Read the frozen implementation for a type, or null when no override applies.
+     *
+     * @return class-string|null
      */
     public function environmentConcrete(string $type): ?string
     {
