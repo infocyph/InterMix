@@ -41,6 +41,7 @@ class InvocationManager
      * Reject singleton capture of scoped dependencies on the current execution carrier.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertScopedResolutionAllowed(string $id): void
     {
@@ -118,6 +119,7 @@ class InvocationManager
      * Retain legacy seed priority and class discovery while applying lifetime tracking.
      *
      * @internal 10.x fixture compatibility on ConfigurationContainer only.
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      */
     public function getLegacy(string $id): mixed
     {
@@ -210,6 +212,9 @@ class InvocationManager
      * Inject missing callable arguments while preserving caller-supplied argument overrides.
      *
      * @param array<int|string, mixed> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function invoke(callable $callable, array $arguments = []): mixed
     {
@@ -220,6 +225,8 @@ class InvocationManager
      * Construct a fresh class instance without returning its cached lifetime instance.
      *
      * @param array<int|string, mixed> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function make(string $class, array $arguments = []): object
     {
@@ -237,6 +244,7 @@ class InvocationManager
      * Resolve a definition recipe and unwrap its constructed instance for service callers.
      *
      * @throws ContainerException|ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     protected function resolveDefinition(string $id): mixed
     {
@@ -245,6 +253,11 @@ class InvocationManager
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function callCallable(callable $callable, string|bool|null $method): mixed
     {
         if (is_string($method) && $method !== '') {
@@ -254,6 +267,11 @@ class InvocationManager
         return ContainerAccess::resolver($this->container)->closureSettler($callable);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     * @throws \ReflectionException
+     */
     private function callClass(string $class, string|bool|null $method): mixed
     {
         if (!$this->has($class)) {
@@ -272,6 +290,11 @@ class InvocationManager
         return $resolved->methodInvoked ? $resolved->returned : $resolved->instance;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function callClosureResource(string $alias, string|bool|null $method): mixed
     {
         if (is_string($method) && $method !== '') {
@@ -287,6 +310,11 @@ class InvocationManager
         return ContainerAccess::resolver($this->container)->closureSettler($on, $closureRes['params'] ?? []);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function callDefinition(string $id, string|bool|null $method): mixed
     {
         $service = $this->get($id);
@@ -331,6 +359,11 @@ class InvocationManager
         return ExecutionContext::id() ?? "\0intermix.root";
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     private function resolveAlias(string $id, AliasDefinition $definition): mixed
     {
         $seen = [$id => true];
@@ -374,6 +407,10 @@ class InvocationManager
         return $this->resolveAndCacheDirect($id, $cacheable, $scope);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     private function resolveAndCacheDirect(string $id, bool $cacheable, ?string $scope): mixed
     {
         $this->repository->dispatchResolvingHooks($id);
@@ -443,6 +480,10 @@ class InvocationManager
             : $resolved;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     */
     private function resolveUncached(string $id, LifetimeEnum $lifetime, ?AliasDefinition $alias, string $scope): mixed
     {
         if ($lifetime === LifetimeEnum::Scoped && $scope === 'root') {

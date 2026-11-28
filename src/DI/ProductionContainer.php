@@ -168,6 +168,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Validate seeds, execute work and close the scope even when the callback fails.
      *
      * @param array<string, mixed> $instances
+     * @throws \Throwable
      */
     #[\Override]
     final public function withinScope(string $scope, callable $callback, array $instances = []): mixed
@@ -234,6 +235,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Reject scoped dependency capture by singleton construction on the same carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function assertCompiledScopedResolution(string $id): void
     {
@@ -253,6 +255,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Assign a reflected property, including inaccessible or static properties.
      *
      * @param class-string $declaringClass
+     * @throws \ReflectionException
      */
     final protected function assignCompiledRuntimeProperty(
         object $instance,
@@ -373,6 +376,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Validate declared seeds, map native slots and enter matching native and fallback scopes.
      *
      * @param array<string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function enterScope(string $scope, array $instances = []): static
     {
@@ -646,6 +650,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function beforeScopeClose(ScopeState $scope, bool $synchronizeFallback): void
     {
         if ($this->requiresScopeLeaveHook($scope->name) && !$this->fallback instanceof ConfigurationContainer) {
@@ -710,6 +717,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         return $this->fallback;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function hookRuntime(string $id): ConfigurationContainer
     {
         if ($this->fallback instanceof ConfigurationContainer) {
@@ -732,6 +742,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     */
     private function leaveScopeAfter(Throwable $workFailure): void
     {
         try {
@@ -745,6 +758,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function leaveSequentialScope(bool $synchronizeFallback): void
     {
         if ($this->scope->name === 'root') {
@@ -773,6 +789,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
             && !$this->productionScopes->isEmpty();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function runtimeIslandResolver(): RuntimeIslandResolver
     {
         if (!$this->fallback instanceof ConfigurationContainer) {
@@ -818,7 +837,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
-    /** @param list<Throwable> $failures */
+    /**
+     * @param list<Throwable> $failures
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     */
     private function throwCleanupFailures(array $failures, int $failureCount): void
     {
         if ($failureCount > 0) {
@@ -826,6 +848,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function validateProductionScopeSeed(string $id, mixed $instance): void
     {
         if ($this->isCompiledScopedDefinition($id)) {

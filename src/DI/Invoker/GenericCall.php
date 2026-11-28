@@ -39,6 +39,7 @@ final readonly class GenericCall
      * @param array<int|string, mixed> $methodParameters Ephemeral method arguments.
      * @param array<string, mixed> $propertyParameters Ephemeral property overrides.
      * @throws ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function classSettler(
         string $class,
@@ -141,6 +142,7 @@ final readonly class GenericCall
     /**
      * @param array<string, mixed> $classResource
      * @param array<int|string, mixed> $supplied
+     * @throws \ReflectionException
      */
     private function invokeMethod(
         object $instance,
@@ -230,6 +232,7 @@ final readonly class GenericCall
      * @param array<int|string, mixed> $properties Properties to set
      *
      * @throws ReflectionException
+     * @throws \InvalidArgumentException
      */
     private function setProperties(object $instance, array $properties): void
     {

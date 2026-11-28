@@ -122,6 +122,7 @@ trait ManagesDefinitionCache
 
     /**
      * Configure the pool and cache isolation policy, rejecting empty explicit identities.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefinitionCache(
         CacheItemPoolInterface $cache,

@@ -56,6 +56,7 @@ class DefinitionManager implements ArrayAccess
      * Store a definition, lifetime and tags using the legacy normalization rules.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function bind(
         string $id,
@@ -123,6 +124,7 @@ class DefinitionManager implements ArrayAccess
      * Override selected lifetime or tag metadata for the specified environment.
      *
      * @param array<int, string>|null $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setMetaForEnv(
         string $env,
@@ -226,6 +228,9 @@ class DefinitionManager implements ArrayAccess
         }
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function ignoreDefinitionCacheFailure(Throwable $failure): void
     {
         if (!$this->repository->isDefinitionCacheFailOpen()) {

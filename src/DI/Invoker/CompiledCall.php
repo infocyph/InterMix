@@ -41,6 +41,8 @@ final class CompiledCall
      * @param bool $make Whether to bypass resolved-instance reuse.
      * @param array<int|string, mixed> $constructorParameters Ephemeral constructor arguments.
      * @param array<int|string, mixed> $methodParameters Ephemeral method arguments.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function classSettler(
         string|object $class,
@@ -63,6 +65,9 @@ final class CompiledCall
      *
      * @param callable $closure Callable resolved by the dynamic fallback.
      * @param array<int|string, mixed> $params Explicit callable arguments.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function closureSettler(callable $closure, array $params = []): mixed
     {
@@ -73,6 +78,9 @@ final class CompiledCall
      * Use compiled definition dispatch when installed, otherwise retain dynamic resolution.
      *
      * @param string $name Registered definition identifier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function resolveByDefinition(string $name): mixed
     {

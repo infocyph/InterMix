@@ -89,6 +89,7 @@ final readonly class InjectedCall
      * @return mixed The result of executing the closure/function.
      *
      * @throws ReflectionException|ContainerException|InvalidArgumentException
+     * @throws \InvalidArgumentException
      */
     public function closureSettler(callable $closure, array $params = []): mixed
     {

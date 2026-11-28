@@ -58,6 +58,8 @@ trait ManagerProxy
      * @param string $id The service or parameter ID
      * @return mixed The resolved service or parameter value
      * @throws InvalidArgumentException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public function __get(string $id): mixed
     {
@@ -72,6 +74,8 @@ trait ManagerProxy
      *
      * @throws InvalidArgumentException
      * @example $service = $manager('service_id');
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public function __invoke(string $id): mixed
     {

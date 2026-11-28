@@ -18,6 +18,7 @@ trait ResolvesAssociativeParameters
     /**
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $processed
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertAutowireDependency(ReflectionFunctionAbstract $reflector, ReflectionParameter $parameter, ReflectionClass $class, string $type, array $processed): void
     {

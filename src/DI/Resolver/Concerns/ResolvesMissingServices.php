@@ -56,6 +56,7 @@ trait ResolvesMissingServices
      *
      * @internal
      * @phpstan-impure
+     * @throws \Throwable
      */
     public function tryResolveMissing(string $id): bool
     {

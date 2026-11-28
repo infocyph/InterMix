@@ -42,3 +42,5 @@ Compiler plan import follow-up plus nullable ownership guards in singleton const
 Hosted e487f68: native extension tests, all release regressions, benchmarks, documentation and Pest passed; one PHPDoc signature mismatch in StaticFreshInvocationRenderer (corrected in ea5f4d5). Both analyzers remain red: 2,449 Psalm findings, 506 production. Batch E compiler pass adds exact reported escaping exception types to compiler methods and corrects factory/invocation plan imports. Fresh hosted validation required.
 
 Batch E container/internal pass: documented escaping exceptions on the container, builder and scope lifecycle methods using the e487f68 analyzer findings. No scope guard changes; verification pending.
+
+Batch E invocation/resolution pass: documented exact escaping exceptions on invokers, managers, production container and class/scope resolvers, based on e487f68 analyzer evidence. No runtime semantics changed. Hosted QA pending.
