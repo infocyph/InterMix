@@ -63,6 +63,7 @@ class PropertyResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     public function resolveProperty(
         ReflectionProperty $property,
@@ -173,6 +174,7 @@ class PropertyResolver
     /**
      * @throws ContainerException|ReflectionException|InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveAttributedValue(ReflectionProperty $property): mixed
     {
@@ -204,6 +206,7 @@ class PropertyResolver
     /**
      * @throws ContainerException|ReflectionException|InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveWithoutArgument(ReflectionProperty $property): mixed
     {

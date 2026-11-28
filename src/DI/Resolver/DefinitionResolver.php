@@ -52,6 +52,9 @@ class DefinitionResolver
 
     /**
      * Resolve an eligible value without dispatching runtime resolution hooks.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function resolveForDefinitionCacheWarmup(string $name): mixed
     {
@@ -212,6 +215,8 @@ class DefinitionResolver
     /**
      * @param array<int|string, mixed> $definition
      * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function resolveArrayDefinitionTracked(string $name, array $definition): mixed
     {
@@ -330,6 +335,7 @@ class DefinitionResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function resolveTracked(string $name, bool $skipExternalCache): mixed
     {

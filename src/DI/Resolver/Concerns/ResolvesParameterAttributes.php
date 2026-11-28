@@ -19,6 +19,7 @@ trait ResolvesParameterAttributes
      * @throws ReflectionException
      * @throws InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveParameterAttribute(ReflectionParameter $param): array
     {

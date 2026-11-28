@@ -60,6 +60,10 @@ trait ResolvesAssociativeParameters
      *   availableSupply: array<int|string, mixed>,
      *   sort: array<string, int>
      * }
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function resolveAssociativeParameters(
         ReflectionFunctionAbstract $reflector,
@@ -115,6 +119,7 @@ trait ResolvesAssociativeParameters
      * @param array<int, array<int, \ReflectionNamedType>> $groups
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     private function resolveAutowireGroups(
         ReflectionFunctionAbstract $reflector,
@@ -342,6 +347,7 @@ trait ResolvesAssociativeParameters
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function tryResolveAssociative(
         ReflectionFunctionAbstract $reflector,

@@ -443,6 +443,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function resetSequentialExecutionScope(): void
     {

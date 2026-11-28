@@ -1232,6 +1232,7 @@ class Repository
 
     /**
      * Cache a result and update its singleton index according to effective lifetime.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setResolved(string $id, mixed $value): void
     {
@@ -1321,6 +1322,9 @@ class Repository
         return $lifetime;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function refreshResolvedSingletonIndex(string $id): void
     {
         if ($this->getDefinitionLifetime($id) === LifetimeEnum::Singleton

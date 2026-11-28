@@ -360,6 +360,9 @@ final class StaticRuntimeGenerator
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function attachFallback(
         ProductionContainer $runtime,
         ?ConfigurationContainer $fallback,
@@ -483,6 +486,7 @@ final class StaticRuntimeGenerator
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \RuntimeException
      */
     private function stageBuild(
         string $filePath,

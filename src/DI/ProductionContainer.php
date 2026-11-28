@@ -84,6 +84,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     #[\Override]
     final public function invoke(callable $callable, array $arguments = []): mixed
@@ -156,6 +157,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Yield tagged values lazily and enforce the originating scope while iterating.
      *
      * @return iterable<string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     final public function tagged(string $tag): iterable
@@ -456,6 +458,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Check fallback declaration presence without constructing or discovering classes.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function fallbackHas(string $id): bool
     {
@@ -643,6 +646,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Return this runtime for container interfaces, otherwise resolve a fallback declaration.
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     final protected function runtimeSelfOrFallback(string $id): mixed
     {
@@ -784,6 +788,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function installFallbackBridges(ConfigurationContainer $fallback): void
     {
         foreach ($this->compiledIds() as $id) {

@@ -39,6 +39,7 @@ class ClassResolver
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function resolve(
         ReflectionClass $class,
@@ -447,6 +448,7 @@ class ClassResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     private function resolveMethod(
         ReflectionClass $class,
