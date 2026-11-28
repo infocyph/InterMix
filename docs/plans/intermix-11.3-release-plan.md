@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # InterMix 11.3 candidate — engineering and experiment follow-up
 
 Baseline: 4ddb59961a0076f182378412fbc4ff5031e1f5af (11.2.1). Source: [experiment feedback](https://github.com/infocyph/infbyte-app-experiment/blob/main/feedbacks/intermix.md), [PHPForge engineering principles](https://github.com/infocyph/PHPForge/blob/main/resources/engineering-principles.md), [failed CI](https://github.com/infocyph/InterMix/actions/runs/44989611500).
@@ -18,3 +22,5 @@ Baseline failures: 2,571 Psalm diagnostics per PHP version, PHPStan red, PHP 8.6
 Batch A worker evidence: [Swoole matrix](https://github.com/infocyph/InterMix/actions/runs/46160982701) 5/6 passed; PHP 8.6 Swoole 6.3.0 fails native compilation (removed Zend APIs), before InterMix tests. OpenSwoole 8.6 passed. Preserve the matrix; upstream compatibility remains blocked.
 
 Cross-batch review: compilation can publish hybrid artifacts without an attached fallback; candidate validation must not reject legitimate hybrid builds. Runtime loaders retain all fallback checks. Existing hybrid regression remains mandatory.
+
+Hosted QA on 49d6017 exposed two malformed parameter planner files from replacement-string interpolation in the earlier edit and an unlisted Sphinx tracker. Restored both files from the baseline and reapplied the intended changes literally. OpenSwoole qualification is explicitly limited to PHP 8.5 by request; Swoole 8.6 remains a separately tracked upstream build blocker. Reverification required.
