@@ -19,8 +19,10 @@ No release or merge until verified. One logical batch per commit; hosted checks 
 
 Baseline failures: 2,571 Psalm diagnostics per PHP version, PHPStan red, PHP 8.6 caller-owned closure weak-reference failure, PHP 8.4 isolated Fiber +5.42% against 5% budget. No findings marked resolved without verification.
 
-Batch A worker evidence: [Swoole matrix](https://github.com/infocyph/InterMix/actions/runs/46160982701) 5/6 passed; PHP 8.6 Swoole 6.3.0 fails native compilation (removed Zend APIs), before InterMix tests. OpenSwoole 8.6 passed. Preserve the matrix; upstream compatibility remains blocked.
+Batch A worker evidence: [Swoole matrix](https://github.com/infocyph/InterMix/actions/runs/46160982701) 5/6 passed; PHP 8.6 Swoole 6.3.0 fails native compilation (removed Zend APIs), before InterMix tests. OpenSwoole 8.6 passed. Historical baseline; native PHP 8.6 extension qualification is deferred by explicit user direction.
 
 Cross-batch review: compilation can publish hybrid artifacts without an attached fallback; candidate validation must not reject legitimate hybrid builds. Runtime loaders retain all fallback checks. Existing hybrid regression remains mandatory.
 
-Hosted QA on 49d6017 exposed two malformed parameter planner files from replacement-string interpolation in the earlier edit and an unlisted Sphinx tracker. Restored both files from the baseline and reapplied the intended changes literally. OpenSwoole qualification is explicitly limited to PHP 8.5 by request; Swoole 8.6 remains a separately tracked upstream build blocker. Reverification required.
+Hosted QA on 49d6017 exposed two malformed parameter planner files from replacement-string interpolation in the earlier edit and an unlisted Sphinx tracker. Restored both files from the baseline and reapplied the intended changes literally. Both native coroutine extension matrices are explicitly limited to PHP 8.5 by request; PHP 8.6 remains in the core QA/analysis/acceptance matrices. Reverification required.
+
+Native extension matrix correction: Swoole and OpenSwoole both qualify on PHP 8.5 only. PHP 8.6 native extension compatibility remains unverified and is not claimed as supported. No carrier assertions removed. Documentation passed on c896f1e; core PHP 8.5 and 8.6 release regression passed, PHP 8.4 release regression failed budget. Latest-head hosted verification pending.
