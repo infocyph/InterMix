@@ -272,6 +272,9 @@ final class ConfigurationContainer extends Container
     /**
      * Resolve an entry using legacy post-construction method-return semantics.
      * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function getReturn(string $id): mixed
     {

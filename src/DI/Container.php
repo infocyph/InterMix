@@ -163,6 +163,7 @@ class Container implements RuntimeContainerInterface
      * @param array<int|string, mixed> $arguments
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     #[\Override]
     public function make(string $class, array $arguments = []): object
@@ -309,6 +310,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<int, string> $tags
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     protected function bindFactory(
         string $id,
@@ -673,6 +675,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Remove a definition and invalidate the resolution state associated with it.
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function unbind(string $id): self
     {

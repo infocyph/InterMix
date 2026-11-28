@@ -43,6 +43,7 @@ final class CompiledCall
      * @param array<int|string, mixed> $methodParameters Ephemeral method arguments.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function classSettler(
         string|object $class,

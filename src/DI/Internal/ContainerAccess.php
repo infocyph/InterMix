@@ -21,6 +21,7 @@ final class ContainerAccess extends Container
 {
     /**
      * Create an isolated runtime through the protected container configuration boundary.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function fork(Container $container, bool $locked = true): Container
     {

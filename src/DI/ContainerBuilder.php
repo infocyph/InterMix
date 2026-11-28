@@ -333,6 +333,7 @@ final class ContainerBuilder
      * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function exportGraph(?string $warmFromId = null, bool $clear = false): array
     {
@@ -552,6 +553,7 @@ final class ContainerBuilder
     /**
      * Remove a declaration and its builder-owned cache and dynamic-service eligibility.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function unbind(string $id): self
     {
@@ -568,6 +570,7 @@ final class ContainerBuilder
      *
      * @return array<int, string>
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function validate(bool $strict = false, bool $resolveFactories = false): array
     {
@@ -603,6 +606,7 @@ final class ContainerBuilder
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function warmDefinitionCache(): array
     {
@@ -751,7 +755,10 @@ final class ContainerBuilder
         return $issues;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function cacheEligibilityIssues(): array
     {
         $issues = [];
@@ -815,6 +822,7 @@ final class ContainerBuilder
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function finalizeGraph(): DefinitionGraph
     {

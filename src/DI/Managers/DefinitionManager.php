@@ -329,6 +329,7 @@ class DefinitionManager implements ArrayAccess
      * @param array<int|string, mixed> $definitions
      * @param array{hits: int, written: int, skipped: int, failed: int} $report
      * @return array<int|string, string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function warmupKeys(array $definitions, array &$report): array
     {

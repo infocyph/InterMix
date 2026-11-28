@@ -47,6 +47,7 @@ final class StaticRuntimePlanner
      * pruning.
      *
      * @return array<int|string, ServicePlan>
+     * @throws \ReflectionException
      */
     public function dependencyPlans(DefinitionGraph $graph): array
     {
@@ -60,6 +61,7 @@ final class StaticRuntimePlanner
      * fallback validation.
      *
      * @return array{plans: array<int|string, ServicePlan>, skipped: array<int|string, string>}
+     * @throws \ReflectionException
      */
     public function plan(DefinitionGraph $graph): array
     {

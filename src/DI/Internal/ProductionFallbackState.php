@@ -45,6 +45,7 @@ final class ProductionFallbackState
      * @param array<string, mixed> $bridges
      * @return array<string, true>
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public static function restoreDefinitions(ConfigurationContainer $fallback, array $snapshots, array $bridges): array
     {

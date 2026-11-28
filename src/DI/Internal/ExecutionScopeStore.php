@@ -468,6 +468,7 @@ final class ExecutionScopeStore
 
     /**
      * Release carrier-local state while respecting propagated scope ownership.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetScope(string $context): void
     {
