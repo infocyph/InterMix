@@ -114,7 +114,9 @@ test('invoke autowires missing concrete parameters and honors explicit arguments
 
 test('invoke does not retain caller-owned closures', function () {
     $runtime = runtimeInvokeContainer();
-    $closure = static fn(): string => 'ok';
+    // PHP 8.6 caches stateless closures independently of the container.
+    $value = 'ok';
+    $closure = static fn(): string => $value;
     $weak = WeakReference::create($closure);
 
     expect($runtime->invoke($closure))->toBe('ok');
