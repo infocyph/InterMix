@@ -179,7 +179,10 @@ final class StaticCompoundTypePlanner
                 return false;
             }
             $required = $this->normalizeType($consumer, $named->getName());
-            if ($required === null || !is_a($class, $required, true)) {
+            if ($required === null
+                || (!class_exists($required) && !interface_exists($required))
+                || !is_a($class, $required, true)
+            ) {
                 return false;
             }
         }
@@ -317,14 +320,7 @@ final class StaticCompoundTypePlanner
     /** @return list<ReflectionNamedType> */
     private function namedIntersectionMembers(ReflectionIntersectionType $type): array
     {
-        $members = [];
-        foreach ($type->getTypes() as $member) {
-            if ($member instanceof ReflectionNamedType) {
-                $members[] = $member;
-            }
-        }
-
-        return $members;
+        return $type->getTypes();
     }
 
     /** @param ReflectionClass<object> $consumer */

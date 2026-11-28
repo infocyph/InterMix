@@ -479,7 +479,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         $compiled = $this->compiledTaggedLazy($tag);
         if ($compiled === null) {
             foreach ($compiledIds as $id) {
-                yield $id => fn() => $this->get($id);
+                yield $id => fn(): mixed => $this->get($id);
             }
         } else {
             yield from $compiled;

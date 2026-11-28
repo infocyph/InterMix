@@ -258,7 +258,7 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, array{dependencies: list<string>}> $plans
+     * @param array<string, ServicePlan> $plans
      * @param array<string, true> $remaining
      */
     private function hasRemainingDependency(array $plans, array $remaining, string $id): bool

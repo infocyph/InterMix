@@ -424,7 +424,7 @@ class Container implements RuntimeContainerInterface
     protected function findByTagLazy(string $tag): iterable
     {
         foreach ($this->repository->getIdsByTag($tag) as $id) {
-            yield $id => fn() => $this->get($id);
+            yield $id => fn(): mixed => $this->get($id);
         }
     }
 

@@ -83,6 +83,24 @@ final class EnvironmentBindingSnapshot
         }
     }
 
+    /**
+     * @param array<string, array<string, mixed>> $contextualBindings
+     * @return list<string>
+     */
+    private function contextualTypes(array $contextualBindings): array
+    {
+        $types = [];
+        foreach ($contextualBindings as $bindings) {
+            foreach ($bindings as $binding) {
+                if (is_string($binding) && (class_exists($binding) || interface_exists($binding))) {
+                    $types[] = $binding;
+                }
+            }
+        }
+
+        return $types;
+    }
+
     /** @return list<ReflectionNamedType> */
     private function namedTypes(?ReflectionType $type): array
     {
@@ -126,24 +144,6 @@ final class EnvironmentBindingSnapshot
         $pending[] = $concrete;
 
         return $concrete;
-    }
-
-    /**
-     * @param array<string, array<string, mixed>> $contextualBindings
-     * @return list<string>
-     */
-    private function contextualTypes(array $contextualBindings): array
-    {
-        $types = [];
-        foreach ($contextualBindings as $bindings) {
-            foreach ($bindings as $binding) {
-                if (is_string($binding) && (class_exists($binding) || interface_exists($binding))) {
-                    $types[] = $binding;
-                }
-            }
-        }
-
-        return $types;
     }
 
     /**

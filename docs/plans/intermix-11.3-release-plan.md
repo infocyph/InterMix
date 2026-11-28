@@ -64,4 +64,6 @@ Batch E closure typing (first group): 48 simple arrow-closure return contracts i
 
 Batch E closure typing (second group): 50 simple arrow return contracts in scope, input and static runtime tests. Nontrivial closures remain for manual review; no assertion or fixture behavior changed.
 
-Batch E closure typing (third group): 13 simple arrow return contracts in integration, regression and Remix tests (across all three groups, 118 of 123 test closure diagnostics addressed if all compile; five block closures remain for manual review). Fresh hosted verification required.
+Batch E closure typing (third group): 13 simple arrow return contracts in integration, regression and Remix tests (across all three groups, 111 of 123 test closure diagnostics addressed if all compile; 12 block or ambiguous closures remain for manual review). Fresh hosted verification required.
+
+Batch E compiler/runtime type follow-up: use canonical service-plan shape for cycle traversal, check compound class/interface existence before compatibility checks, use native intersection reflection member list, type lazy tagged resolvers. Environment helper order normalized. Fresh hosted validation pending.
