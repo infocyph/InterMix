@@ -129,7 +129,7 @@ it('fails deterministically when sibling carriers cold-resolve the same scoped s
         $context,
         static fn(Container $active): stdClass => $active->get('cold'),
     ));
-    expect(fn() => $second->start())
+    expect(fn(): mixed => $second->start())
         ->toThrow(ContainerException::class, 'already being constructed by another execution carrier');
 
     $first->resume();
@@ -165,7 +165,7 @@ it('clears a failed scoped construction guard so a later carrier can retry', fun
         $context,
         static fn(Container $active): stdClass => $active->get('cold'),
     ));
-    expect(fn() => $first->start())
+    expect(fn(): mixed => $first->start())
         ->toThrow(ContainerException::class);
 
     $second = new Fiber(static fn(): stdClass => $container->withinScopeContext(

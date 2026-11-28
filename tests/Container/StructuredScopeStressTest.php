@@ -142,7 +142,7 @@ it('cleans nested attached frames after repeated child exceptions', function ():
         testEnterScope($container, 'request');
         $parent = $container->get('leaf');
         $context = $container->captureScopeContext();
-        $fiber = new Fiber(static fn() => $container->withinScopeContext(
+        $fiber = new Fiber(static fn(): mixed => $container->withinScopeContext(
             $context,
             static function (Container $active): never {
                 testEnterScope($active, 'nested');
@@ -151,7 +151,7 @@ it('cleans nested attached frames after repeated child exceptions', function ():
             },
         ));
 
-        expect(fn() => $fiber->start())->toThrow(RuntimeException::class, 'expected-child-failure')
+        expect(fn(): mixed => $fiber->start())->toThrow(RuntimeException::class, 'expected-child-failure')
             ->and($container->get('leaf'))->toBe($parent);
 
         testLeaveScope($container);

@@ -80,7 +80,7 @@ function exerciseStructuredScopeParity(object $container): void
     expect($leftResult[2])->not->toBe($rightResult[2])
         ->and($leftResult[3])->not->toBe($rightResult[3]);
 
-    $throwing = new Fiber(static fn() => $container->withinScopeContext(
+    $throwing = new Fiber(static fn(): mixed => $container->withinScopeContext(
         $context,
         static function (Container|ProductionContainer $active): never {
             testEnterScope($active, 'nested-failure');
@@ -88,7 +88,7 @@ function exerciseStructuredScopeParity(object $container): void
             throw new RuntimeException('parity-child-failure');
         },
     ));
-    expect(fn() => $throwing->start())->toThrow(RuntimeException::class, 'parity-child-failure')
+    expect(fn(): mixed => $throwing->start())->toThrow(RuntimeException::class, 'parity-child-failure')
         ->and($container->get('leaf'))->toBe($parentLeaf)
         ->and($container->get('island'))->toBe($parentIsland);
 
@@ -96,11 +96,11 @@ function exerciseStructuredScopeParity(object $container): void
     $container->resetCurrentExecutionScope();
     $container->resetCurrentExecutionScope();
 
-    $stale = new Fiber(static fn() => $container->withinScopeContext(
+    $stale = new Fiber(static fn(): mixed => $container->withinScopeContext(
         $context,
         static fn(): null => null,
     ));
-    expect(fn() => $stale->start())->toThrow(ContainerException::class);
+    expect(fn(): mixed => $stale->start())->toThrow(ContainerException::class);
 }
 
 it('keeps structured scope semantics identical in the dynamic container', function (): void {

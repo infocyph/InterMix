@@ -212,7 +212,7 @@ it('rejects a scope context owned by another container', function () {
         static fn(Container $active): mixed => $active,
     ));
 
-    expect(fn() => $fiber->start())
+    expect(fn(): mixed => $fiber->start())
         ->toThrow(ContainerException::class, 'different container');
 
     testLeaveScope($owner);
@@ -226,7 +226,7 @@ it('rejects forged scope-context implementations', function () {
         static fn(Container $active): mixed => $active,
     ));
 
-    expect(fn() => $fiber->start())
+    expect(fn(): mixed => $fiber->start())
         ->toThrow(ContainerException::class, 'different container');
 });
 
@@ -241,7 +241,7 @@ it('rejects a captured context after its owning scope closes', function () {
         static fn(Container $active): mixed => $active,
     ));
 
-    expect(fn() => $fiber->start())
+    expect(fn(): mixed => $fiber->start())
         ->toThrow(ContainerException::class, 'no longer active');
 });
 
@@ -352,7 +352,7 @@ it('rejects attachment when the target carrier already owns a scope', function (
         }
     });
 
-    expect(fn() => $fiber->start())
+    expect(fn(): mixed => $fiber->start())
         ->toThrow(ContainerException::class, 'already has an active scope');
 
     testLeaveScope($container);

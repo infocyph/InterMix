@@ -139,7 +139,7 @@ it('preserves declared input selection for compound dependencies', function (str
     $runtime->withinScope('request', function ($active) use ($consumer, $input) {
         expect($active->get($consumer)->input)->toBe($input);
     }, [CompiledCompoundInput::class => $input]);
-    expect(fn() => $runtime->withinScope('request', fn($active) => $active->get($consumer)))
+    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get($consumer)))
         ->toThrow(ContainerException::class, 'was not supplied');
 })->with(['compiled', 'prevalidated'])->with([CompiledUnionInputConsumer::class, CompiledIntersectionInputConsumer::class]);
 
@@ -191,7 +191,7 @@ it('blocks singleton capture through nested invocation and fresh construction', 
     $builder = ContainerBuilder::create(uniqid('nested_capture_'))
         ->input(CompiledExecutionInput::class)
         ->alias('execution', CompiledExecutionInput::class)
-        ->factory('capturing', static fn($container) => $operation === 'invoke'
+        ->factory('capturing', static fn($container): mixed => $operation === 'invoke'
             ? $container->invoke(static fn(CompiledExecutionInput $input) => new CompiledInputConsumer($input))
             : ($operation === 'make' ? $container->make(CompiledInputConsumer::class) : $container->get($operation === 'alias' ? 'execution' : CompiledExecutionInput::class)))
         ->releaseIdentity('nested-capture');
@@ -199,19 +199,19 @@ it('blocks singleton capture through nested invocation and fresh construction', 
         $builder->compile($this->path);
     }
     $runtime = $mode === 'development' ? $builder->build() : $builder->production($this->path);
-    expect(fn() => $runtime->withinScope('request', fn($active) => $active->get('capturing'),
+    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get('capturing'),
         [CompiledExecutionInput::class => new CompiledExecutionInput('captured')]))
         ->toThrow(ContainerException::class, 'Singleton construction cannot capture');
 })->with(['development', 'production'])->with(['get', 'alias', 'invoke', 'make']);
 
 it('rejects alias seeds even after reflection bridges have been activated', function (string $loader) {
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
-    expect(fn() => $runtime->withinScope('request', static fn() => null,
+    expect(fn(): mixed => $runtime->withinScope('request', static fn() => null,
         ['execution' => new CompiledExecutionInput('alias')]))
         ->toThrow(ContainerException::class, 'must identify a declared scoped entry or input');
-    $runtime->withinScope('request', fn($active) => $active->invoke(static fn(CompiledExecutionInput $input) => $input),
+    $runtime->withinScope('request', fn($active): mixed => $active->invoke(static fn(CompiledExecutionInput $input) => $input),
         [CompiledExecutionInput::class => new CompiledExecutionInput('valid')]);
-    expect(fn() => $runtime->withinScope('request', static fn() => null,
+    expect(fn(): mixed => $runtime->withinScope('request', static fn() => null,
         ['execution' => new CompiledExecutionInput('alias')]))
         ->toThrow(ContainerException::class, 'must identify a declared scoped entry or input');
 })->with(['compiled', 'prevalidated']);
@@ -222,7 +222,7 @@ it('blocks compiled singleton capture across lazily created reflection bridges',
         ->autowire('capturing', CompiledIndirectCapturingSingleton::class, ['operation' => $operation]);
     $report = $builder->compile($this->path, strict: true);
     $runtime = loadInputArtifact($loader, $this->path, $report);
-    expect(fn() => $runtime->withinScope('request', fn($active) => $active->get('capturing'),
+    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get('capturing'),
         [CompiledExecutionInput::class => new CompiledExecutionInput('captured')]))
         ->toThrow(ContainerException::class, 'Singleton construction cannot capture');
 })->with(['compiled', 'prevalidated'])->with(['invoke', 'make']);
@@ -236,7 +236,7 @@ it('resolves fresh invocations through compiled input bridges within each execut
                 ->and($active->make(CompiledInputConsumer::class)->input)->toBe($input);
         }, [CompiledExecutionInput::class => $input]);
     }
-    expect(fn() => $runtime->withinScope('request', fn($active) => $active->invoke(static fn(CompiledExecutionInput $input) => $input)))
+    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->invoke(static fn(CompiledExecutionInput $input) => $input)))
         ->toThrow(ContainerException::class, 'was not supplied');
 })->with(['compiled', 'prevalidated']);
 
@@ -244,7 +244,7 @@ it('synchronizes lazily activated reflection scopes on concurrent existing carri
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
     $carriers = [];
     foreach (['one', 'two'] as $id) {
-        $carriers[] = new Fiber(static fn() => $runtime->withinScope('request', static function ($active) use ($id) {
+        $carriers[] = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function ($active) use ($id) {
             Fiber::suspend();
             if ($id === 'two') {
                 $context = $active->captureScopeContext();
@@ -291,14 +291,14 @@ it('keeps unknown factory result types behind the compound fallback boundary', f
 
 it('fails closed for absent inputs and undeclared or singleton scope seeds', function (string $loader) {
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
-    expect(fn() => $runtime->get(CompiledExecutionInput::class))
+    expect(fn(): mixed => $runtime->get(CompiledExecutionInput::class))
         ->toThrow(ContainerException::class, 'requires an active scope');
-    expect(fn() => $runtime->withinScope('request', fn($active) => $active->get(CompiledExecutionInput::class)))
+    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get(CompiledExecutionInput::class)))
         ->toThrow(ContainerException::class, 'was not supplied');
 
     foreach (['undeclared', 'capturing'] as $id) {
         $called = false;
-        expect(fn() => $runtime->withinScope('request', function () use (&$called) {
+        expect(fn(): mixed => $runtime->withinScope('request', function () use (&$called) {
             $called = true;
         }, [$id => new stdClass()]))->toThrow(ContainerException::class, 'must identify a declared scoped entry or input');
         expect($called)->toBeFalse();
@@ -311,13 +311,13 @@ it('isolates sequential requests jobs and scheduler executions including excepti
     foreach (['request', 'job', 'scheduler'] as $scope) {
         $input = new CompiledExecutionInput($scope);
         $references[] = WeakReference::create($input);
-        expect(fn() => $runtime->withinScope($scope, function ($active) use ($input) {
+        expect(fn(): mixed => $runtime->withinScope($scope, function ($active) use ($input) {
             expect($active->get(CompiledInputConsumer::class)->input)->toBe($input);
             throw new RuntimeException('execution failed');
         }, [CompiledExecutionInput::class => $input]))->toThrow(RuntimeException::class, 'execution failed');
         unset($input);
-        expect(fn() => $runtime->get(CompiledExecutionInput::class))->toThrow(ContainerException::class, 'active scope');
-        expect(fn() => $runtime->withinScope($scope, fn($active) => $active->get(CompiledExecutionInput::class)))
+        expect(fn(): mixed => $runtime->get(CompiledExecutionInput::class))->toThrow(ContainerException::class, 'active scope');
+        expect(fn(): mixed => $runtime->withinScope($scope, fn($active): mixed => $active->get(CompiledExecutionInput::class)))
             ->toThrow(ContainerException::class, 'was not supplied');
     }
     foreach ($references as $reference) {
@@ -327,15 +327,15 @@ it('isolates sequential requests jobs and scheduler executions including excepti
 
 it('keeps concurrent scopes isolated and restores their nested input frames', function (string $loader) {
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
-    $run = static fn(string $id) => new Fiber(static fn() => $runtime->withinScope(
+    $run = static fn(string $id): Fiber => new Fiber(static fn(): mixed => $runtime->withinScope(
         'request',
         static function ($active) use ($id) {
             Fiber::suspend($active->get(CompiledExecutionInput::class)->id);
             $active->withinScope('nested', static function ($nested) {
-                expect(fn() => $nested->get(CompiledExecutionInput::class))
+                expect(fn(): mixed => $nested->get(CompiledExecutionInput::class))
                     ->toThrow(ContainerException::class, 'was not supplied');
             });
-            $nestedId = $active->withinScope('nested', static fn($nested) => $nested->get(CompiledExecutionInput::class)->id,
+            $nestedId = $active->withinScope('nested', static fn($nested): mixed => $nested->get(CompiledExecutionInput::class)->id,
                 [CompiledExecutionInput::class => new CompiledExecutionInput($id . '-nested')]);
             expect($nestedId)->toBe($id . '-nested');
 
@@ -346,7 +346,7 @@ it('keeps concurrent scopes isolated and restores their nested input frames', fu
     $first = $run('first');
     $second = $run('second');
     expect($first->start())->toBe('first')->and($second->start())->toBe('second');
-    expect(fn() => $runtime->get(CompiledExecutionInput::class))->toThrow(ContainerException::class, 'active scope');
+    expect(fn(): mixed => $runtime->get(CompiledExecutionInput::class))->toThrow(ContainerException::class, 'active scope');
     $second->resume();
     $first->resume();
     expect($first->getReturn())->toBe('first')->and($second->getReturn())->toBe('second');
@@ -357,7 +357,7 @@ it('shares declared input seeds only through an explicitly attached scope contex
     $input = new CompiledExecutionInput('owner');
     $context = $runtime->withinScope('request', static function ($owner) use ($input) {
         $context = $owner->captureScopeContext();
-        $child = new Fiber(static fn() => $owner->withinScopeContext($context, static function ($active) use ($input) {
+        $child = new Fiber(static fn(): mixed => $owner->withinScopeContext($context, static function ($active) use ($input) {
             expect($active->get(CompiledExecutionInput::class))->toBe($input);
         }));
         $child->start();
@@ -365,7 +365,7 @@ it('shares declared input seeds only through an explicitly attached scope contex
 
         return $context;
     }, [CompiledExecutionInput::class => $input]);
-    expect(fn() => $runtime->withinScopeContext($context, static fn($active) => $active->get(CompiledExecutionInput::class)))
+    expect(fn(): mixed => $runtime->withinScopeContext($context, static fn($active): mixed => $active->get(CompiledExecutionInput::class)))
         ->toThrow(ContainerException::class, 'no longer active');
 })->with(['compiled', 'prevalidated']);
 
@@ -374,7 +374,7 @@ it('rejects singleton capture of a seeded compiled input during runtime construc
     $input = new CompiledExecutionInput('request');
     $runtime->withinScope('request', function ($active) use ($input) {
         expect($active->get(CompiledExecutionInput::class))->toBe($input);
-        expect(fn() => $active->get('capturing'))->toThrow(ContainerException::class, 'Singleton construction cannot capture scoped entry');
+        expect(fn(): mixed => $active->get('capturing'))->toThrow(ContainerException::class, 'Singleton construction cannot capture scoped entry');
         expect($active->get(CompiledExecutionInput::class))->toBe($input);
     }, [CompiledExecutionInput::class => $input]);
 })->with(['compiled', 'prevalidated']);
@@ -389,8 +389,8 @@ it('rejects declared singleton dependencies on inputs during graph finalization'
 
 it('keeps singleton input capture guards local to the constructing execution carrier', function (string $loader) {
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
-    $first = new Fiber(static fn() => $runtime->withinScope('request', static function ($active) {
-        expect(fn() => $active->get('capturing'))
+    $first = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function ($active) {
+        expect(fn(): mixed => $active->get('capturing'))
             ->toThrow(ContainerException::class, 'Singleton construction cannot capture scoped entry');
 
         return $active->get(CompiledExecutionInput::class)->id;
@@ -398,8 +398,8 @@ it('keeps singleton input capture guards local to the constructing execution car
     $first->start();
     expect($first->isSuspended())->toBeTrue();
 
-    $second = new Fiber(static fn() => $runtime->withinScope('request',
-        static fn($active) => $active->get(CompiledExecutionInput::class)->id,
+    $second = new Fiber(static fn(): mixed => $runtime->withinScope('request',
+        static fn($active): mixed => $active->get(CompiledExecutionInput::class)->id,
         [CompiledExecutionInput::class => new CompiledExecutionInput('second')]));
     $second->start();
     expect($second->getReturn())->toBe('second');

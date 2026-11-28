@@ -163,7 +163,7 @@ it('guards cold compiled scoped construction across sibling carriers', function 
             $context,
             static fn(ProductionContainer $active): StructuredProductionCold => $active->get('cold'),
         ));
-        expect(fn() => $second->start())
+        expect(fn(): mixed => $second->start())
             ->toThrow(ContainerException::class, 'already being constructed by another execution carrier');
 
         $first->resume();
@@ -238,7 +238,7 @@ it('rejects foreign and stale compiled scope contexts', function () {
             $context,
             static fn(ProductionContainer $active): mixed => $active,
         ));
-        expect(fn() => $fiber->start())
+        expect(fn(): mixed => $fiber->start())
             ->toThrow(ContainerException::class, 'different container');
 
         testLeaveScope($owner);
@@ -247,7 +247,7 @@ it('rejects foreign and stale compiled scope contexts', function () {
             $context,
             static fn(ProductionContainer $active): mixed => $active,
         ));
-        expect(fn() => $stale->start())
+        expect(fn(): mixed => $stale->start())
             ->toThrow(ContainerException::class, 'no longer active');
     } finally {
         removeStructuredProductionArtifact($ownerPath);
