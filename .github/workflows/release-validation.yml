@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        php-version: ["8.4", "8.5", "8.6"]
         mode: ["dynamic"]
         concurrency: [1, 8, 32, 64]
         include:
@@ -63,6 +63,12 @@ jobs:
             mode: "hybrid"
             concurrency: 32
           - php-version: "8.5"
+            mode: "hybrid"
+            concurrency: 32
+          - php-version: "8.6"
+            mode: "production"
+            concurrency: 32
+          - php-version: "8.6"
             mode: "hybrid"
             concurrency: 32
     steps:
@@ -209,7 +215,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        php-version: ["8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -261,7 +267,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        php-version: ["8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -341,7 +347,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.6"
           tools: composer:v2
           coverage: none
 
@@ -396,7 +402,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.6"
           tools: composer:v2
           coverage: none
 
@@ -411,8 +417,8 @@ jobs:
           composer config repositories.intermix path "$GITHUB_WORKSPACE/current"
           composer require infocyph/intermix:@dev --no-interaction --prefer-dist --no-progress
           case "${{ matrix.integration }}" in
-            cachelayer) composer require infocyph/cachelayer:^4.0.2 --no-interaction --prefer-dist --no-progress ;;
-            runwire) composer require infocyph/runwire:^3.0 --no-interaction --prefer-dist --no-progress ;;
+            cachelayer) composer require infocyph/cachelayer:^4.2 --no-interaction --prefer-dist --no-progress ;;
+            runwire) composer require infocyph/runwire:^4.0.1 --no-interaction --prefer-dist --no-progress ;;
             opis) composer require opis/closure:^4.5 --no-interaction --prefer-dist --no-progress ;;
           esac
           composer dump-autoload --classmap-authoritative --no-interaction

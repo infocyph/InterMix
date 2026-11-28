@@ -8,8 +8,8 @@ not require Runwire or CacheLayer.
 Supported targets
 -----------------
 
-The current InterMix integration matrix targets ``infocyph/runwire:^3.0`` and
-``infocyph/cachelayer:^4.0.2``. Core definition caching remains a PSR-6 boundary;
+The current InterMix integration matrix targets ``infocyph/runwire:^4.0.1`` and
+``infocyph/cachelayer:^4.2``. Core definition caching remains a PSR-6 boundary;
 production InterMix code does not require CacheLayer.
 
 Runwire ownership
