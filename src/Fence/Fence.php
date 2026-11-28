@@ -21,15 +21,16 @@ trait Fence
     /** @var array<string, bool> */
     private static array $extensionExistsCache = [];
 
-    /** @var array<string, object> */
+    /** @var array<class-string, array<int|string, object>> */
     private static array $instances = [];
 
-    private static ?int $limitOverride = null;
+    /** @var array<class-string, int> */
+    private static array $limitOverrides = [];
 
     /** Clear created instances without changing the runtime limit override. */
     final public static function clearInstances(): void
     {
-        self::$instances = [];
+        unset(self::$instances[static::class]);
     }
 
     /**
@@ -39,7 +40,7 @@ trait Fence
      */
     final public static function countInstances(): int
     {
-        return count(self::$instances);
+        return count(self::$instances[static::class] ?? []);
     }
 
     /**
@@ -48,11 +49,11 @@ trait Fence
      * The keys of the returned array are the keys used to store the instances,
      * and the values are the instances themselves.
      *
-     * @return array<string, object>
+     * @return array<int|string, object>
      */
     final public static function getInstances(): array
     {
-        return self::$instances;
+        return self::$instances[static::class] ?? [];
     }
 
     /**
@@ -65,7 +66,7 @@ trait Fence
      */
     final public static function getKeys(): array
     {
-        return array_keys(self::$instances);
+        return array_map(strval(...), array_keys(self::$instances[static::class] ?? []));
     }
 
     /**
@@ -79,7 +80,7 @@ trait Fence
      */
     final public static function hasInstance(?string $key = 'default'): bool
     {
-        return isset(self::$instances[self::slotFor($key)]);
+        return isset(self::$instances[static::class][self::slotFor($key)]);
     }
 
     /**
@@ -97,12 +98,13 @@ trait Fence
         ?string $key = 'default',
         ?array $constraints = null,
     ): static {
+        $class = static::class;
         $slot = self::slotFor($key);
 
         // Fast path – instance already exists
-        if (isset(self::$instances[$slot])) {
+        if (isset(self::$instances[$class][$slot])) {
             /** @var static $instance */
-            $instance = self::$instances[$slot];
+            $instance = self::$instances[$class][$slot];
 
             return $instance;
         }
@@ -110,14 +112,14 @@ trait Fence
         self::checkRequirements($constraints);
 
         $limit = self::getLimit();
-        if (count(self::$instances) >= $limit) {
+        if (count(self::$instances[$class] ?? []) >= $limit) {
             throw new LimitExceededException(
                 'Instance limit of ' . $limit . ' exceeded for ' . static::class,
             );
         }
 
         $created = new static();
-        self::$instances[$slot] = $created;
+        self::$instances[$class][$slot] = $created;
 
         return $created;
     }
@@ -125,8 +127,7 @@ trait Fence
     /** Reset created instances and restore the class-declared limit. */
     final public static function reset(): void
     {
-        self::$instances = [];
-        self::$limitOverride = null;
+        unset(self::$instances[static::class], self::$limitOverrides[static::class]);
     }
 
     /**
@@ -140,7 +141,7 @@ trait Fence
         if ($n < 1) {
             throw new InvalidArgumentException('Limit must be at least 1');
         }
-        self::$limitOverride = $n;
+        self::$limitOverrides[static::class] = $n;
     }
 
     /**
@@ -261,11 +262,10 @@ trait Fence
      */
     private static function getLimit(): int
     {
-        if (self::$limitOverride !== null) {
-            return self::$limitOverride;
-        }
-
         $className = static::class;
+        if (isset(self::$limitOverrides[$className])) {
+            return self::$limitOverrides[$className];
+        }
         if (!defined("$className::FENCE_LIMIT")) {
             return PHP_INT_MAX;
         }

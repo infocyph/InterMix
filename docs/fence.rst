@@ -65,6 +65,9 @@ constructor still permits direct ``new`` construction outside Fence's registry.
 To make Fence the only construction route, give the consuming class a non-public
 zero-argument constructor where that is compatible with the application. The
 current factory itself expects a zero-argument constructor.
+Inherited Fence consumers maintain separate instance registries and runtime
+limit overrides per concrete class. ``getKeys()`` returns string keys even for
+decimal-string slots; ``getInstances()`` follows PHP's native array key rules.
 
 **Singleton (Single)**
 

@@ -72,3 +72,44 @@ test('clearInstances resets state', function () {
 
     expect(DummyFence::countInstances())->toBe(0);
 });
+
+class InheritedFenceParent
+{
+    use Fence;
+}
+
+final class InheritedFenceChild extends InheritedFenceParent {}
+
+test('inherited fence registries and overrides are isolated by concrete class', function (): void {
+    InheritedFenceParent::reset();
+    InheritedFenceChild::reset();
+
+    try {
+        InheritedFenceParent::setLimit(1);
+        $parent = InheritedFenceParent::instance('shared');
+        $child = InheritedFenceChild::instance('shared');
+        InheritedFenceChild::instance('second');
+
+        expect($parent::class)->toBe(InheritedFenceParent::class)
+            ->and($child::class)->toBe(InheritedFenceChild::class)
+            ->and(InheritedFenceParent::instance('shared'))->toBe($parent)
+            ->and(InheritedFenceChild::instance('shared'))->toBe($child)
+            ->and(InheritedFenceParent::countInstances())->toBe(1)
+            ->and(InheritedFenceChild::countInstances())->toBe(2);
+
+        InheritedFenceParent::reset();
+        expect(InheritedFenceParent::countInstances())->toBe(0)
+            ->and(InheritedFenceChild::countInstances())->toBe(2);
+    } finally {
+        InheritedFenceParent::reset();
+        InheritedFenceChild::reset();
+    }
+});
+
+test('numeric fence keys remain strings in key introspection', function (): void {
+    $instance = DummyFence::instance('123');
+
+    expect(DummyFence::getKeys())->toBe(['123'])
+        ->and(DummyFence::getInstances()[123])->toBe($instance)
+        ->and(DummyFence::hasInstance('123'))->toBeTrue();
+});
