@@ -20,31 +20,37 @@ final class IntegrationCacheItem implements CacheItemInterface
         private bool $hit = false,
     ) {}
 
+    #[\Override]
     public function expiresAfter(DateInterval|int|null $time): static
     {
         return $this;
     }
 
+    #[\Override]
     public function expiresAt(?DateTimeInterface $expiration): static
     {
         return $this;
     }
 
+    #[\Override]
     public function get(): mixed
     {
         return $this->value;
     }
 
+    #[\Override]
     public function getKey(): string
     {
         return $this->key;
     }
 
+    #[\Override]
     public function isHit(): bool
     {
         return $this->hit;
     }
 
+    #[\Override]
     public function set(mixed $value): static
     {
         $this->value = $value;
@@ -71,6 +77,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
     /** @var array<string, mixed> */
     public array $store = [];
 
+    #[\Override]
     public function clear(): bool
     {
         $this->store = [];
@@ -78,6 +85,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function commit(): bool
     {
         ++$this->commits;
@@ -92,6 +100,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItem(string $key): bool
     {
         unset($this->store[$key]);
@@ -99,6 +108,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
@@ -108,6 +118,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
         ++$this->singleReads;
@@ -118,6 +129,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return new IntegrationCacheItem($key, $this->store[$key] ?? null, array_key_exists($key, $this->store));
     }
 
+    #[\Override]
     public function getItems(array $keys = []): iterable
     {
         ++$this->bulkReads;
@@ -134,11 +146,13 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         }
     }
 
+    #[\Override]
     public function hasItem(string $key): bool
     {
         return array_key_exists($key, $this->store);
     }
 
+    #[\Override]
     public function save(CacheItemInterface $item): bool
     {
         if ($this->failWrites) {
@@ -149,6 +163,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function saveDeferred(CacheItemInterface $item): bool
     {
         if ($this->failWrites) {

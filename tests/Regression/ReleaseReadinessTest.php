@@ -126,6 +126,7 @@ final class ReleaseRequiredConstructorProvider implements ServiceProviderInterfa
 {
     public function __construct(string $required) {}
 
+    #[\Override]
     public function register(ContainerBuilder $builder): void {}
 }
 
@@ -151,31 +152,37 @@ final class ReleaseCacheItem implements CacheItemInterface
         private bool $hit = false,
     ) {}
 
+    #[\Override]
     public function expiresAfter(DateInterval|int|null $time): static
     {
         return $this;
     }
 
+    #[\Override]
     public function expiresAt(?DateTimeInterface $expiration): static
     {
         return $this;
     }
 
+    #[\Override]
     public function get(): mixed
     {
         return $this->value;
     }
 
+    #[\Override]
     public function getKey(): string
     {
         return $this->key;
     }
 
+    #[\Override]
     public function isHit(): bool
     {
         return $this->hit;
     }
 
+    #[\Override]
     public function set(mixed $value): static
     {
         $this->value = $value;
@@ -191,6 +198,7 @@ final class ReleaseCachePool implements CacheItemPoolInterface
     /** @var array<string, ReleaseCacheItem> */
     public array $items = [];
 
+    #[\Override]
     public function clear(): bool
     {
         ++$this->clearCalls;
@@ -199,11 +207,13 @@ final class ReleaseCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function commit(): bool
     {
         return true;
     }
 
+    #[\Override]
     public function deleteItem(string $key): bool
     {
         unset($this->items[$key]);
@@ -211,6 +221,7 @@ final class ReleaseCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
@@ -220,11 +231,13 @@ final class ReleaseCachePool implements CacheItemPoolInterface
 return true;
     }
 
+    #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
         return $this->items[$key] ??= new ReleaseCacheItem($key);
     }
 
+    #[\Override]
     public function getItems(array $keys = []): iterable
     {
         foreach ($keys as $key) {
@@ -232,11 +245,13 @@ return true;
         }
     }
 
+    #[\Override]
     public function hasItem(string $key): bool
     {
         return ($this->items[$key] ?? null)?->isHit() ?? false;
     }
 
+    #[\Override]
     public function save(CacheItemInterface $item): bool
     {
         $this->items[$item->getKey()] = new ReleaseCacheItem($item->getKey(), $item->get(), true);
@@ -244,6 +259,7 @@ return true;
         return true;
     }
 
+    #[\Override]
     public function saveDeferred(CacheItemInterface $item): bool
     {
         return $this->save($item);

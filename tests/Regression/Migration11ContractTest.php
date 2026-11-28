@@ -24,6 +24,7 @@ final class Migration11Service
 
 final class Migration11Provider implements ServiceProviderInterface
 {
+    #[\Override]
     public function register(ContainerBuilder $builder): void
     {
         $builder->value('migration.provider', 'ready');

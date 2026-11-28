@@ -25,6 +25,7 @@ class RegressionTransientTokenSource implements RegressionTokenSource
         $this->value = $value ?? bin2hex(random_bytes(8));
     }
 
+    #[\Override]
     public function token(): string
     {
         return $this->value;
@@ -65,6 +66,7 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
         private array $deferred = [];
         private array $store = [];
 
+        #[\Override]
         public function getItem(string $key): CacheItemInterface
         {
             $hit = array_key_exists($key, $this->store);
@@ -78,21 +80,25 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
                 ) {
                 }
 
+                #[\Override]
                 public function getKey(): string
                 {
                     return $this->key;
                 }
 
+                #[\Override]
                 public function get(): mixed
                 {
                     return $this->value;
                 }
 
+                #[\Override]
                 public function isHit(): bool
                 {
                     return $this->hit;
                 }
 
+                #[\Override]
                 public function set(mixed $value): static
                 {
                     $this->value = $value;
@@ -100,6 +106,7 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
                     return $this;
                 }
 
+            #[\Override]
             public function expiresAt(?DateTimeInterface $expiration): static
             {
                 $this->value = [$this->value, $expiration];
@@ -107,6 +114,7 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
                 return $this;
             }
 
+            #[\Override]
             public function expiresAfter(int|\DateInterval|null $time): static
             {
                 $this->hit = $this->hit && $time !== -1;
@@ -116,6 +124,7 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
         };
         }
 
+        #[\Override]
         public function getItems(array $keys = []): iterable
         {
             foreach ($keys as $key) {
@@ -123,11 +132,13 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
             }
         }
 
+        #[\Override]
         public function hasItem(string $key): bool
         {
             return array_key_exists($key, $this->store);
         }
 
+        #[\Override]
         public function clear(): bool
         {
             $this->store = [];
@@ -135,12 +146,14 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
             return true;
         }
 
+        #[\Override]
         public function deleteItem(string $key): bool
         {
             unset($this->store[$key], $this->deferred[$key]);
             return true;
         }
 
+        #[\Override]
         public function deleteItems(array $keys): bool
         {
             foreach ($keys as $key) {
@@ -149,18 +162,21 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
             return true;
         }
 
+        #[\Override]
         public function save(CacheItemInterface $item): bool
         {
             $this->store[$item->getKey()] = $item->get();
             return true;
         }
 
+        #[\Override]
         public function saveDeferred(CacheItemInterface $item): bool
         {
             $this->deferred[$item->getKey()] = $item;
             return true;
         }
 
+        #[\Override]
         public function commit(): bool
         {
             foreach ($this->deferred as $key => $item) {
