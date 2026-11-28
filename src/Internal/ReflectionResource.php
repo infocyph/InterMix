@@ -77,11 +77,11 @@ final class ReflectionResource
     /**
      * Normalize supported callable forms into cached function or method reflection metadata.
      *
-     * @param array<array-key, mixed>|string|object $callable
+     * @param callable|array<array-key, mixed>|string|object $callable
      * @throws InvalidArgumentException|ReflectionException
      */
     public static function getCallableReflection(
-        array|string|object $callable,
+        callable|array|string|object $callable,
     ): ReflectionMethod|ReflectionFunction {
         if ($callable instanceof Closure) {
             return self::getFunctionReflection($callable);
@@ -101,7 +101,11 @@ final class ReflectionResource
             return self::resolveArrayCallable($callable[0], $callable[1]);
         }
 
-        return self::resolveObjectCallable($callable);
+        if (is_object($callable)) {
+            return self::resolveObjectCallable($callable);
+        }
+
+        throw new InvalidArgumentException('Invalid callable provided.');
     }
 
     /**
@@ -227,10 +231,9 @@ final class ReflectionResource
             return;
         }
 
+        /** @var string $key */
         $key = array_key_first($cache);
-        if ($key !== null) {
-            unset($cache[$key]);
-        }
+        unset($cache[$key]);
     }
 
     /**
@@ -350,10 +353,8 @@ final class ReflectionResource
     private static function trimBucket(array &$bucket): void
     {
         while (self::$cacheLimit > 0 && count($bucket) > self::$cacheLimit) {
+            /** @var string $key */
             $key = array_key_first($bucket);
-            if ($key === null) {
-                break;
-            }
             unset($bucket[$key]);
         }
     }

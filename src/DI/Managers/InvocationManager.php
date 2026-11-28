@@ -468,19 +468,16 @@ class InvocationManager
 
     private function resolveAndCacheSingleton(string $id, ?ConcurrentRepository $repository): mixed
     {
-        $constructionOwner = false;
-        if ($repository !== null) {
-            $constructionOwner = $repository->beginSingletonConstruction($id);
-        }
+        $constructionOwner = $repository !== null && $repository->beginSingletonConstruction($id)
+            ? $repository
+            : null;
         $this->pushLifetime(LifetimeEnum::Singleton);
 
         try {
             return $this->resolveAndCacheDirect($id, true, null);
         } finally {
             $this->popLifetime();
-            if ($constructionOwner) {
-                $repository?->endSingletonConstruction($id);
-            }
+            $constructionOwner?->endSingletonConstruction($id);
         }
     }
 

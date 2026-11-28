@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
 use Fiber;
 use Infocyph\CacheLayer\Cache\Cache;
 use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\BoundedValueInspector;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\ExecutionContext;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;

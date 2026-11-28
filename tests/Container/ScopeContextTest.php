@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Fiber;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\ScopeContext;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use RuntimeException;
+use stdClass;
 
 it('distinguishes physical carrier isolation from explicit logical scope sharing', function () {
     $container = new ConfigurationContainer(uniqid('scope_context_identity_'));

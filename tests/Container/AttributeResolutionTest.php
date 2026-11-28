@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
-use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\RuntimeContainerInterface;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+namespace Infocyph\InterMix\Tests\Container;
+
+use Attribute;
 use Infocyph\InterMix\DI\Attribute\AttributeResolverInterface;
 use Infocyph\InterMix\DI\Attribute\Inject;
+use Infocyph\InterMix\DI\Container;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttr;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttrResolver;
 use Infocyph\InterMix\Tests\Fixture\LogicOnlyAttr;
@@ -16,6 +19,7 @@ use Infocyph\InterMix\Tests\Fixture\MethodAttr;
 use Infocyph\InterMix\Tests\Fixture\MethodAttrResolver;
 use Infocyph\InterMix\Tests\Fixture\MethodTarget;
 use Infocyph\InterMix\Tests\Fixture\MixedAttributeExample;
+use Reflector;
 
 uses()->group('di', 'attribute');
 

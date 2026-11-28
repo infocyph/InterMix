@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use DomainException;
+use Fiber;
+use FilesystemIterator;
 use Infocyph\InterMix\DI\Build\StaticRuntimeArtifactMetadata;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ContainerBuilder;
@@ -10,6 +15,11 @@ use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ReflectionMethod;
+use TypeError;
+use WeakReference;
 
 final readonly class AutoBoundLogger
 {
