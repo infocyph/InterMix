@@ -36,6 +36,7 @@ final readonly class SignedClosureSerializer
 
     /**
      * Encode a closure with an HMAC signature covering its serialized body.
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
      */
     public function serialize(Closure $closure): string
     {
@@ -49,6 +50,7 @@ final readonly class SignedClosureSerializer
     /**
      * Enforce the envelope-size bound and verify its HMAC before executing closure deserialization.
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
      */
     public function unserialize(string $payload): Closure
     {

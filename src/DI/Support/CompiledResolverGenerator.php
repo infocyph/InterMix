@@ -32,6 +32,7 @@ final class CompiledResolverGenerator
      *   report: array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<string, string>}
      * }
      * @throws ContainerException|ReflectionException
+     * @throws \RuntimeException
      */
     public function generate(Container $container, string $filePath): array
     {
@@ -238,6 +239,7 @@ final class CompiledResolverGenerator
     /**
      * @param FactoryDefinition $definition Explicit declarative recipe.
      * @return array{code: string|null, signature: array<string, mixed>|null, reason: string}
+     * @throws \ReflectionException
      */
     private function compileFactoryDefinition(FactoryDefinition $definition): array
     {

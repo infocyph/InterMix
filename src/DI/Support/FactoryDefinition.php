@@ -24,6 +24,8 @@ final readonly class FactoryDefinition
      * @param class-string $class
      * @param string|null $method Public static factory name, or null for construction.
      * @param array<int, scalar|array<array-key, mixed>|ServiceReference|null> $arguments
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function __construct(
         public string $class,

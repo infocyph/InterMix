@@ -90,6 +90,8 @@ trait Fence
      *
      * @param array{extensions?: array<int, string>, classes?: array<int, string>}|null $constraints ['extensions'=>[], 'classes'=>[]]
      * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
      */
     final public static function instance(
         ?string $key = 'default',
@@ -149,6 +151,7 @@ trait Fence
      *
      * @param array{extensions?: mixed, classes?: mixed}|null $c
      * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
      */
     private static function checkRequirements(?array $c): void
     {

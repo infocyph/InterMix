@@ -145,6 +145,7 @@ trait MacroMix
      *
      * @param string $name The macro name.
      * @param callable $macro The macro to register.
+     * @throws \RuntimeException
      */
     public static function macro(string $name, callable $macro): void
     {
@@ -170,6 +171,7 @@ trait MacroMix
      *
      * @throws ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     public static function mix(object|string $mixin, bool $replace = true): void
     {
@@ -211,6 +213,7 @@ trait MacroMix
      * Removes a macro with the specified name from the registered macros array.
      *
      * @param string $name The name of the macro to remove.
+     * @throws \RuntimeException
      */
     public static function removeMacro(string $name): void
     {
@@ -326,6 +329,7 @@ trait MacroMix
 
     /**
      * @param array<string, callable> $macros
+     * @throws \RuntimeException
      */
     private static function registerMany(array $macros): void
     {

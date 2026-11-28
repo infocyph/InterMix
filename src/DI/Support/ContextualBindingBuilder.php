@@ -76,6 +76,7 @@ final class ContextualBindingBuilder
     /**
      * Redirect this consumer's dependency to another declared service identifier.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function giveReference(string $id): Container|ContainerBuilder
     {
@@ -123,6 +124,9 @@ final class ContextualBindingBuilder
         return $this->dependency;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function store(mixed $binding): Container|ContainerBuilder
     {
         $dependency = $this->selectedDependency('selecting a binding kind');

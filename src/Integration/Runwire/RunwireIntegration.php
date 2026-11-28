@@ -77,6 +77,7 @@ final class RunwireIntegration
     /**
      * Check caller-supplied request cancellation/deadline and optional coroutine cancellation.
      * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function checkpoint(?CoroutineScope $scope = null, ?RequestContext $request = null): void
     {
@@ -132,6 +133,8 @@ final class RunwireIntegration
      *
      * @param callable(RuntimeContainerInterface): mixed $callback
      * @param array<string, mixed> $instances
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function withinRequest(
         RequestContext $request,
@@ -165,6 +168,8 @@ final class RunwireIntegration
      * Attach a borrowed live InterMix scope handle to the current Runwire boundary.
      *
      * @param callable(RuntimeContainerInterface): mixed $callback
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     public function withinScopeContext(
         ScopeContext $context,
@@ -293,6 +298,8 @@ final class RunwireIntegration
 
     /**
      * @param callable(RuntimeContainerInterface): mixed $callback
+     * @throws \Infocyph\Runwire\Exception\CancelledException
+     * @throws \LogicException
      */
     private function shareBoundary(
         ScopeContext $context,

@@ -27,6 +27,7 @@ final class ClosureSerializer
 
     /**
      * Encode a closure in the unsigned InterMix envelope; the Opis integration must be installed.
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
      */
     public static function serialize(Closure $closure): string
     {
@@ -37,6 +38,7 @@ final class ClosureSerializer
 
     /**
      * Create a keyed serializer with an explicit payload-size bound in bytes.
+     * @throws \InvalidArgumentException
      */
     public static function signed(
         #[\SensitiveParameter]
@@ -50,6 +52,7 @@ final class ClosureSerializer
      * Decode a size-bounded unsigned closure from trusted input; this format provides no
      * authentication.
      * @throws \InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
      */
     public static function unserialize(
         string $payload,

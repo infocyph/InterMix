@@ -18,6 +18,7 @@ final class PreloadGenerator
      * deployment-path-specific; discovery does not traverse the whole graph.
      *
      * @throws ReflectionException
+     * @throws \RuntimeException
      */
     public function generate(Container $container, string $filePath): void
     {
