@@ -27,6 +27,7 @@ final class ConfigurationContainer extends Container
     /**
      * Bind an identifier to another entry using the requested lifetime.
      */
+    #[\Override]
     public function alias(
         string $id,
         string $target,
@@ -50,6 +51,7 @@ final class ConfigurationContainer extends Container
     /**
      * Access container-owned attribute registrations used during dependency injection.
      */
+    #[\Override]
     public function attributeRegistry(): AttributeRegistry
     {
         return parent::attributeRegistry();
@@ -60,6 +62,7 @@ final class ConfigurationContainer extends Container
      *
      * @param array<int, string> $tags
      */
+    #[\Override]
     public function bind(
         string $id,
         mixed $definition,
@@ -76,6 +79,7 @@ final class ConfigurationContainer extends Container
      *
      * @param array<int, string> $tags
      */
+    #[\Override]
     public function bindFactory(
         string $id,
         Closure $factory,
@@ -114,6 +118,7 @@ final class ConfigurationContainer extends Container
      *
      * @return null|array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<string, string>}
      */
+    #[\Override]
     public function compilationReport(): ?array
     {
         return parent::compilationReport();
@@ -122,6 +127,7 @@ final class ConfigurationContainer extends Container
     /**
      * Write the legacy compiled resolver and optionally activate it on this configuration.
      */
+    #[\Override]
     public function compileTo(string $path, bool $load = false): self
     {
         parent::compileTo($path, $load);
@@ -132,6 +138,7 @@ final class ConfigurationContainer extends Container
     /**
      * Reuse the definition manager; validate the configuration host only on first use.
      */
+    #[\Override]
     public function definitions(): DefinitionManager
     {
         return parent::definitions();
@@ -140,6 +147,7 @@ final class ConfigurationContainer extends Container
     /**
      * Control how future class bindings are stored without eagerly resolving existing entries.
      */
+    #[\Override]
     public function enableLazyLoading(bool $lazy = true): self
     {
         parent::enableLazyLoading($lazy);
@@ -152,6 +160,7 @@ final class ConfigurationContainer extends Container
      *
      * @param array<string, mixed> $instances
      */
+    #[\Override]
     public function enterScope(string $scope, array $instances = []): self
     {
         parent::enterScope($scope, $instances);
@@ -164,6 +173,7 @@ final class ConfigurationContainer extends Container
      *
      * @return array<string, mixed>
      */
+    #[\Override]
     public function exportGraph(?string $warmFromId = null, bool $clear = false): array
     {
         return parent::exportGraph($warmFromId, $clear);
@@ -172,6 +182,7 @@ final class ConfigurationContainer extends Container
     /**
      * Start a closure binding whose lifetime is selected before registration.
      */
+    #[\Override]
     public function factory(string $id, Closure $factory): PendingFactoryBinding
     {
         return parent::factory($id, $factory);
@@ -182,6 +193,7 @@ final class ConfigurationContainer extends Container
      *
      * @return array<string, mixed>
      */
+    #[\Override]
     public function findByTag(string $tag): array
     {
         return parent::findByTag($tag);
@@ -192,6 +204,7 @@ final class ConfigurationContainer extends Container
      *
      * @return iterable<string, callable(): mixed>
      */
+    #[\Override]
     public function findByTagLazy(string $tag): iterable
     {
         return parent::findByTagLazy($tag);
@@ -212,6 +225,7 @@ final class ConfigurationContainer extends Container
      * Resolve native declarations while retaining legacy discovery for mutable configuration
      * callers.
      */
+    #[\Override]
     public function get(string $id): mixed
     {
         try {
@@ -233,6 +247,7 @@ final class ConfigurationContainer extends Container
     /**
      * Materialize the deferred invoker once and reject invalid resolver implementations.
      */
+    #[\Override]
     public function getCurrentResolver(): \Infocyph\InterMix\DI\Invoker\CompiledCall|InjectedCall|GenericCall
     {
         return parent::getCurrentResolver();
@@ -241,6 +256,7 @@ final class ConfigurationContainer extends Container
     /**
      * Expose internal configuration and resolution state to trusted library collaborators.
      */
+    #[\Override]
     public function getRepository(): Repository
     {
         return parent::getRepository();
@@ -257,6 +273,7 @@ final class ConfigurationContainer extends Container
     /**
      * Include legacy discoverable classes, callable resources and environment-bound interfaces.
      */
+    #[\Override]
     public function has(string $id): bool
     {
         return $this->invocation()->hasLegacy($id);
@@ -265,6 +282,7 @@ final class ConfigurationContainer extends Container
     /**
      * Reuse the container-owned invocation manager and its lifetime guards.
      */
+    #[\Override]
     public function invocation(): \Infocyph\InterMix\DI\Managers\InvocationManager
     {
         return parent::invocation();
@@ -273,6 +291,7 @@ final class ConfigurationContainer extends Container
     /**
      * Check whether an identifier has completed resolution, without resolving it.
      */
+    #[\Override]
     public function isResolved(string $id): bool
     {
         return parent::isResolved($id);
@@ -281,6 +300,7 @@ final class ConfigurationContainer extends Container
     /**
      * Run cleanup for the current scope and restore its parent.
      */
+    #[\Override]
     public function leaveScope(): self
     {
         parent::leaveScope();
@@ -291,6 +311,7 @@ final class ConfigurationContainer extends Container
     /**
      * Prevent subsequent mutations of this container's configuration.
      */
+    #[\Override]
     public function lock(): self
     {
         parent::lock();
@@ -301,6 +322,7 @@ final class ConfigurationContainer extends Container
     /**
      * Register a callback that may supply definitions when legacy resolution misses.
      */
+    #[\Override]
     public function onMissing(callable $callback): self
     {
         parent::onMissing($callback);
@@ -311,6 +333,7 @@ final class ConfigurationContainer extends Container
     /**
      * Register a callback invoked after a service finishes construction.
      */
+    #[\Override]
     public function onResolved(string $id, callable $callback): self
     {
         parent::onResolved($id, $callback);
@@ -321,6 +344,7 @@ final class ConfigurationContainer extends Container
     /**
      * Register a callback invoked before a service begins construction.
      */
+    #[\Override]
     public function onResolving(string $id, callable $callback): self
     {
         parent::onResolving($id, $callback);
@@ -331,6 +355,7 @@ final class ConfigurationContainer extends Container
     /**
      * Register cleanup work for the named scope.
      */
+    #[\Override]
     public function onScopeLeave(string $scope, callable $callback): self
     {
         parent::onScopeLeave($scope, $callback);
@@ -341,6 +366,7 @@ final class ConfigurationContainer extends Container
     /**
      * Reuse the options manager; validate the configuration host only on first use.
      */
+    #[\Override]
     public function options(): OptionsManager
     {
         return parent::options();
@@ -349,6 +375,7 @@ final class ConfigurationContainer extends Container
     /**
      * Reuse the registration manager; validate the configuration host only on first use.
      */
+    #[\Override]
     public function registration(): RegistrationManager
     {
         return parent::registration();
@@ -380,6 +407,7 @@ final class ConfigurationContainer extends Container
      *
      * @param array<int, string> $tags
      */
+    #[\Override]
     public function scoped(string $id, mixed $definition = null, array $tags = []): self
     {
         parent::scoped($id, $definition, $tags);
@@ -390,6 +418,7 @@ final class ConfigurationContainer extends Container
     /**
      * Select environment overrides and invalidate resolution state affected by the change.
      */
+    #[\Override]
     public function setEnvironment(string $env): self
     {
         parent::setEnvironment($env);
@@ -402,6 +431,7 @@ final class ConfigurationContainer extends Container
      *
      * @param class-string<InjectedCall|GenericCall> $resolverClass
      */
+    #[\Override]
     public function setResolverClass(string $resolverClass): void
     {
         parent::setResolverClass($resolverClass);
@@ -412,6 +442,7 @@ final class ConfigurationContainer extends Container
      *
      * @param array<int, string> $tags
      */
+    #[\Override]
     public function singleton(string $id, mixed $definition = null, array $tags = []): self
     {
         parent::singleton($id, $definition, $tags);
@@ -440,6 +471,7 @@ final class ConfigurationContainer extends Container
      *
      * @param array<int, string> $tags
      */
+    #[\Override]
     public function transient(string $id, mixed $definition = null, array $tags = []): self
     {
         parent::transient($id, $definition, $tags);
@@ -450,6 +482,7 @@ final class ConfigurationContainer extends Container
     /**
      * Remove a definition and invalidate the resolution state associated with it.
      */
+    #[\Override]
     public function unbind(string $id): self
     {
         parent::unbind($id);
@@ -460,6 +493,7 @@ final class ConfigurationContainer extends Container
     /**
      * Validate a legacy resolver against this configuration before activating it.
      */
+    #[\Override]
     public function useCompiled(string $path): self
     {
         parent::useCompiled($path);
@@ -470,6 +504,7 @@ final class ConfigurationContainer extends Container
     /**
      * Activate a legacy resolver using the caller's expected artifact fingerprint.
      */
+    #[\Override]
     public function usePrevalidated(string $path, string $fingerprint): self
     {
         parent::usePrevalidated($path, $fingerprint);
@@ -482,6 +517,7 @@ final class ConfigurationContainer extends Container
      *
      * @return array<int, string>
      */
+    #[\Override]
     public function validate(bool $strict = false, bool $resolveFactories = false): array
     {
         return parent::validate($strict, $resolveFactories);
@@ -490,6 +526,7 @@ final class ConfigurationContainer extends Container
     /**
      * Store a singleton binding using the legacy definition interpretation rules.
      */
+    #[\Override]
     public function value(string $id, mixed $value): self
     {
         parent::value($id, $value);
@@ -500,6 +537,7 @@ final class ConfigurationContainer extends Container
     /**
      * Begin a dependency override restricted to the specified consuming class.
      */
+    #[\Override]
     public function when(string $consumer): ContextualBindingBuilder
     {
         return parent::when($consumer);
@@ -510,6 +548,7 @@ final class ConfigurationContainer extends Container
      *
      * @param array<string, mixed> $instances
      */
+    #[\Override]
     public function withinScope(string $scope, callable $callback, array $instances = []): mixed
     {
         $this->enterScope($scope, $instances);

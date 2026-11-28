@@ -51,9 +51,9 @@ final class CompiledResolverBench
         $this->compiledRuntime->get('compiled.root.0');
 
         $this->hotRuntime = ContainerBuilder::create($this->alias('hot-runtime'))
-            ->autowire(CompiledBenchLeaf::class, CompiledBenchLeaf::class)
-            ->autowire('hot.singleton', CompiledBenchRoot::class)
-            ->autowire('hot.scoped', CompiledBenchRoot::class, lifetime: LifetimeEnum::Scoped)
+            ->autowire(CompiledResolverBenchLeaf::class, CompiledResolverBenchLeaf::class)
+            ->autowire('hot.singleton', CompiledResolverBenchRoot::class)
+            ->autowire('hot.scoped', CompiledResolverBenchRoot::class, lifetime: LifetimeEnum::Scoped)
             ->build();
         $this->hotRuntime->get('hot.singleton');
     }
@@ -175,11 +175,11 @@ final class CompiledResolverBench
     private function builder(string $purpose, int $roots): ContainerBuilder
     {
         $builder = ContainerBuilder::create($this->alias($purpose))
-            ->autowire(CompiledBenchLeaf::class, CompiledBenchLeaf::class);
+            ->autowire(CompiledResolverBenchLeaf::class, CompiledResolverBenchLeaf::class);
         for ($index = 0; $index < $roots; ++$index) {
             $builder->autowire(
                 "compiled.root.$index",
-                CompiledBenchRoot::class,
+                CompiledResolverBenchRoot::class,
                 lifetime: LifetimeEnum::Transient,
             );
         }
@@ -188,9 +188,9 @@ final class CompiledResolverBench
     }
 }
 
-final class CompiledBenchLeaf {}
+final class CompiledResolverBenchLeaf {}
 
-final readonly class CompiledBenchRoot
+final readonly class CompiledResolverBenchRoot
 {
-    public function __construct(public CompiledBenchLeaf $leaf) {}
+    public function __construct(public CompiledResolverBenchLeaf $leaf) {}
 }

@@ -385,6 +385,7 @@ class Repository
     /**
      * Expose the container namespace used by persistent cache identity.
      */
+    #[\Override]
     public function getAlias(): string
     {
         return $this->alias;
@@ -522,6 +523,7 @@ class Repository
     /**
      * Expose the selected environment, or null before one is configured.
      */
+    #[\Override]
     public function getEnvironment(): ?string
     {
         return $this->environment;
@@ -928,6 +930,7 @@ class Repository
      *
      * @internal
      */
+    #[\Override]
     public function notifyConfigurationMutation(): void
     {
         if ($this->configurationMutationListener instanceof Closure) {
@@ -1271,6 +1274,7 @@ class Repository
     /**
      * Reject configuration mutation after the repository has been frozen.
      */
+    #[\Override]
     protected function checkIfLocked(): void
     {
         if ($this->isLocked) {

@@ -145,6 +145,7 @@ final class ConcurrentRepository extends Repository
      *
      * @param array<string, mixed> $instances
      */
+    #[\Override]
     public function enterScope(string $scope, array $instances = []): void
     {
         $context = $this->activeExecutionContext();
@@ -168,6 +169,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Invalidate class caches across sequential and carrier-local execution state.
      */
+    #[\Override]
     public function invalidateClass(string $class): void
     {
         parent::invalidateClass($class);
@@ -183,6 +185,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Invalidate definition caches across sequential and carrier-local execution state.
      */
+    #[\Override]
     public function invalidateDefinition(string $id): void
     {
         parent::invalidateDefinition($id);
@@ -198,6 +201,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Invalidate resolution metadata and all carrier-local cached results.
      */
+    #[\Override]
     public function invalidateResolutionConfiguration(): void
     {
         parent::invalidateResolutionConfiguration();
@@ -208,6 +212,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Run bounded cleanup, release carrier-local values and restore the parent frame.
      */
+    #[\Override]
     public function leaveScope(): void
     {
         $store = $this->executionScopes;
@@ -260,6 +265,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Drain or detach this carrier's execution scopes while retaining cleanup failures.
      */
+    #[\Override]
     public function resetScope(): void
     {
         $store = $this->executionScopes;
@@ -287,6 +293,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Reject unsafe concurrent mutation before changing the environment and resetting scope state.
      */
+    #[\Override]
     public function setEnvironment(string $env): void
     {
         if (parent::getEnvironment() === $env) {
@@ -307,6 +314,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Cache the scoped result in the current carrier's execution state.
      */
+    #[\Override]
     public function setResolvedScoped(string $scope, string $id, mixed $value): void
     {
         $store = $this->executionScopes;
@@ -325,6 +333,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Change this carrier's fast-path scope name without replacing a propagated logical scope.
      */
+    #[\Override]
     public function setScope(string $scope): void
     {
         $store = $this->executionScopes;
@@ -346,6 +355,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Enforce both configuration locking and active-carrier mutation safety.
      */
+    #[\Override]
     protected function checkIfLocked(): void
     {
         parent::checkIfLocked();

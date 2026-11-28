@@ -65,6 +65,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Capture an active native scope and its matching fallback scope for in-process propagation.
      */
+    #[\Override]
     final public function captureScopeContext(): ScopeContext
     {
         $fallbackContext = $this->fallback === null ? null : $this->dynamic()->captureScopeContext();
@@ -80,6 +81,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      *
      * @param array<int|string, mixed> $arguments
      */
+    #[\Override]
     final public function invoke(callable $callable, array $arguments = []): mixed
     {
         $result = null;
@@ -95,6 +97,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      *
      * @param array<int|string, mixed> $arguments
      */
+    #[\Override]
     final public function make(string $class, array $arguments = []): object
     {
         return $this->dynamic()->make($class, $arguments);
@@ -106,6 +109,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Attached carriers close only their nested frames and release the attachment;
      * owning carriers close their own frames in deterministic LIFO order.
      */
+    #[\Override]
     final public function resetCurrentExecutionScope(): void
     {
         $failures = [];
@@ -145,6 +149,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      *
      * @return iterable<string, mixed>
      */
+    #[\Override]
     final public function tagged(string $tag): iterable
     {
         $scopeContext = $this->compiledScope()->name === 'root'
@@ -164,6 +169,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      *
      * @param array<string, mixed> $instances
      */
+    #[\Override]
     final public function withinScope(string $scope, callable $callback, array $instances = []): mixed
     {
         $this->enterScope($scope, $instances);
@@ -184,6 +190,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Attach a container-owned native and fallback scope for the duration of the callback.
      */
+    #[\Override]
     final public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed
     {
         [$scope, $fallbackContext] = $this->scopeStore()->unwrap($scopeContext);

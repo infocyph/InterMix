@@ -66,6 +66,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Capture an active, container-owned scope for propagation between in-process carriers.
      */
+    #[\Override]
     public function captureScopeContext(): ScopeContext
     {
         return $this->scopeContextRepository()->captureScopeContext();
@@ -100,6 +101,7 @@ class Container implements RuntimeContainerInterface
      *
      * @throws \Exception|\Psr\Cache\InvalidArgumentException
      */
+    #[\Override]
     public function get(string $id): mixed
     {
         try {
@@ -132,6 +134,7 @@ class Container implements RuntimeContainerInterface
      *
      * @phpstan-impure
      */
+    #[\Override]
     public function has(string $id): bool
     {
         return $this->invocationManager->has($id);
@@ -142,6 +145,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<int|string, mixed> $arguments
      */
+    #[\Override]
     public function invoke(callable $callable, array $arguments = []): mixed
     {
         return $this->invocationManager->invoke($callable, $arguments);
@@ -152,6 +156,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<int|string, mixed> $arguments
      */
+    #[\Override]
     public function make(string $class, array $arguments = []): object
     {
         return $this->invocationManager->make($class, $arguments);
@@ -168,6 +173,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Release the current carrier's scope state and run its cleanup hooks.
      */
+    #[\Override]
     public function resetCurrentExecutionScope(): void
     {
         $this->scopeContextRepository()->resetCurrentExecutionScope();
@@ -178,6 +184,7 @@ class Container implements RuntimeContainerInterface
      *
      * @return iterable<string, mixed>
      */
+    #[\Override]
     public function tagged(string $tag): iterable
     {
         $repository = $this->scopeContextRepository();
@@ -210,6 +217,7 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<string, mixed> $instances
      */
+    #[\Override]
     public function withinScope(string $scope, callable $callback, array $instances = []): mixed
     {
         if ($instances !== []) {
@@ -233,6 +241,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Attach an active scope handle for the callback and detach it afterward.
      */
+    #[\Override]
     public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed
     {
         $repository = $this->scopeContextRepository();
