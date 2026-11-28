@@ -1,8 +1,7 @@
 name: "Release Validation"
 
+# Temporary QA-only phase: restore pull_request trigger after QA and analysis are green.
 on:
-  pull_request:
-    branches: [ "main", "master", "develop", "development" ]
   workflow_dispatch:
   workflow_call:
 

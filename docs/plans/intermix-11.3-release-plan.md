@@ -16,6 +16,7 @@ No release or merge until verified. One logical batch per commit; hosted checks 
 - [ ] F — IMX-011 structural review and Fence/Remix/serialization/cache/invocation audit; only justified consolidation.
 - [ ] G — IMX-009/010 Runwire and CacheLayer compatibility; Foundation integration; experiment fixture corrections tracked separately (SHA-256 vs xxh128 and same-carrier borrow); published-package rerun pending.
 - [ ] H — IMX-008 Fiber regression, IMX-012 PHP version consistency, full hosted matrix, docs and release acceptance.
+  - [ ] Restore automatic pull-request Release Validation after QA and both analyzers pass; run full release qualification on the final candidate before merge or publication.
 
 Baseline failures: 2,571 Psalm diagnostics per PHP version, PHPStan red, PHP 8.6 caller-owned closure weak-reference failure, PHP 8.4 isolated Fiber +5.42% against 5% budget. No findings marked resolved without verification.
 
@@ -50,3 +51,5 @@ Batch E resolver/support pass: documented exact reported escaping exceptions on 
 Batch E utility/integration pass: documented escaping exceptions on Fence, Runwire integration, file publication, reflection, Remix and closure serialization. All production files with MissingThrowsDocblock from the e487f68 snapshot have been addressed once; propagation and annotation correctness require fresh hosted validation.
 
 Batch F targeted hardening: remove recursive array visitor closure overhead; validate callable array shape before indexing; guard reflection-cache eviction and bound fallback dispatch; explicit nullable scope handling and macro closure types; strict preload/scan checks. Native extension and performance coverage unchanged. Hosted verification pending.
+
+QA-only phase (user direction): temporarily remove the automatic `pull_request` trigger from `.github/workflows/release-validation.yml` on this PR branch. Keep all release-validation jobs, matrices, budgets, manual dispatch and reusable workflow entry point intact. Security & Standards and Swoole/OpenSwoole checks continue normally. Restore the original pull-request trigger for `main`, `master`, `develop`, `development` after QA and PHPStan/Psalm are green; full Release Validation remains a mandatory release gate. Previously queued release runs may still execute unless cancelled separately.
