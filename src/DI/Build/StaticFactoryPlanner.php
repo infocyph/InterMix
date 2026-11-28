@@ -8,8 +8,10 @@ use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\ServiceReference;
 
 /**
- * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
- * @phpstan-type FactoryPlan array{kind: 'factory', class: class-string, method: string|null, lifetime: \Infocyph\InterMix\DI\Support\LifetimeEnum, arguments: list<ServiceArgument>, properties: list<array{declaring: class-string, property: string, static: bool, argument: ServiceArgument}>, dependencies: list<string>}
+ * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
+ * @psalm-import-type ServiceArgument from StaticRuntimePlanner
+ * @phpstan-import-type FactoryPlan from StaticRuntimePlanner
+ * @psalm-import-type FactoryPlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticFactoryPlanner

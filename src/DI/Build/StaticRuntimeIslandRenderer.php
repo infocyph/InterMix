@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Infocyph\InterMix\DI\Build;
 
 /**
- * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
- * @phpstan-type PropertyPlan array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}
- * @phpstan-type MethodPlan array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, static?: bool, runtime?: bool}
+ * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
+ * @psalm-import-type ServiceArgument from StaticRuntimePlanner
+ * @phpstan-import-type PropertyPlan from StaticRuntimePlanner
+ * @psalm-import-type PropertyPlan from StaticRuntimePlanner
+ * @phpstan-import-type MethodPlan from StaticRuntimePlanner
+ * @psalm-import-type MethodPlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticRuntimeIslandRenderer

@@ -11,8 +11,10 @@ use ReflectionMethod;
 use ReflectionParameter;
 
 /**
- * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
- * @phpstan-type MethodPlan array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}
+ * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
+ * @psalm-import-type ServiceArgument from StaticRuntimePlanner
+ * @phpstan-import-type MethodPlan from StaticRuntimePlanner
+ * @psalm-import-type MethodPlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticMethodPlanner

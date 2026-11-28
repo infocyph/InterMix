@@ -7,7 +7,8 @@ namespace Infocyph\InterMix\DI\Build;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
 /**
- * @phpstan-type ServicePlan array{kind: string, lifetime: LifetimeEnum}
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticLifecycleHookRenderer

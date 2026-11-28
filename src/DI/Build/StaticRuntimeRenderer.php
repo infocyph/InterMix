@@ -7,16 +7,26 @@ namespace Infocyph\InterMix\DI\Build;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
 /**
- * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
- * @phpstan-type PropertyPlan array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}
- * @phpstan-type MethodPlan array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}
- * @phpstan-type AliasPlan array{kind: 'alias', target: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
- * @phpstan-type ClassPlan array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}
- * @phpstan-type FactoryPlan array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
- * @phpstan-type InvocationPlan array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}
- * @phpstan-type ValuePlan array{kind: 'value', code: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
- * @phpstan-type InputPlan array{kind: 'input', lifetime: LifetimeEnum::Scoped, arguments: array{}, properties: array{}, dependencies: array{}}
- * @phpstan-type ServicePlan AliasPlan|ClassPlan|FactoryPlan|InvocationPlan|ValuePlan|InputPlan
+ * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
+ * @psalm-import-type ServiceArgument from StaticRuntimePlanner
+ * @phpstan-import-type PropertyPlan from StaticRuntimePlanner
+ * @psalm-import-type PropertyPlan from StaticRuntimePlanner
+ * @phpstan-import-type MethodPlan from StaticRuntimePlanner
+ * @psalm-import-type MethodPlan from StaticRuntimePlanner
+ * @phpstan-import-type AliasPlan from StaticRuntimePlanner
+ * @psalm-import-type AliasPlan from StaticRuntimePlanner
+ * @phpstan-import-type ClassPlan from StaticRuntimePlanner
+ * @psalm-import-type ClassPlan from StaticRuntimePlanner
+ * @phpstan-import-type FactoryPlan from StaticRuntimePlanner
+ * @psalm-import-type FactoryPlan from StaticRuntimePlanner
+ * @phpstan-import-type InvocationPlan from StaticRuntimePlanner
+ * @psalm-import-type InvocationPlan from StaticRuntimePlanner
+ * @phpstan-import-type ValuePlan from StaticRuntimePlanner
+ * @psalm-import-type ValuePlan from StaticRuntimePlanner
+ * @phpstan-import-type InputPlan from StaticRuntimePlanner
+ * @psalm-import-type InputPlan from StaticRuntimePlanner
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticRuntimeRenderer

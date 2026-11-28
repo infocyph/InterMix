@@ -22,7 +22,7 @@ final class StaticScopedConstructionGuard
      * Wrap generated scoped construction with ownership guards when shared execution can require
      * them.
      *
-     * @param array<string, array{lifetime: LifetimeEnum}> $plans
+     * @param array<string, ServicePlan> $plans
      * @param array<string, int> $slots
      */
     public function apply(string $source, array $plans, array $slots): string

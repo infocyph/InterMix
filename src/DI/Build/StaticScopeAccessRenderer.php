@@ -6,7 +6,11 @@ namespace Infocyph\InterMix\DI\Build;
 
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
-/** @internal */
+/**
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
+ * @internal
+ */
 final class StaticScopeAccessRenderer
 {
     /**
@@ -31,7 +35,7 @@ final class StaticScopeAccessRenderer
     /**
      * Detect singleton construction plans that require scoped-dependency capture checks.
      *
-     * @param array<string, array{kind: string, lifetime: LifetimeEnum}> $plans
+     * @param array<string, ServicePlan> $plans
      */
     public function requiresCaptiveGuard(array $plans): bool
     {

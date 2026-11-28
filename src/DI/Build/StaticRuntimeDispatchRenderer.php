@@ -8,13 +8,17 @@ use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Psr\Container\ContainerInterface;
 
-/** @internal */
+/**
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
+ * @internal
+ */
 final class StaticRuntimeDispatchRenderer
 {
     /**
      * Emit native identifier dispatch with singleton capture tracking and fallback handling.
      *
-     * @param array<string, array{kind: string, lifetime: LifetimeEnum}> $plans
+     * @param array<string, ServicePlan> $plans
      * @param array<string, int> $slots
      */
     public function renderGet(array $plans, array $slots): string
@@ -41,7 +45,7 @@ final class StaticRuntimeDispatchRenderer
     /**
      * Emit declaration presence dispatch without constructing native services.
      *
-     * @param array<string, array{kind: string, lifetime: LifetimeEnum}> $plans
+     * @param array<string, ServicePlan> $plans
      */
     public function renderHas(array $plans): string
     {
