@@ -32,6 +32,12 @@ final class ProductionRequestPathBench
         $this->sink = $builder->production($path);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[Revs(500)]
     public function benchCompiledControllerInvocation(): void
     {
@@ -40,6 +46,12 @@ final class ProductionRequestPathBench
         $this->sink = $runtime->invoke([$runtime->make(ProductionRequestController::class), 'handle']);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[Revs(500)]
     public function benchCompiledControllerRuntimeParameter(): void
     {
@@ -127,6 +139,12 @@ final class ProductionRequestPathBench
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[Revs(500)]
     public function benchCompiledStaticMethodPath(): void
     {
@@ -135,6 +153,9 @@ final class ProductionRequestPathBench
         $this->sink = $runtime->invoke([ProductionRequestStaticMethod::class, 'boot']);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(1000)]
     public function benchCompiledTaggedLazyPipeline(): void
     {
@@ -147,6 +168,9 @@ final class ProductionRequestPathBench
         $this->sink = $resolved;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(1000)]
     public function benchCompiledTaggedPipeline(): void
     {
@@ -171,6 +195,9 @@ final class ProductionRequestPathBench
         $this->sink = $runtime->get(ProductionRequestNode1::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(1000)]
     public function benchCompiledWarmSingleton(): void
     {
@@ -287,6 +314,9 @@ final class ProductionRequestPathBench
         $this->sink = $builder->productionPrevalidated($path, $digest);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(500)]
     public function benchProductionScopedFiber(): void
     {

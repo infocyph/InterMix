@@ -181,6 +181,9 @@ final class StructuredScopeBench
             ->build();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function sequentialCompiled(): ProductionContainer
     {
         static $container;
@@ -191,6 +194,9 @@ final class StructuredScopeBench
         return $container;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function sequentialDynamic(): Container
     {
         static $container;

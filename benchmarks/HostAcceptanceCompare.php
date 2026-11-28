@@ -324,6 +324,9 @@ final class HostAcceptanceCompare
         return $decoded;
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function readMany(string $paths): array
     {
         $results = [];

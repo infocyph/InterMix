@@ -28,18 +28,27 @@ final class RequestPathBench
         $this->sink = ContainerBuilder::create($this->alias('construct'))->build();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(50)]
     public function benchColdRegister10(): void
     {
         $this->sink = $this->registeredContainer(10, 'register-10');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(10)]
     public function benchColdRegister100(): void
     {
         $this->sink = $this->registeredContainer(100, 'register-100');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(20)]
     public function benchColdRegister50(): void
     {
@@ -61,6 +70,7 @@ final class RequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
@@ -121,9 +131,12 @@ final class RequestPathBench
     }
 
     /**
+     * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     #[Revs(1000)]
     public function benchHotOneDependencyClosure(): void

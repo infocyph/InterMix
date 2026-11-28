@@ -29,6 +29,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
@@ -57,6 +58,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \ReflectionException
      */
     #[BeforeMethods('setUpContainer')]
@@ -67,6 +69,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
@@ -79,6 +82,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
@@ -90,6 +94,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
@@ -106,6 +111,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
@@ -140,6 +146,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \ReflectionException
      */
     #[BeforeMethods('setUpContainer')]
@@ -150,6 +157,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
@@ -234,6 +242,7 @@ final class IntermixBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \ReflectionException
      */
     #[BeforeMethods('setUpContainer')]

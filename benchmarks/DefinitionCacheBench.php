@@ -46,21 +46,55 @@ final class DefinitionCacheBench
         }
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \LogicException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     public function benchBulkWarmup10(): void
     {
         $this->warm(10, true);
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \LogicException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     public function benchBulkWarmup100(): void
     {
         $this->warm(100, true);
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \LogicException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     public function benchBulkWarmup1000(): void
     {
         $this->warm(1000, true);
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUp')]
     public function benchCacheLayerApcuHit(): void
     {
@@ -71,6 +105,13 @@ final class DefinitionCacheBench
         $this->resolveHit($this->apcu, '__definition_cache_apcu__');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUp')]
     public function benchCacheLayerMemoryHit(): void
     {
@@ -83,6 +124,7 @@ final class DefinitionCacheBench
      * @throws \LogicException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function benchGenerationRotation(): void
     {
@@ -91,12 +133,28 @@ final class DefinitionCacheBench
         $this->warmupBuilder(100, $pool, 'release-2')->warmDefinitionCache();
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUp')]
     public function benchPsrMemoryHit(): void
     {
         $this->resolveHit($this->psrMemory, '__definition_cache_psr__');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \LogicException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     public function benchSequentialWarmup100(): void
     {
         $this->warm(100, false);
@@ -140,6 +198,13 @@ final class DefinitionCacheBench
             ->get('value');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function seedHit(CacheItemPoolInterface $pool, string $alias): void
     {
         $this->resolveHit($pool, $alias);
@@ -176,6 +241,7 @@ final class DefinitionCacheBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function warmupBuilder(
         int $count,

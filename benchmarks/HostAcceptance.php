@@ -57,6 +57,7 @@ final class HostAcceptance
 
     /**
      * @param list<string> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \RuntimeException
      */
     public static function main(array $arguments): void
@@ -198,6 +199,7 @@ final class HostAcceptance
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
      * @return array<string, int|float|string|bool|list<int>>
+     * @throws \RuntimeException
      */
     private static function measure(array $calls, float $duration, int $concurrency, bool $soak): array
     {

@@ -23,6 +23,7 @@ final class ReleaseRegression
 
     /**
      * @param array<int, string> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \RuntimeException
      */
     public static function main(array $arguments): void
@@ -156,6 +157,9 @@ final class ReleaseRegression
     /**
      * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float}
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
      */
     private static function measure(): array
     {

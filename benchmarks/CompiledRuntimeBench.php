@@ -24,6 +24,8 @@ final class CompiledRuntimeBench
     private mixed $sink;
 
     /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
      */
@@ -150,6 +152,7 @@ final class CompiledRuntimeBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function compiledTransientContainer(): Container
     {
@@ -174,6 +177,9 @@ final class CompiledRuntimeBench
         return $container;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function dynamicTransientContainer(): Container
     {
         return $this->registeredGraph('dynamic-transient', LifetimeEnum::Transient);
@@ -181,6 +187,7 @@ final class CompiledRuntimeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function registeredGraph(string $purpose, LifetimeEnum $lifetime): Container
     {
@@ -203,6 +210,7 @@ final class CompiledRuntimeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function staticRuntime(string $purpose, LifetimeEnum $lifetime): ContainerInterface
     {
@@ -217,11 +225,17 @@ final class CompiledRuntimeBench
         return $runtime;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function staticSingletonContainer(): ContainerInterface
     {
         return $this->staticRuntime('static-singleton', LifetimeEnum::Singleton);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function staticTransientContainer(): ContainerInterface
     {
         return $this->staticRuntime('static-transient', LifetimeEnum::Transient);
@@ -239,6 +253,7 @@ final class CompiledBenchArrayMapContainer extends ProductionContainer
     /**
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
     public function get(string $id): mixed
@@ -255,6 +270,9 @@ final class CompiledBenchArrayMapContainer extends ProductionContainer
         };
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function has(string $id): bool
     {
