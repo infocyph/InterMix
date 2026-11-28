@@ -48,3 +48,5 @@ Batch E invocation/resolution pass: documented exact escaping exceptions on invo
 Batch E resolver/support pass: documented exact reported escaping exceptions on definition, parameter and property resolution and recipe/configuration support classes; hosted verification pending.
 
 Batch E utility/integration pass: documented escaping exceptions on Fence, Runwire integration, file publication, reflection, Remix and closure serialization. All production files with MissingThrowsDocblock from the e487f68 snapshot have been addressed once; propagation and annotation correctness require fresh hosted validation.
+
+Batch F targeted hardening: remove recursive array visitor closure overhead; validate callable array shape before indexing; guard reflection-cache eviction and bound fallback dispatch; explicit nullable scope handling and macro closure types; strict preload/scan checks. Native extension and performance coverage unchanged. Hosted verification pending.

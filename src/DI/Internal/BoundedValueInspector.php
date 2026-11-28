@@ -50,28 +50,22 @@ final class BoundedValueInspector
             return false;
         }
 
-        return array_all(
-            $value,
-            function (mixed $item, int|string $key) use (
+        foreach ($value as $key => $item) {
+            if (!self::inspectElement(
                 $value,
+                $key,
+                $item,
                 $depth,
-                &$visited,
-                &$activeReferences,
+                $visited,
+                $activeReferences,
                 $maxDepth,
                 $maxValues,
-            ): bool {
-                return self::inspectElement(
-                    $value,
-                    $key,
-                    $item,
-                    $depth,
-                    $visited,
-                    $activeReferences,
-                    $maxDepth,
-                    $maxValues,
-                );
-            },
-        );
+            )) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

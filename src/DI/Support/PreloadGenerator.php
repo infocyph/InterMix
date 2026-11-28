@@ -40,7 +40,7 @@ final class PreloadGenerator
         $paths = [];
         foreach (array_unique($classes) as $fqcn) {
             $f = (ReflectionResource::getClassReflection($fqcn))->getFileName();
-            if ($f) {
+            if ($f !== false) {
                 $paths[$f] = true;
             }
         }

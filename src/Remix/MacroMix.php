@@ -115,8 +115,8 @@ trait MacroMix
                     );
                 }
                 $macros[$macroName] = $method->isStatic()
-                    ? static fn(...$args) => $method->invoke(null, ...$args)
-                    : static fn(...$args) => $method->invoke($instance, ...$args);
+                    ? static fn(mixed ...$args): mixed => $method->invoke(null, ...$args)
+                    : static fn(mixed ...$args): mixed => $method->invoke($instance, ...$args);
             }
         }
 
@@ -192,8 +192,8 @@ trait MacroMix
             $name = $method->name;
 
             $macros[$name] = $method->isStatic()
-                ? static fn(...$args) => $method->invoke(null, ...$args)
-                : static fn(...$args) => $method->invoke($instance, ...$args);
+                ? static fn(mixed ...$args): mixed => $method->invoke(null, ...$args)
+                : static fn(mixed ...$args): mixed => $method->invoke($instance, ...$args);
         }
 
         if (!self::isLockEnabled()) {

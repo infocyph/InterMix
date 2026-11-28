@@ -91,6 +91,7 @@ final class ReflectionResource
         }
         if (is_array($callable)) {
             if (count($callable) !== 2
+                || !array_is_list($callable)
                 || (!is_string($callable[0]) && !is_object($callable[0]))
                 || !is_string($callable[1])
             ) {
@@ -229,7 +230,10 @@ final class ReflectionResource
             return;
         }
 
-        unset($cache[array_key_first($cache)]);
+        $oldest = array_key_first($cache);
+        if ($oldest !== null) {
+            unset($cache[$oldest]);
+        }
     }
 
     /**
@@ -351,7 +355,11 @@ final class ReflectionResource
     private static function trimBucket(array &$bucket): void
     {
         while (self::$cacheLimit > 0 && count($bucket) > self::$cacheLimit) {
-            unset($bucket[array_key_first($bucket)]);
+            $oldest = array_key_first($bucket);
+            if ($oldest === null) {
+                break;
+            }
+            unset($bucket[$oldest]);
         }
     }
 }

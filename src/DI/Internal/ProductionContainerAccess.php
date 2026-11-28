@@ -6,32 +6,39 @@ namespace Infocyph\InterMix\DI\Internal;
 
 use Closure;
 use Infocyph\InterMix\DI\ProductionContainer;
+use LogicException;
 
 /** @internal */
 final class ProductionContainerAccess
 {
     /**
      * Attach a caller-supplied fallback through the protected production runtime boundary.
+     *
+     * @throws LogicException
      */
     public static function attachFallback(
         ProductionContainer $runtime,
         ConfigurationContainer $fallback,
     ): void {
         $attach = Closure::bind(
-            function (ConfigurationContainer $fallback): void {
-                if ($this->fallback !== $fallback) {
-                    $this->fallbackDefinitions = [];
-                    $this->runtimeIslands = null;
+            static function (ProductionContainer $runtime, ConfigurationContainer $fallback): void {
+                if ($runtime->fallback !== $fallback) {
+                    $runtime->fallbackDefinitions = [];
+                    $runtime->runtimeIslands = null;
                 }
 
-                $this->captureFallbackDefinitions($fallback);
-                $this->installFallbackBridges($fallback);
-                $this->fallback = $fallback;
-                ProductionFallbackState::synchronizeScopes($fallback, $this->compiledScope(), $this->compiledIds());
+                $runtime->captureFallbackDefinitions($fallback);
+                $runtime->installFallbackBridges($fallback);
+                $runtime->fallback = $fallback;
+                ProductionFallbackState::synchronizeScopes($fallback, $runtime->compiledScope(), $runtime->compiledIds());
             },
-            $runtime,
+            null,
             ProductionContainer::class,
         );
-        $attach($fallback);
+        if ($attach === null) {
+            throw new LogicException('Unable to bind the production fallback boundary.');
+        }
+
+        $attach($runtime, $fallback);
     }
 }
