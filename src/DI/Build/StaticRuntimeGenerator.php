@@ -21,7 +21,7 @@ final class StaticRuntimeGenerator
      * @return array{
      *   runtime: ProductionContainer,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   digest: string,
      *   graph: string,
      *   build: string,
@@ -249,7 +249,7 @@ final class StaticRuntimeGenerator
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
      *   artifact: string,
      *   build: string
@@ -281,7 +281,7 @@ final class StaticRuntimeGenerator
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
      *   artifact: string,
      *   build: string
@@ -334,7 +334,7 @@ final class StaticRuntimeGenerator
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
      *   artifact: string,
      *   build: string

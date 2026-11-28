@@ -41,13 +41,13 @@ class DefinitionManager implements ArrayAccess
      * Register each supplied entry through the same binding and lock checks as individual
      * definitions.
      *
-     * @param array<string, mixed> $definitions
+     * @param array<int|string, mixed> $definitions
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function addDefinitions(array $definitions): self
     {
         foreach ($definitions as $id => $definition) {
-            $this->bind($id, $definition);
+            $this->bind((string) $id, $definition);
         }
 
         return $this;
@@ -192,7 +192,7 @@ class DefinitionManager implements ArrayAccess
 
         $deferred = 0;
         foreach ($keys as $id => $key) {
-            $outcome = $this->warmDefinition($resolver, $definitionCache, $id, $items[$key] ?? null);
+            $outcome = $this->warmDefinition($resolver, $definitionCache, (string) $id, $items[$key] ?? null);
             ++$report[$outcome];
             if ($outcome === 'written') {
                 ++$deferred;
@@ -242,11 +242,11 @@ class DefinitionManager implements ArrayAccess
         }
     }
 
-    /** @param list<string> $ids */
+    /** @param list<int|string> $ids */
     private function resolveWarmupDefinitions(CompiledCall|InjectedCall $resolver, array $ids): void
     {
         foreach ($ids as $id) {
-            $resolver->resolveDefinitionForWarmup($id);
+            $resolver->resolveDefinitionForWarmup((string) $id);
         }
     }
 
@@ -320,14 +320,15 @@ class DefinitionManager implements ArrayAccess
     }
 
     /**
-     * @param array<string, mixed> $definitions
+     * @param array<int|string, mixed> $definitions
      * @param array{hits: int, written: int, skipped: int, failed: int} $report
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     private function warmupKeys(array $definitions, array &$report): array
     {
         $keys = [];
-        foreach ($definitions as $id => $definition) {
+        foreach ($definitions as $rawId => $definition) {
+            $id = (string) $rawId;
             if ($this->repository->getDefinitionLifetime($id) !== LifetimeEnum::Singleton
                 || !$this->repository->usesDefinitionCacheFor($id)
                 || !$this->canResolveToPersistableValue($definition)

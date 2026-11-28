@@ -543,16 +543,19 @@ it('warms CacheLayer 4 through PSR-6 deferred writes and commit', function (): v
     $builder = ContainerBuilder::create(uniqid('p5_warm_', true))
         ->definitionCache($cache, 'application-warm', 'release-1')
         ->factory('value', static fn(): array => ['warm' => true])
-        ->cacheDefinition('value');
+        ->cacheDefinition('value')
+        ->factory('123', static fn(): int => 123)
+        ->cacheDefinition('123');
 
     $report = $builder->warmDefinitionCache();
 
     expect($report)->toMatchArray([
         'hits' => 0,
-        'written' => 1,
+        'written' => 2,
         'failed' => 0,
     ])
-        ->and($builder->build()->get('value'))->toBe(['warm' => true]);
+        ->and($builder->build()->get('value'))->toBe(['warm' => true])
+        ->and($builder->build()->get('123'))->toBe(123);
 });
 
 it('uses CacheLayer 4 tiered storage through the PSR-6 boundary', function (): void {

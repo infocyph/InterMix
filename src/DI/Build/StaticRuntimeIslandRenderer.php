@@ -19,7 +19,7 @@ final class StaticRuntimeIslandRenderer
      * Render one planned argument, preserving native slot lookup before optional value conversion.
      *
      * @param array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool} $argument
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     public static function argumentExpression(array $argument, array $slots, ?string $expression = null): string
     {
@@ -38,7 +38,7 @@ final class StaticRuntimeIslandRenderer
      * Render direct method dispatch or the shared runtime bridge for unsupported reflection work.
      *
      * @param array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool} $method
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     public function methodExpression(
         string $class,
@@ -70,7 +70,7 @@ final class StaticRuntimeIslandRenderer
      * Render direct assignments or runtime property bridges according to each planned property.
      *
      * @param list<PropertyPlan> $properties
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     public function propertyStatements(
         array $properties,

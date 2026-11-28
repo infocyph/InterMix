@@ -387,12 +387,15 @@ it('preserves tag lookup around compiled recipes', function () {
         FactoryDefinition::construct(CompiledResolverProduct::class),
         tags: ['compiled'],
     );
+    $container->bind('123', FactoryDefinition::construct(CompiledResolverProduct::class), tags: ['compiled']);
     $container->compileTo(compiledResolverPath(), load: true);
 
     $tagged = $container->findByTag('compiled');
 
     expect($tagged)->toHaveKey('tagged.service')
-        ->and($tagged['tagged.service'])->toBeInstanceOf(CompiledResolverProduct::class);
+        ->and($tagged['tagged.service'])->toBeInstanceOf(CompiledResolverProduct::class)
+        ->and($tagged['123'])->toBeInstanceOf(CompiledResolverProduct::class)
+        ->and($container->get('123'))->toBe($tagged['123']);
 });
 
 it('preserves hooks tracing and cycle detection around compiled recipes', function () {

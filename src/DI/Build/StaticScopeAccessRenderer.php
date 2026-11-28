@@ -35,7 +35,7 @@ final class StaticScopeAccessRenderer
     /**
      * Detect singleton construction plans that require scoped-dependency capture checks.
      *
-     * @param array<string, ServicePlan> $plans
+     * @param array<int|string, ServicePlan> $plans
      */
     public function requiresCaptiveGuard(array $plans): bool
     {

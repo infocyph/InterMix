@@ -44,7 +44,7 @@ class Container implements RuntimeContainerInterface
 
     protected Closure|CompiledCall|InjectedCall|GenericCall $resolver;
 
-    /** @var null|array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<string, string>} */
+    /** @var null|array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<int|string, string>} */
     private ?array $compilationReport = null;
 
     /** @var class-string<InjectedCall|GenericCall> */
@@ -224,7 +224,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Run work with validated scoped seeds and release the scope even when work fails.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Throwable
      */
     #[\Override]
@@ -318,7 +318,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Expose the most recent compilation result, or null before compilation.
      *
-     * @return null|array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<string, string>}
+     * @return null|array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<int|string, string>}
      */
     protected function compilationReport(): ?array
     {
@@ -378,7 +378,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Push an execution scope with supplied seeds; scope names cannot repeat in its ancestry.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function enterScope(string $scope, array $instances = []): self
@@ -712,7 +712,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Reject seeds for undeclared, aliased or non-scoped entries before entering a scope.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function validateScopeSeeds(array $instances): void
@@ -855,7 +855,7 @@ class Container implements RuntimeContainerInterface
         $issues = [];
         foreach ($this->repository->getFunctionReference() as $id => $_) {
             try {
-                $this->get($id);
+                $this->get((string) $id);
             } catch (Throwable $e) {
                 $issues[] = "Resolution failure for '{$id}': {$e->getMessage()}";
             }

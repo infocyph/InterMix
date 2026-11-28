@@ -26,7 +26,7 @@ final class StaticInvocationRenderer
      * hooks.
      *
      * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     public function renderMethod(
         int $slot,
@@ -61,7 +61,7 @@ final class StaticInvocationRenderer
     /**
      * Emit invocation singleton storage only when a plan requires it.
      *
-     * @param array<string, ServicePlan> $plans
+     * @param array<int|string, ServicePlan> $plans
      */
     public function renderSingletonProperties(array $plans): string
     {
@@ -104,7 +104,7 @@ final class StaticInvocationRenderer
 
     /**
      * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function renderPlainMethod(
         int $slot,
@@ -139,7 +139,7 @@ final class StaticInvocationRenderer
 
     /**
      * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function statements(array $plan, array $slots): string
     {

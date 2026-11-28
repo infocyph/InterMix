@@ -520,8 +520,10 @@ it('applies environment-scoped lifetime/tag overrides', function () {
     $c = new ConfigurationContainer(uniqid('env_meta_'));
 
     $c->definitions()->bind('svc', fn() => new stdClass(), LifetimeEnum::Singleton, ['base']);
+    $c->definitions()->bind('123', static fn(): stdClass => new stdClass(), tags: ['base']);
     $c->options()
         ->setDefinitionMetaForEnv('test', 'svc', LifetimeEnum::Transient, ['env-only'])
+        ->setDefinitionMetaForEnv('test', '123', tags: ['env-only'])
         ->setEnvironment('test')
         ->end();
 
@@ -530,7 +532,9 @@ it('applies environment-scoped lifetime/tag overrides', function () {
 
     expect($a)->not->toBe($b)
         ->and($c->findByTag('env-only'))->toHaveKey('svc')
-        ->and($c->findByTag('base'))->not->toHaveKey('svc');
+        ->and($c->findByTag('base'))->not->toHaveKey('svc')
+        ->and($c->findByTag('env-only')['123'])->toBeInstanceOf(stdClass::class)
+        ->and($c->findByTag('base'))->not->toHaveKey('123');
 });
 
 it('supports first-class scope lifecycle API', function () {

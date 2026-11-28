@@ -44,7 +44,7 @@ class Repository
     /** @var (Closure(Container, string): mixed)|null */
     private ?Closure $compiledResolver = null;
 
-    /** @var array<string, mixed> */
+    /** @var array<int|string, mixed> */
     private array $compiledResolverIds = [];
 
     /** @var array<string, array<string, string>> */
@@ -588,7 +588,10 @@ class Repository
             }
         }
 
-        return array_keys($ids);
+        return array_map(
+            static fn(int|string $id): string => (string) $id,
+            array_keys($ids),
+        );
     }
 
     /**
@@ -1045,7 +1048,7 @@ class Repository
     /**
      * Install a legacy dispatcher with its supported identifier set while configuration is mutable.
      *
-     * @param array<string, mixed> $ids
+     * @param array<int|string, mixed> $ids
      * @internal
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
