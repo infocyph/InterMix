@@ -28,13 +28,13 @@ final class UserStub
 /* direct when() / unless() -------------------------------------- */
 it('when() executes only on truthy', function () {
     $u = new UserStub();
-    $u->when(true, fn ($m) => $m->activate());
+    $u->when(true, fn (UserStub $m): UserStub => $m->activate());
     expect($u->active)->toBeTrue();
 });
 
 it('unless() executes only on falsy', function () {
     $u = new UserStub();
-    $u->unless(false, fn ($m) => $m->activate());
+    $u->unless(false, fn (UserStub $m): UserStub => $m->activate());
     expect($u->active)->toBeTrue();
 });
 

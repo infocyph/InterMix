@@ -122,7 +122,7 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
 
         $ownerFailure = null;
         try {
-            $runtime->withinScope('owner', static function ($active) use (&$context, &$child): void {
+            $runtime->withinScope('owner', static function (RuntimeContainerInterface $active) use (&$context, &$child): void {
                 $context = $active->captureScopeContext();
                 $child = new Fiber(static fn(): mixed => $active->withinScopeContext(
                     $context,
@@ -169,7 +169,7 @@ function candidateReadinessAssertReleasedPayload(bool $production): void
         $weak = WeakReference::create($seed);
         $iterator = $runtime->withinScope(
             'request',
-            static fn($active): mixed => $active->tagged('empty'),
+            static fn(RuntimeContainerInterface $active): mixed => $active->tagged('empty'),
             ['request' => $seed],
         );
 
@@ -183,7 +183,7 @@ function candidateReadinessAssertReleasedPayload(bool $production): void
         $weak = WeakReference::create($seed);
         $context = $runtime->withinScope(
             'request',
-            static fn($active): mixed => $active->captureScopeContext(),
+            static fn(RuntimeContainerInterface $active): mixed => $active->captureScopeContext(),
             ['request' => $seed],
         );
 

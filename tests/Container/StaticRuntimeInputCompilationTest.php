@@ -9,6 +9,7 @@ use FilesystemIterator;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
+use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\AutomaticClassCompiler;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
@@ -145,10 +146,10 @@ it('preserves declared input selection for compound dependencies', function (str
     $input = new CompiledCompoundInput('compound');
 
     expect($report['skipped'])->toBe([]);
-    $runtime->withinScope('request', function ($active) use ($consumer, $input) {
+    $runtime->withinScope('request', function (RuntimeContainerInterface $active) use ($consumer, $input): void {
         expect($active->get($consumer)->input)->toBe($input);
     }, [CompiledCompoundInput::class => $input]);
-    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get($consumer)))
+    expect(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get($consumer)))
         ->toThrow(ContainerException::class, 'was not supplied');
 })->with(['compiled', 'prevalidated'])->with([CompiledUnionInputConsumer::class, CompiledIntersectionInputConsumer::class]);
 
@@ -200,7 +201,7 @@ it('blocks singleton capture through nested invocation and fresh construction', 
     $builder = ContainerBuilder::create(uniqid('nested_capture_'))
         ->input(CompiledExecutionInput::class)
         ->alias('execution', CompiledExecutionInput::class)
-        ->factory('capturing', static fn($container): mixed => $operation === 'invoke'
+        ->factory('capturing', static fn(RuntimeContainerInterface $container): mixed => $operation === 'invoke'
             ? $container->invoke(static fn(CompiledExecutionInput $input) => new CompiledInputConsumer($input))
             : ($operation === 'make' ? $container->make(CompiledInputConsumer::class) : $container->get($operation === 'alias' ? 'execution' : CompiledExecutionInput::class)))
         ->releaseIdentity('nested-capture');
@@ -208,7 +209,7 @@ it('blocks singleton capture through nested invocation and fresh construction', 
         $builder->compile($this->path);
     }
     $runtime = $mode === 'development' ? $builder->build() : $builder->production($this->path);
-    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get('capturing'),
+    expect(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('capturing'),
         [CompiledExecutionInput::class => new CompiledExecutionInput('captured')]))
         ->toThrow(ContainerException::class, 'Singleton construction cannot capture');
 })->with(['development', 'production'])->with(['get', 'alias', 'invoke', 'make']);
@@ -218,7 +219,7 @@ it('rejects alias seeds even after reflection bridges have been activated', func
     expect(fn(): mixed => $runtime->withinScope('request', static fn() => null,
         ['execution' => new CompiledExecutionInput('alias')]))
         ->toThrow(ContainerException::class, 'must identify a declared scoped entry or input');
-    $runtime->withinScope('request', fn($active): mixed => $active->invoke(static fn(CompiledExecutionInput $input) => $input),
+    $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->invoke(static fn(CompiledExecutionInput $input) => $input),
         [CompiledExecutionInput::class => new CompiledExecutionInput('valid')]);
     expect(fn(): mixed => $runtime->withinScope('request', static fn() => null,
         ['execution' => new CompiledExecutionInput('alias')]))
@@ -231,7 +232,7 @@ it('blocks compiled singleton capture across lazily created reflection bridges',
         ->autowire('capturing', CompiledIndirectCapturingSingleton::class, ['operation' => $operation]);
     $report = $builder->compile($this->path, strict: true);
     $runtime = loadInputArtifact($loader, $this->path, $report);
-    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get('capturing'),
+    expect(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('capturing'),
         [CompiledExecutionInput::class => new CompiledExecutionInput('captured')]))
         ->toThrow(ContainerException::class, 'Singleton construction cannot capture');
 })->with(['compiled', 'prevalidated'])->with(['invoke', 'make']);
@@ -240,12 +241,12 @@ it('resolves fresh invocations through compiled input bridges within each execut
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
     foreach (['one', 'two'] as $id) {
         $input = new CompiledExecutionInput($id);
-        $runtime->withinScope('request', function ($active) use ($input) {
+        $runtime->withinScope('request', function (RuntimeContainerInterface $active) use ($input): void {
             expect($active->invoke(static fn(CompiledExecutionInput $input) => $input))->toBe($input)
                 ->and($active->make(CompiledInputConsumer::class)->input)->toBe($input);
         }, [CompiledExecutionInput::class => $input]);
     }
-    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->invoke(static fn(CompiledExecutionInput $input) => $input)))
+    expect(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->invoke(static fn(CompiledExecutionInput $input) => $input)))
         ->toThrow(ContainerException::class, 'was not supplied');
 })->with(['compiled', 'prevalidated']);
 
@@ -253,7 +254,7 @@ it('synchronizes lazily activated reflection scopes on concurrent existing carri
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
     $carriers = [];
     foreach (['one', 'two'] as $id) {
-        $carriers[] = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function ($active) use ($id) {
+        $carriers[] = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function (RuntimeContainerInterface $active) use ($id): mixed {
             Fiber::suspend();
             if ($id === 'two') {
                 $context = $active->captureScopeContext();
@@ -280,7 +281,7 @@ it('preserves numeric string identifiers in native and protected fallback manife
     $report = $builder->compile($this->path);
     expect($report['compiled'])->toContain('123');
     $runtime = $builder->productionPrevalidated($this->path, $report['digest']);
-    $runtime->withinScope('request', function ($active) {
+    $runtime->withinScope('request', function (RuntimeContainerInterface $active): void {
         expect($active->get('123'))->toBe('seed')
             ->and($active->get('456'))->toBeInstanceOf(stdClass::class);
     }, ['123' => 'seed']);
@@ -302,7 +303,7 @@ it('fails closed for absent inputs and undeclared or singleton scope seeds', fun
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
     expect(fn(): mixed => $runtime->get(CompiledExecutionInput::class))
         ->toThrow(ContainerException::class, 'requires an active scope');
-    expect(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get(CompiledExecutionInput::class)))
+    expect(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get(CompiledExecutionInput::class)))
         ->toThrow(ContainerException::class, 'was not supplied');
 
     foreach (['undeclared', 'capturing'] as $id) {
@@ -320,13 +321,13 @@ it('isolates sequential requests jobs and scheduler executions including excepti
     foreach (['request', 'job', 'scheduler'] as $scope) {
         $input = new CompiledExecutionInput($scope);
         $references[] = WeakReference::create($input);
-        expect(fn(): mixed => $runtime->withinScope($scope, function ($active) use ($input) {
+        expect(fn(): mixed => $runtime->withinScope($scope, function (RuntimeContainerInterface $active) use ($input): never {
             expect($active->get(CompiledInputConsumer::class)->input)->toBe($input);
             throw new RuntimeException('execution failed');
         }, [CompiledExecutionInput::class => $input]))->toThrow(RuntimeException::class, 'execution failed');
         unset($input);
         expect(fn(): mixed => $runtime->get(CompiledExecutionInput::class))->toThrow(ContainerException::class, 'active scope');
-        expect(fn(): mixed => $runtime->withinScope($scope, fn($active): mixed => $active->get(CompiledExecutionInput::class)))
+        expect(fn(): mixed => $runtime->withinScope($scope, fn(RuntimeContainerInterface $active): mixed => $active->get(CompiledExecutionInput::class)))
             ->toThrow(ContainerException::class, 'was not supplied');
     }
     foreach ($references as $reference) {
@@ -338,13 +339,13 @@ it('keeps concurrent scopes isolated and restores their nested input frames', fu
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
     $run = static fn(string $id): Fiber => new Fiber(static fn(): mixed => $runtime->withinScope(
         'request',
-        static function ($active) use ($id) {
+        static function (RuntimeContainerInterface $active) use ($id): mixed {
             Fiber::suspend($active->get(CompiledExecutionInput::class)->id);
-            $active->withinScope('nested', static function ($nested) {
+            $active->withinScope('nested', static function (RuntimeContainerInterface $nested): void {
                 expect(fn(): mixed => $nested->get(CompiledExecutionInput::class))
                     ->toThrow(ContainerException::class, 'was not supplied');
             });
-            $nestedId = $active->withinScope('nested', static fn($nested): mixed => $nested->get(CompiledExecutionInput::class)->id,
+            $nestedId = $active->withinScope('nested', static fn(RuntimeContainerInterface $nested): mixed => $nested->get(CompiledExecutionInput::class)->id,
                 [CompiledExecutionInput::class => new CompiledExecutionInput($id . '-nested')]);
             expect($nestedId)->toBe($id . '-nested');
 
@@ -364,9 +365,9 @@ it('keeps concurrent scopes isolated and restores their nested input frames', fu
 it('shares declared input seeds only through an explicitly attached scope context', function (string $loader) {
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
     $input = new CompiledExecutionInput('owner');
-    $context = $runtime->withinScope('request', static function ($owner) use ($input) {
+    $context = $runtime->withinScope('request', static function (RuntimeContainerInterface $owner) use ($input): \Infocyph\InterMix\DI\ScopeContext {
         $context = $owner->captureScopeContext();
-        $child = new Fiber(static fn(): mixed => $owner->withinScopeContext($context, static function ($active) use ($input) {
+        $child = new Fiber(static fn(): mixed => $owner->withinScopeContext($context, static function (RuntimeContainerInterface $active) use ($input): void {
             expect($active->get(CompiledExecutionInput::class))->toBe($input);
         }));
         $child->start();
@@ -374,14 +375,14 @@ it('shares declared input seeds only through an explicitly attached scope contex
 
         return $context;
     }, [CompiledExecutionInput::class => $input]);
-    expect(fn(): mixed => $runtime->withinScopeContext($context, static fn($active): mixed => $active->get(CompiledExecutionInput::class)))
+    expect(fn(): mixed => $runtime->withinScopeContext($context, static fn(RuntimeContainerInterface $active): mixed => $active->get(CompiledExecutionInput::class)))
         ->toThrow(ContainerException::class, 'no longer active');
 })->with(['compiled', 'prevalidated']);
 
 it('rejects singleton capture of a seeded compiled input during runtime construction', function (string $loader) {
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
     $input = new CompiledExecutionInput('request');
-    $runtime->withinScope('request', function ($active) use ($input) {
+    $runtime->withinScope('request', function (RuntimeContainerInterface $active) use ($input): void {
         expect($active->get(CompiledExecutionInput::class))->toBe($input);
         expect(fn(): mixed => $active->get('capturing'))->toThrow(ContainerException::class, 'Singleton construction cannot capture scoped entry');
         expect($active->get(CompiledExecutionInput::class))->toBe($input);
@@ -398,7 +399,7 @@ it('rejects declared singleton dependencies on inputs during graph finalization'
 
 it('keeps singleton input capture guards local to the constructing execution carrier', function (string $loader) {
     $runtime = loadInputArtifact($loader, $this->path, $this->report);
-    $first = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function ($active) {
+    $first = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function (RuntimeContainerInterface $active): mixed {
         expect(fn(): mixed => $active->get('capturing'))
             ->toThrow(ContainerException::class, 'Singleton construction cannot capture scoped entry');
 
@@ -408,7 +409,7 @@ it('keeps singleton input capture guards local to the constructing execution car
     expect($first->isSuspended())->toBeTrue();
 
     $second = new Fiber(static fn(): mixed => $runtime->withinScope('request',
-        static fn($active): mixed => $active->get(CompiledExecutionInput::class)->id,
+        static fn(RuntimeContainerInterface $active): mixed => $active->get(CompiledExecutionInput::class)->id,
         [CompiledExecutionInput::class => new CompiledExecutionInput('second')]));
     $second->start();
     expect($second->getReturn())->toBe('second');
@@ -503,7 +504,7 @@ it('accepts matching frozen hybrid fallback and rejects a wrong release identity
     $report = $builder->compile($this->path);
     $runtime = $builder->productionPrevalidated($this->path, $report['digest']);
     $input = new CompiledExecutionInput('hybrid');
-    $runtime->withinScope('request', function ($active) use ($input) {
+    $runtime->withinScope('request', function (RuntimeContainerInterface $active) use ($input): void {
         expect($active->get(CompiledExecutionInput::class))->toBe($input)
             ->and($active->get('dynamic'))->toBeInstanceOf(stdClass::class);
     }, [CompiledExecutionInput::class => $input]);

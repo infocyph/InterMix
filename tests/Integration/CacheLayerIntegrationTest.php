@@ -387,7 +387,7 @@ it('fails open by default and can surface PSR-6 failures', function () {
     $strict->definitions()->enableDefinitionCache($strictPool, failOpen: false);
     $strict->bind('answer', static fn(): int => 42);
 
-    expect(fn() => $strict->get('answer'))->toThrow(ContainerException::class);
+    expect(fn(): mixed => $strict->get('answer'))->toThrow(ContainerException::class);
 });
 
 it('keeps resolved definitions available when PSR-6 writes fail open', function () {
@@ -405,7 +405,7 @@ it('keeps resolved definitions available when PSR-6 writes fail open', function 
     $strict->definitions()->enableDefinitionCache($strictPool, failOpen: false);
     $strict->bind('answer', static fn(): int => 42);
 
-    expect(fn() => $strict->get('answer'))->toThrow(ContainerException::class);
+    expect(fn(): mixed => $strict->get('answer'))->toThrow(ContainerException::class);
 });
 
 it('reports fail-open warmup failures and surfaces strict failures', function () {
@@ -425,7 +425,7 @@ it('reports fail-open warmup failures and surfaces strict failures', function ()
     $strict->definitions()->enableDefinitionCache($strictPool, failOpen: false);
     $strict->bind('answer', static fn(): int => 42);
 
-    expect(fn() => $strict->definitions()->warmDefinitionCache())
+    expect(fn(): array => $strict->definitions()->warmDefinitionCache())
         ->toThrow(RuntimeException::class, 'cache bulk read failed');
 });
 

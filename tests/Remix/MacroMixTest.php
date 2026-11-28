@@ -42,7 +42,7 @@ it('detects & removes macros', function () {
 
 it('supports method chaining in macros', function () {
     // Use a block closure that returns $this, not an arrow that returns the assignment result
-    MacroTestClass::macro('setName', function ($name) {
+    MacroTestClass::macro('setName', function (string $name) {
         $this->name = $name;
         return $this; // Ensure method chaining
     });
@@ -82,8 +82,8 @@ it('mixes via class string', function () {
 
 it('loads macros from a configuration array', function () {
     $config = [
-        'uppercase' => fn ($value) => strtoupper($value),
-        'reverse'   => fn ($value) => strrev($value),
+        'uppercase' => fn (string $value): string => strtoupper($value),
+        'reverse'   => fn (string $value): string => strrev($value),
     ];
 
     MacroTestClass::loadMacrosFromConfig($config);
@@ -123,7 +123,7 @@ it('retrieves all registered macros', function () {
 
 it('throws when calling an undefined macro', function () {
     $object = new MacroTestClass();
-    expect(fn () => $object->undefinedMacro())
+    expect(fn (): mixed => $object->undefinedMacro())
         ->toThrow(Exception::class, sprintf(
             'Method %s::undefinedMacro does not exist.',
             MacroTestClass::class

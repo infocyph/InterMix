@@ -6,6 +6,7 @@ use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ExecutionContext;
+use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
 
@@ -103,7 +104,7 @@ it('preserves compiled and fallback scoped identity after builder finalization',
 
         $fiber = new Fiber(static fn(): array => $runtime->withinScopeContext(
             $context,
-            static fn($active): array => [
+            static fn(RuntimeContainerInterface $active): array => [
                 $active->get('compiled'),
                 $active->get('dynamic'),
             ],
@@ -157,7 +158,7 @@ it('keeps a finalized compiled graph immutable while a propagated child is attac
 
         $child = new Fiber(static fn(): RuntimeAlignmentCompiledLeaf => $runtime->withinScopeContext(
             $context,
-            static function ($active): RuntimeAlignmentCompiledLeaf {
+            static function (RuntimeContainerInterface $active): RuntimeAlignmentCompiledLeaf {
                 $leaf = $active->get('compiled');
                 Fiber::suspend();
 
@@ -201,7 +202,7 @@ it('keeps dynamic singleton factories behind the runtime captive-dependency guar
         ->input(RuntimeAlignmentScopedInput::class)
         ->factory(
             'dynamic.singleton',
-            static fn($container): mixed => $container->get(RuntimeAlignmentScopedInput::class),
+            static fn(RuntimeContainerInterface $container): mixed => $container->get(RuntimeAlignmentScopedInput::class),
             LifetimeEnum::Singleton,
         );
 
@@ -209,7 +210,7 @@ it('keeps dynamic singleton factories behind the runtime captive-dependency guar
 
     expect(fn(): mixed => $runtime->withinScope(
         'request',
-        static fn($active): mixed => $active->get('dynamic.singleton'),
+        static fn(RuntimeContainerInterface $active): mixed => $active->get('dynamic.singleton'),
         [RuntimeAlignmentScopedInput::class => new RuntimeAlignmentScopedInput()],
     ))->toThrow(ContainerException::class, 'cannot capture scoped entry');
 });

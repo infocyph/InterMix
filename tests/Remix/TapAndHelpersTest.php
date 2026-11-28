@@ -6,7 +6,7 @@ use Infocyph\InterMix\Remix\TapProxy;
 
 /* tap with callback --------------------------------------------- */
 it('tap() passes value and returns it', function () {
-    $msg = tap('hello', fn (&$v) => $v = strtoupper($v));
+    $msg = tap('hello', fn (string &$v): string => $v = strtoupper($v));
     expect($msg)->toBe('HELLO');
 });
 

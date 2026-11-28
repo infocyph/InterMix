@@ -199,7 +199,7 @@ it('preserves explicit and seeded nullable null values', function (string $mode)
         ->autowire('consumer', AutoBoundNullableConsumer::class, lifetime: LifetimeEnum::Scoped), $mode, $this->path);
 
     expect($runtime->invoke(static fn(?AutoBoundLogger $logger) => $logger, ['logger' => null]))->toBeNull();
-    $runtime->withinScope('null', function ($active) {
+    $runtime->withinScope('null', function (RuntimeContainerInterface $active): void {
         expect($active->get('consumer')->logger)->toBeNull();
     }, ['logger' => null]);
 })->with(['dynamic', 'compiled', 'prevalidated']);
@@ -207,22 +207,22 @@ it('preserves explicit and seeded nullable null values', function (string $mode)
 it('converts scoped inputs without leaking between sequential or concurrent executions', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind()->input('logger')
         ->autowire('consumer', AutoBoundConsumer::class, lifetime: LifetimeEnum::Scoped), $mode, $this->path);
-    $first = $runtime->withinScope('request', fn($active): mixed => $active->get('consumer'), ['logger' => 32]);
-    $second = $runtime->withinScope('request', fn($active): mixed => $active->get('consumer'), ['logger' => 64]);
+    $first = $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer'), ['logger' => 32]);
+    $second = $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer'), ['logger' => 64]);
     expect($first->logger->value)->toBe(32)->and($second->logger->value)->toBe(64)
         ->and($first->logger)->not->toBe($second->logger);
 
-    $one = new Fiber(fn(): mixed => $runtime->withinScope('request', function ($active) {
+    $one = new Fiber(fn(): mixed => $runtime->withinScope('request', function (RuntimeContainerInterface $active): mixed {
         Fiber::suspend($active->get('consumer')->logger->value);
         return $active->get('consumer')->logger->value;
     }, ['logger' => 1]));
-    $two = new Fiber(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get('consumer')->logger->value, ['logger' => 2]));
+    $two = new Fiber(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer')->logger->value, ['logger' => 2]));
     expect($one->start())->toBe(1);
     $two->start();
     $one->resume();
     expect($one->getReturn())->toBe(1)->and($two->getReturn())->toBe(2);
     expect(fn(): mixed => $runtime->get('consumer'))->toThrow(ContainerException::class);
-    expect(fn(): mixed => $runtime->withinScope('missing', fn($active): mixed => $active->get('consumer')))
+    expect(fn(): mixed => $runtime->withinScope('missing', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer')))
         ->toThrow(ContainerException::class, 'not supplied');
     expect(fn(): mixed => $runtime->withinScope('undeclared', static fn() => null, ['other' => 1]))
         ->toThrow(ContainerException::class, 'declared scoped');
@@ -373,7 +373,7 @@ it('converts class-named inputs and releases converted objects when their scope 
         ->autowire('handler', AutoBoundPureMethodConsumer::class)
         ->autowire('consumer', AutoBoundConsumer::class, lifetime: LifetimeEnum::Scoped), $mode, $this->path);
     foreach (['request', 'job', 'scheduler'] as $scope) {
-        $reference = $runtime->withinScope($scope, function ($active) {
+        $reference = $runtime->withinScope($scope, function (RuntimeContainerInterface $active): WeakReference {
             $logger = $active->get('consumer')->logger;
             expect($logger->value)->toBe(32)
                 ->and($active->invoke([$active->get('handler'), 'run']))->toBe(32);
