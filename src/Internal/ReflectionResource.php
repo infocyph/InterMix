@@ -98,13 +98,10 @@ final class ReflectionResource
                 throw new InvalidArgumentException('Invalid callable provided.');
             }
 
-            return self::resolveArrayCallable($callable);
-        }
-        if (is_object($callable)) {
-            return self::resolveObjectCallable($callable);
+            return self::resolveArrayCallable($callable[0], $callable[1]);
         }
 
-        throw new InvalidArgumentException('Invalid callable provided.');
+        return self::resolveObjectCallable($callable);
     }
 
     /**
@@ -199,7 +196,7 @@ final class ReflectionResource
         if (enum_exists($className)) {
             return self::getEnumReflection($className);
         }
-        if (class_exists($className)) {
+        if (class_exists($className) || interface_exists($className)) {
             return self::getClassReflection($subject);
         }
         if (is_string($subject) && function_exists($subject)) {
@@ -270,12 +267,10 @@ final class ReflectionResource
     }
 
     /**
-     * @param array{0: object|string, 1: string} $callable
      * @throws \InvalidArgumentException
      */
-    private static function resolveArrayCallable(array $callable): ReflectionMethod
+    private static function resolveArrayCallable(object|string $class, string $method): ReflectionMethod
     {
-        [$class, $method] = $callable;
         $className = is_object($class) ? $class::class : $class;
         $key = "$className::$method";
         if (isset(self::$reflectionCache['methods'][$key])) {

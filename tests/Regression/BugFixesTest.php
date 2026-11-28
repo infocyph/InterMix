@@ -7,6 +7,7 @@ use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\PreloadGenerator;
 use Infocyph\InterMix\DI\Support\TraceLevelEnum;
+use Infocyph\InterMix\Internal\ReflectionResource;
 use Infocyph\InterMix\Tests\Fixture\NamespacedClosureFactory;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -233,4 +234,13 @@ it('distinguishes namespaced method closures on PHP 8.4', function () {
 
     expect($withoutArguments)->toBe('ok')
         ->and($withArgument)->toBeInstanceOf(stdClass::class);
+});
+
+it('dispatches interface reflection and rejects malformed callable arrays', function () {
+    $reflection = ReflectionResource::getReflection(RegressionTokenSource::class);
+    expect($reflection)->toBeInstanceOf(ReflectionClass::class)
+        ->and($reflection->getName())->toBe(RegressionTokenSource::class);
+
+    expect(static fn(): ReflectionMethod|ReflectionFunction => ReflectionResource::getCallableReflection([RegressionTokenSource::class, 'token', 'extra']))
+        ->toThrow(InvalidArgumentException::class);
 });
