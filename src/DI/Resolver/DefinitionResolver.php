@@ -170,6 +170,7 @@ class DefinitionResolver
     /**
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveAliasDefinition(string $name, AliasDefinition $definition): mixed
     {
@@ -180,7 +181,10 @@ class DefinitionResolver
         return $this->repository->container()->get($definition->target);
     }
 
-    /** @param array<int, mixed> $definition */
+    /**
+     * @param array<int, mixed> $definition
+     * @throws \ReflectionException
+     */
     private function resolveArrayDefinition(array $definition): mixed
     {
         [$classResolver] = $this->resolvers();
@@ -268,6 +272,7 @@ class DefinitionResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function resolveSingletonDefinition(string $name): mixed
     {

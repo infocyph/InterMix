@@ -96,6 +96,7 @@ class ParameterResolver
      * @param class-string $class
      * @internal
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public static function bindValue(string $class, mixed $value, bool $nullable = false): mixed
     {
@@ -212,6 +213,7 @@ class ParameterResolver
      * guards.
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function resolveByDefinitionType(string $name, ReflectionParameter $parameter): mixed
     {
@@ -250,6 +252,8 @@ class ParameterResolver
      * Resolve a consumer-specific override or return the unresolved marker when absent.
      *
      * @param ReflectionClass<object> $dependency
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function resolveContextualDependency(string $consumer, ReflectionClass $dependency): mixed
     {
@@ -548,6 +552,7 @@ class ParameterResolver
     /**
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveContextualBinding(string $consumer, string $dependency): mixed
     {
@@ -590,6 +595,7 @@ class ParameterResolver
     /**
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveNamedDefinitionType(string $name, mixed &$seeded): mixed
     {

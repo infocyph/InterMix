@@ -64,6 +64,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Capture an active native scope and its matching fallback scope for in-process propagation.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     final public function captureScopeContext(): ScopeContext
@@ -108,6 +109,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      *
      * Attached carriers close only their nested frames and release the attachment;
      * owning carriers close their own frames in deterministic LIFO order.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
      */
     #[\Override]
     final public function resetCurrentExecutionScope(): void
@@ -190,6 +193,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Attach a container-owned native and fallback scope for the duration of the callback.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     final public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed
@@ -224,6 +228,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Delegate an unsupported property attribute to the shared runtime injection algorithm.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     final protected function applyCompiledRuntimePropertyAttribute(
         object $instance,
@@ -269,6 +275,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Replace the fallback through the package-internal access boundary only.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function attachRuntimeFallback(ConfigurationContainer $fallback): void
     {
@@ -358,6 +365,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Cache a scoped result and prevent conflicting construction by attached carriers.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function constructCompiledScoped(
         ScopeState $scope,
@@ -374,6 +382,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Run matching fallback hooks after successful native construction.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function dispatchCompiledResolvedHooks(string $id, mixed $value): void
     {
@@ -382,6 +391,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Run matching fallback hooks before native construction.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function dispatchCompiledResolvingHooks(string $id): void
     {
@@ -429,6 +439,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Resolve through the fallback's declaration contract, without legacy class discovery.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     final protected function fallbackGet(string $id): mixed
     {
@@ -448,6 +460,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * identifiers.
      *
      * @return array<string, mixed>
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     final protected function findByTag(string $tag): array
     {
@@ -529,6 +543,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Execute a method requiring runtime reflection through the shared injection island.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     final protected function invokeCompiledRuntimeMethod(
         object $instance,
@@ -564,6 +580,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Close the current native scope, run cleanup and restore its parent scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function leaveScope(): static
     {

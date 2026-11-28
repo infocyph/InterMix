@@ -146,6 +146,7 @@ class Repository
      * Store changed constructor, method or property metadata and invalidate derived class state.
      *
      * @param array<string, mixed> $data
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function addClassResource(string $class, string $key, array $data): void
     {
@@ -162,6 +163,7 @@ class Repository
      * Register a callable resource and invalidate previously resolved values for its alias.
      *
      * @param array<int|string, mixed> $params
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function addClosureResource(string $alias, callable $function, array $params = []): void
     {
@@ -181,6 +183,7 @@ class Repository
     /**
      * Store an environment-specific implementation and invalidate affected resolution
      * configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function bindInterfaceForEnv(string $env, string $interface, string $concrete): void
     {
@@ -284,6 +287,7 @@ class Repository
 
     /**
      * Set class-defined parameter conversion policy and invalidate resolution caches.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableAutoBind(bool $enable = true): void
     {
@@ -295,6 +299,7 @@ class Repository
     /**
      * Enable or disable lazy loading and invalidate resolution configuration
      * when the option changes, preserving the established container contract.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableLazyLoading(bool $lazy): void
     {
@@ -309,6 +314,7 @@ class Repository
 
     /**
      * Change method attribute policy and invalidate cached resolution configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableMethodAttribute(bool $enable): void
     {
@@ -323,6 +329,7 @@ class Repository
 
     /**
      * Change property attribute policy and invalidate cached resolution configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enablePropertyAttribute(bool $enable): void
     {
@@ -942,6 +949,7 @@ class Repository
 
     /**
      * Append a post-construction callback while enforcing the configuration lock.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onResolved(string $id, callable $hook): void
     {
@@ -953,6 +961,7 @@ class Repository
 
     /**
      * Append a pre-construction callback while enforcing the configuration lock.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onResolving(string $id, callable $hook): void
     {
@@ -964,6 +973,7 @@ class Repository
 
     /**
      * Append cleanup work for a named scope while enforcing the configuration lock.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onScopeLeave(string $scope, callable $hook): void
     {
@@ -975,6 +985,7 @@ class Repository
 
     /**
      * Remove a declaration, its tag indexes and eligibility, then invalidate derived results.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function removeDefinition(string $id): void
     {
@@ -1017,6 +1028,7 @@ class Repository
 
     /**
      * Change the cache namespace and invalidate configuration-derived state.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setAlias(string $alias): void
     {
@@ -1035,6 +1047,7 @@ class Repository
      *
      * @param array<string, mixed> $ids
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setCompiledResolver(Closure $resolver, array $ids): void
     {
@@ -1056,6 +1069,7 @@ class Repository
 
     /**
      * Store a changed consumer-specific override and invalidate resolution configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setContextualBinding(string $consumer, string $dependency, mixed $give): void
     {
@@ -1072,6 +1086,7 @@ class Repository
 
     /**
      * Change the optional post-construction method and invalidate resolution configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefaultMethod(?string $method): void
     {
@@ -1089,6 +1104,7 @@ class Repository
      * state and compiled artifacts are invalidated exactly once.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefinition(
         string $id,
@@ -1120,6 +1136,7 @@ class Repository
      * Normalize base lifetime and tags, refresh indexes and invalidate affected results.
      *
      * @param array{lifetime?: LifetimeEnum, tags?: array<int, scalar|null>} $meta
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefinitionMeta(string $id, array $meta): void
     {
@@ -1143,6 +1160,7 @@ class Repository
      * Merge provided environment overrides and refresh affected lifetime and tag indexes.
      *
      * @param array{lifetime?: LifetimeEnum, tags?: array<int, scalar|null>} $meta
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefinitionMetaForEnv(string $env, string $id, array $meta): void
     {
@@ -1175,6 +1193,7 @@ class Repository
 
     /**
      * Select overrides, invalidate resolved state and reset sequential scope identity.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setEnvironment(string $env): void
     {
@@ -1192,6 +1211,7 @@ class Repository
 
     /**
      * Store a changed recipe and invalidate its previously derived resolution state.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setFunctionReference(string $id, mixed $definition): void
     {

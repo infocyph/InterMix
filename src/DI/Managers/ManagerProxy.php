@@ -60,6 +60,7 @@ trait ManagerProxy
      * @throws InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function __get(string $id): mixed
     {
@@ -76,6 +77,7 @@ trait ManagerProxy
      * @example $service = $manager('service_id');
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function __invoke(string $id): mixed
     {
@@ -134,6 +136,8 @@ trait ManagerProxy
      * @param mixed $offset The offset to retrieve
      * @return mixed The value at the specified offset
      * @throws InvalidArgumentException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public function offsetGet(mixed $offset): mixed
     {
@@ -146,6 +150,7 @@ trait ManagerProxy
      * @param mixed $offset The offset to set
      * @param mixed $value The value to set
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     public function offsetSet(mixed $offset, mixed $value): void
     {
@@ -156,6 +161,7 @@ trait ManagerProxy
      * Remove a binding through the owning manager's checked mutation path.
      *
      * @param mixed $offset The offset to unset.
+     * @throws \InvalidArgumentException
      */
     public function offsetUnset(mixed $offset): void
     {

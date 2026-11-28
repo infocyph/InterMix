@@ -132,6 +132,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Release an attachment if it is still active on this carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function detachScopeContextIfAttached(ScopeContext $scopeContext): void
     {
@@ -249,6 +250,7 @@ final class ConcurrentRepository extends Repository
      * Owned scopes are closed in LIFO order with normal leave hooks. An attached
      * carrier closes only its nested child frames and then releases its lease;
      * it never closes the shared owning scope.
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
      */
     public function resetCurrentExecutionScope(): void
     {
@@ -298,6 +300,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Reject unsafe concurrent mutation before changing the environment and resetting scope state.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     public function setEnvironment(string $env): void
@@ -338,6 +341,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Change this carrier's fast-path scope name without replacing a propagated logical scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     public function setScope(string $scope): void
@@ -390,6 +394,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function leaveExecutionScope(ExecutionScopeStore $store, string $context): void
     {

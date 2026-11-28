@@ -42,6 +42,7 @@ class DefinitionManager implements ArrayAccess
      * definitions.
      *
      * @param array<string, mixed> $definitions
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function addDefinitions(array $definitions): self
     {
@@ -57,6 +58,7 @@ class DefinitionManager implements ArrayAccess
      *
      * @param array<int, string> $tags
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function bind(
         string $id,
@@ -76,6 +78,7 @@ class DefinitionManager implements ArrayAccess
 
     /**
      * Configure persistent definition values with generation and fail-open behavior.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableDefinitionCache(
         CacheItemPoolInterface $pool,
@@ -139,6 +142,7 @@ class DefinitionManager implements ArrayAccess
 
     /**
      * Remove a declaration and invalidate its associated repository state.
+     * @throws \InvalidArgumentException
      */
     public function unbind(string $id): self
     {
@@ -246,7 +250,10 @@ class DefinitionManager implements ArrayAccess
         }
     }
 
-    /** @phpstan-return 'hits'|'written'|'skipped'|'failed' */
+    /**
+     * @phpstan-return 'hits'|'written'|'skipped'|'failed'
+     * @throws \Throwable
+     */
     private function warmDefinition(
         CompiledCall|InjectedCall $resolver,
         CacheItemPoolInterface $cache,
@@ -292,6 +299,7 @@ class DefinitionManager implements ArrayAccess
     /**
      * @param list<string> $keys
      * @return array<string, CacheItemInterface>|null
+     * @throws \Throwable
      */
     private function warmupItems(CacheItemPoolInterface $cache, array $keys): ?array
     {

@@ -13,6 +13,7 @@ trait ConcurrentScopeConstruction
 {
     /**
      * Claim scoped construction on the current carrier and reject conflicting shared construction.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function beginScopedConstruction(string $scope, string $id): bool
     {

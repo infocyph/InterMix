@@ -109,6 +109,8 @@ trait ResolvesAssociativeParameters
     /**
      * @param array<int|string, mixed> $processed
      * @param array<int, array<int, \ReflectionNamedType>> $groups
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function resolveAutowireGroups(
         ReflectionFunctionAbstract $reflector,
@@ -139,7 +141,11 @@ trait ResolvesAssociativeParameters
         return AttributeResolution::Unresolved;
     }
 
-    /** @param array<int, array<int, \ReflectionNamedType>> $groups */
+    /**
+     * @param array<int, array<int, \ReflectionNamedType>> $groups
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     private function resolveCompatibleDefinition(ReflectionParameter $parameter, array $groups): mixed
     {
         $definition = $this->resolveByDefinitionType($parameter->getName(), $parameter);
@@ -162,6 +168,10 @@ trait ResolvesAssociativeParameters
 
     /**
      * @param array<int, array<int, \ReflectionNamedType>> $groups
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function resolveContextualGroups(ReflectionFunctionAbstract $reflector, ReflectionParameter $parameter, array $groups): mixed
     {
@@ -281,6 +291,7 @@ trait ResolvesAssociativeParameters
     /**
      * @param array<int, \ReflectionNamedType> $group
      * @param ReflectionClass<object>|null $declaring
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function satisfiesTypeGroup(mixed $value, array $group, ?ReflectionClass $declaring): bool
     {

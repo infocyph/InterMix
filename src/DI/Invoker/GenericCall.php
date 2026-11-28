@@ -40,6 +40,7 @@ final readonly class GenericCall
      * @param array<string, mixed> $propertyParameters Ephemeral property overrides.
      * @throws ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function classSettler(
         string $class,
@@ -195,6 +196,7 @@ final readonly class GenericCall
      * @param array<int|string, mixed> $definition
      *
      * @throws ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function resolveArrayDefinition(array $definition): mixed
     {
@@ -211,6 +213,7 @@ final readonly class GenericCall
 
     /**
      * @throws ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function resolveScalarDefinition(mixed $definition): mixed
     {

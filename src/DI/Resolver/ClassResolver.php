@@ -36,6 +36,9 @@ class ClassResolver
      * @param array<int|string, mixed> $constructorParameters
      * @param array<int|string, mixed> $methodParameters
      * @param array<string, mixed> $propertyParameters
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resolve(
         ReflectionClass $class,
@@ -112,6 +115,8 @@ class ClassResolver
     /**
      * Resolve an explicit injection target, returning the unresolved marker when no target is
      * applicable.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function resolveInject(Inject $inject): mixed
     {
@@ -174,6 +179,7 @@ class ClassResolver
      * @param ReflectionClass<object> $class
      * @return ReflectionClass<object>
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function getConcreteClassForInterface(ReflectionClass $class, mixed $supplied): ReflectionClass
     {
@@ -319,6 +325,8 @@ class ClassResolver
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $supplied
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function resolveConstructor(ReflectionClass $class, array $supplied = []): object
     {
@@ -344,6 +352,7 @@ class ClassResolver
     /**
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveInjectFromClassOrInterface(string $type): mixed
     {
@@ -382,6 +391,9 @@ class ClassResolver
 
     /**
      * @param array<int|string, mixed> $data
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function resolveInjectFromFunction(string $type, array $data): mixed
     {
@@ -424,6 +436,9 @@ class ClassResolver
     /**
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $methodParameters
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function resolveMethod(
         ReflectionClass $class,
@@ -451,6 +466,9 @@ class ClassResolver
     /**
      * @param array<int|string, mixed> $supplied
      * @return array<int|string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function resolveMethodArguments(
         string $className,
@@ -468,6 +486,7 @@ class ClassResolver
      * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveMissingInterface(string $interface): ?ClassResolution
     {

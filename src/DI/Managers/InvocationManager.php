@@ -62,6 +62,7 @@ class InvocationManager
      * injection.
      *
      * @throws ContainerException|ReflectionException|InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      */
     public function call(string|Closure|callable $classOrClosure, string|bool|null $method = null): mixed
     {
@@ -84,6 +85,7 @@ class InvocationManager
      * Resolve native declarations with seed, lifetime-cache and captive-dependency enforcement.
      *
      * @throws ContainerException|InvalidArgumentException|ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      */
     public function get(string $id): mixed
     {
@@ -120,6 +122,9 @@ class InvocationManager
      *
      * @internal 10.x fixture compatibility on ConfigurationContainer only.
      * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function getLegacy(string $id): mixed
     {
@@ -178,6 +183,7 @@ class InvocationManager
      * Expose a legacy resolution's post-construction method result when one was recorded.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      */
     public function getReturnLegacy(string $id): mixed
     {
@@ -215,6 +221,7 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function invoke(callable $callable, array $arguments = []): mixed
     {
@@ -257,6 +264,7 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     private function callCallable(callable $callable, string|bool|null $method): mixed
     {
@@ -271,6 +279,8 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      * @throws \ReflectionException
+     * @throws \Throwable
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     private function callClass(string $class, string|bool|null $method): mixed
     {
@@ -294,6 +304,7 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     private function callClosureResource(string $alias, string|bool|null $method): mixed
     {
@@ -363,6 +374,7 @@ class InvocationManager
      * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveAlias(string $id, AliasDefinition $definition): mixed
     {
@@ -410,6 +422,7 @@ class InvocationManager
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     private function resolveAndCacheDirect(string $id, bool $cacheable, ?string $scope): mixed
     {
@@ -483,6 +496,8 @@ class InvocationManager
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     private function resolveUncached(string $id, LifetimeEnum $lifetime, ?AliasDefinition $alias, string $scope): mixed
     {
