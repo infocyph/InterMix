@@ -164,6 +164,7 @@ final class EnvironmentBindingSnapshot
                 $types[] = $definition;
             }
         }
+
         return array_merge($types, $this->contextualTypes($contextualBindings));
     }
 }

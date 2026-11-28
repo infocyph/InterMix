@@ -11,6 +11,7 @@ use Infocyph\InterMix\Tests\Fixture\BarService;
 use Infocyph\InterMix\Tests\Fixture\ClassA;
 use Infocyph\InterMix\Tests\Fixture\FooService;
 use Infocyph\InterMix\Tests\Fixture\InterfaceA;
+use stdClass;
 
 it('binds & resolves definitions', function () {
     $c = new ConfigurationContainer('intermix');
