@@ -169,7 +169,7 @@ it('keeps ordinary autowiring when auto-binding is disabled', function (string $
         ->value('logger', 32)->autowire('consumer', AutoBoundConsumer::class), $mode, $this->path);
 
     expect($runtime->get('consumer')->logger->value)->toBe('autowired')
-        ->and(fn() => $runtime->invoke(static fn(AutoBoundLogger $logger) => $logger, ['logger' => 32]))
+        ->and(fn(): mixed => $runtime->invoke(static fn(AutoBoundLogger $logger) => $logger, ['logger' => 32]))
         ->toThrow(TypeError::class);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
@@ -197,24 +197,24 @@ it('preserves explicit and seeded nullable null values', function (string $mode)
 it('converts scoped inputs without leaking between sequential or concurrent executions', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind()->input('logger')
         ->autowire('consumer', AutoBoundConsumer::class, lifetime: LifetimeEnum::Scoped), $mode, $this->path);
-    $first = $runtime->withinScope('request', fn($active) => $active->get('consumer'), ['logger' => 32]);
-    $second = $runtime->withinScope('request', fn($active) => $active->get('consumer'), ['logger' => 64]);
+    $first = $runtime->withinScope('request', fn($active): mixed => $active->get('consumer'), ['logger' => 32]);
+    $second = $runtime->withinScope('request', fn($active): mixed => $active->get('consumer'), ['logger' => 64]);
     expect($first->logger->value)->toBe(32)->and($second->logger->value)->toBe(64)
         ->and($first->logger)->not->toBe($second->logger);
 
-    $one = new Fiber(fn() => $runtime->withinScope('request', function ($active) {
+    $one = new Fiber(fn(): mixed => $runtime->withinScope('request', function ($active) {
         Fiber::suspend($active->get('consumer')->logger->value);
         return $active->get('consumer')->logger->value;
     }, ['logger' => 1]));
-    $two = new Fiber(fn() => $runtime->withinScope('request', fn($active) => $active->get('consumer')->logger->value, ['logger' => 2]));
+    $two = new Fiber(fn(): mixed => $runtime->withinScope('request', fn($active): mixed => $active->get('consumer')->logger->value, ['logger' => 2]));
     expect($one->start())->toBe(1);
     $two->start();
     $one->resume();
     expect($one->getReturn())->toBe(1)->and($two->getReturn())->toBe(2);
-    expect(fn() => $runtime->get('consumer'))->toThrow(ContainerException::class);
-    expect(fn() => $runtime->withinScope('missing', fn($active) => $active->get('consumer')))
+    expect(fn(): mixed => $runtime->get('consumer'))->toThrow(ContainerException::class);
+    expect(fn(): mixed => $runtime->withinScope('missing', fn($active): mixed => $active->get('consumer')))
         ->toThrow(ContainerException::class, 'not supplied');
-    expect(fn() => $runtime->withinScope('undeclared', static fn() => null, ['other' => 1]))
+    expect(fn(): mixed => $runtime->withinScope('undeclared', static fn() => null, ['other' => 1]))
         ->toThrow(ContainerException::class, 'declared scoped');
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
@@ -230,9 +230,9 @@ it('rejects singleton capture of converted scoped input', function (string $mode
 
 it('propagates conversion failures instead of silently autowiring another object', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind(), $mode, $this->path);
-    expect(fn() => $runtime->invoke(static fn(AutoBoundLogger $logger) => $logger, ['logger' => 'missing']))
+    expect(fn(): mixed => $runtime->invoke(static fn(AutoBoundLogger $logger) => $logger, ['logger' => 'missing']))
         ->toThrow(DomainException::class, 'not found');
-    expect(fn() => $runtime->invoke(static fn(AutoBoundWrongResult $logger) => $logger, ['logger' => 32]))
+    expect(fn(): mixed => $runtime->invoke(static fn(AutoBoundWrongResult $logger) => $logger, ['logger' => 32]))
         ->toThrow(ContainerException::class, 'must return an instance');
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
@@ -243,7 +243,7 @@ it('rejects invalid conversion method contracts', function (string $class) {
         AutoBoundPrivateMethod::class => static fn(AutoBoundPrivateMethod $logger) => $logger,
         default => static fn(AutoBoundReferenceMethod $logger) => $logger,
     };
-    expect(fn() => $runtime->invoke($callback, ['logger' => 32]))
+    expect(fn(): mixed => $runtime->invoke($callback, ['logger' => 32]))
         ->toThrow(ContainerException::class, 'public, static');
 })->with([AutoBoundInstanceMethod::class, AutoBoundPrivateMethod::class, AutoBoundReferenceMethod::class]);
 
@@ -295,7 +295,7 @@ it('converts explicit method invocation with registered native bindings', functi
 it('preserves classes without converters when enabled', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind()->value('logger', 32), $mode, $this->path);
     expect($runtime->invoke(static fn(AutoBoundWithoutConverter $logger) => $logger)->value)->toBe('autowired');
-    expect(fn() => $runtime->invoke(static fn(AutoBoundWithoutConverter $logger) => $logger, ['logger' => 32]))
+    expect(fn(): mixed => $runtime->invoke(static fn(AutoBoundWithoutConverter $logger) => $logger, ['logger' => 32]))
         ->toThrow(TypeError::class);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
@@ -316,12 +316,12 @@ it('keeps primitive type compatibility independent of class conversion', functio
     $configuration = new ConfigurationContainer();
     $configuration->options()->enableAutoBind();
     $definitions = $configuration->definitions();
-    foreach ([['value' => false, 'callback' => static fn(bool $value) => $value],
-        ['value' => 0, 'callback' => static fn(int $value) => $value],
-        ['value' => 1, 'callback' => static fn(float $value) => $value],
-        ['value' => [], 'callback' => static fn(iterable $value) => $value],
-        ['value' => '32', 'callback' => static fn(string $value) => $value],
-        ['value' => null, 'callback' => static fn(?int $value) => $value]] as $case) {
+    foreach ([['value' => false, 'callback' => static fn(bool $value): bool => $value],
+        ['value' => 0, 'callback' => static fn(int $value): int => $value],
+        ['value' => 1, 'callback' => static fn(float $value): float => $value],
+        ['value' => [], 'callback' => static fn(iterable $value): iterable => $value],
+        ['value' => '32', 'callback' => static fn(string $value): string => $value],
+        ['value' => null, 'callback' => static fn(?int $value): ?int => $value]] as $case) {
         $definitions->bind('value', $case['value']);
         expect($configuration->invoke($case['callback']))->toBe($case['value'] === 1 ? 1.0 : $case['value']);
     }

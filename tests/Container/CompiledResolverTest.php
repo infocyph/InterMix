@@ -427,7 +427,7 @@ it('preserves hooks tracing and cycle detection around compiled recipes', functi
         LifetimeEnum::Transient,
     );
     $cycle->compileTo(compiledResolverPath(), load: true);
-    expect(fn() => $cycle->get('cycle'))->toThrow(ContainerException::class, 'Circular dependency');
+    expect(fn(): mixed => $cycle->get('cycle'))->toThrow(ContainerException::class, 'Circular dependency');
 });
 
 it('rejects stale artifacts before replacing an active resolver map', function () {

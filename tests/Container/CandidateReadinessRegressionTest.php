@@ -124,7 +124,7 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
         try {
             $runtime->withinScope('owner', static function ($active) use (&$context, &$child): void {
                 $context = $active->captureScopeContext();
-                $child = new Fiber(static fn() => $active->withinScopeContext(
+                $child = new Fiber(static fn(): mixed => $active->withinScopeContext(
                     $context,
                     static function (): void {
                         Fiber::suspend();
@@ -141,17 +141,17 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
             ->and($context)->not->toBeNull()
             ->and($child)->toBeInstanceOf(Fiber::class);
 
-        $late = new Fiber(static fn() => $runtime->withinScopeContext(
+        $late = new Fiber(static fn(): mixed => $runtime->withinScopeContext(
             $context,
             static fn() => 'unexpected',
         ));
-        expect(fn() => $late->start())
+        expect(fn(): mixed => $late->start())
             ->toThrow(ContainerException::class, 'draining');
 
         $child->resume();
         $runtime->resetCurrentExecutionScope();
 
-        expect(fn() => $runtime->withinScopeContext($context, static fn() => 'stale'))
+        expect(fn(): mixed => $runtime->withinScopeContext($context, static fn() => 'stale'))
             ->toThrow(ContainerException::class);
     } finally {
         candidateReadinessRemoveArtifact($path);
@@ -169,7 +169,7 @@ function candidateReadinessAssertReleasedPayload(bool $production): void
         $weak = WeakReference::create($seed);
         $iterator = $runtime->withinScope(
             'request',
-            static fn($active) => $active->tagged('empty'),
+            static fn($active): mixed => $active->tagged('empty'),
             ['request' => $seed],
         );
 
@@ -183,7 +183,7 @@ function candidateReadinessAssertReleasedPayload(bool $production): void
         $weak = WeakReference::create($seed);
         $context = $runtime->withinScope(
             'request',
-            static fn($active) => $active->captureScopeContext(),
+            static fn($active): mixed => $active->captureScopeContext(),
             ['request' => $seed],
         );
 

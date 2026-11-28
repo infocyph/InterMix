@@ -87,8 +87,8 @@ test('scoped entries require a frame and seeds can only override declared scoped
         ->value('singleton', new stdClass())
         ->build();
 
-    expect(fn() => $runtime->get(Runtime11Scoped::class))->toThrow(ContainerException::class)
-        ->and(fn() => $runtime->withinScope('request', static fn() => null, ['singleton' => new stdClass()]))
+    expect(fn(): mixed => $runtime->get(Runtime11Scoped::class))->toThrow(ContainerException::class)
+        ->and(fn(): mixed => $runtime->withinScope('request', static fn() => null, ['singleton' => new stdClass()]))
         ->toThrow(ContainerException::class);
 
     $seed = new Runtime11Scoped();
@@ -117,7 +117,7 @@ test('singleton construction cannot capture scoped values even after warming a s
 
     $runtime->withinScope('request', function (RuntimeContainerInterface $active): void {
         $active->get(Runtime11Scoped::class);
-        expect(fn() => $active->get('captive'))->toThrow(ContainerException::class);
+        expect(fn(): mixed => $active->get('captive'))->toThrow(ContainerException::class);
     });
 });
 
@@ -174,7 +174,7 @@ test('scope cleanup runs every hook and reports bounded compound failure data', 
             ->and($exception->getPrevious())->toBe($work);
     }
 
-    expect(fn() => $runtime->withinScope('request', static fn(): string => 'recovered'))
+    expect(fn(): mixed => $runtime->withinScope('request', static fn(): string => 'recovered'))
         ->toThrow(ScopeCleanupException::class);
 });
 
@@ -190,7 +190,7 @@ test('production runtime implements canonical invocation and strict scope behavi
             ->and($runtime)->toBeInstanceOf(RuntimeContainerInterface::class)
             ->and($runtime->invoke(static fn(Runtime11Dependency $dependency): object => $dependency))
             ->toBeInstanceOf(Runtime11Dependency::class)
-            ->and(fn() => $runtime->get(Runtime11Scoped::class))
+            ->and(fn(): mixed => $runtime->get(Runtime11Scoped::class))
             ->toThrow(ContainerException::class);
 
         $runtime->withinScope('request', function (RuntimeContainerInterface $active): void {

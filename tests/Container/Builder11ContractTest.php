@@ -142,7 +142,7 @@ it('requires explicit scoped inputs and returns the supplied seed', function ():
             ['request.id' => 'req-42'],
         ),
     )->toBe('req-42')
-        ->and(fn() => $runtime->get('request.id'))
+        ->and(fn(): mixed => $runtime->get('request.id'))
         ->toThrow(ContainerException::class, "Scoped entry 'request.id' requires an active scope.");
 });
 

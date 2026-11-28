@@ -201,15 +201,15 @@ it('keeps dynamic singleton factories behind the runtime captive-dependency guar
         ->input(RuntimeAlignmentScopedInput::class)
         ->factory(
             'dynamic.singleton',
-            static fn($container) => $container->get(RuntimeAlignmentScopedInput::class),
+            static fn($container): mixed => $container->get(RuntimeAlignmentScopedInput::class),
             LifetimeEnum::Singleton,
         );
 
     $runtime = $builder->build();
 
-    expect(fn() => $runtime->withinScope(
+    expect(fn(): mixed => $runtime->withinScope(
         'request',
-        static fn($active) => $active->get('dynamic.singleton'),
+        static fn($active): mixed => $active->get('dynamic.singleton'),
         [RuntimeAlignmentScopedInput::class => new RuntimeAlignmentScopedInput()],
     ))->toThrow(ContainerException::class, 'cannot capture scoped entry');
 });

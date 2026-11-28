@@ -59,3 +59,5 @@ Hosted 73abf18: native PHP 8.5 scope matrix passed, all Pest jobs passed; QA red
 Batch E fixture overrides (first group): explicitly mark reported actual overrides in benchmark, container test and fixture classes. PHP validates the contracts natively; no analyzer configuration or assertions changed. Fresh verification pending.
 
 Batch E fixture overrides (second group): remaining integration and regression test overrides from 73abf18 annotated (98 total across both groups). Runtime tests unchanged; verification pending.
+
+Batch E closure typing (first group): 48 simple arrow-closure return contracts in container tests, based on exact hosted diagnostics. Nontrivial/multiline closures and ambiguous lines deferred for manual review; test bodies and expectations retained.

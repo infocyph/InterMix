@@ -194,7 +194,7 @@ it('propagates hook failures unchanged and releases the recursion guard', functi
     }
 
     expect($caught)->toBe($failure)
-        ->and(fn() => $container->get('missing.failure'))->toThrow(NotFoundException::class)
+        ->and(fn(): mixed => $container->get('missing.failure'))->toThrow(NotFoundException::class)
         ->and($calls)->toBe(2);
 });
 
@@ -281,7 +281,7 @@ it('does not weaken container locking', function () {
     });
     $container->lock();
 
-    expect(fn() => $container->get('locked.missing'))
+    expect(fn(): mixed => $container->get('locked.missing'))
         ->toThrow(ContainerException::class, 'Container is locked')
         ->and(fn() => $container->onMissing(static function (): void {}))
         ->toThrow(ContainerException::class, 'Container is locked');

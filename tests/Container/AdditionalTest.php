@@ -380,10 +380,10 @@ it('offers the same sugar directly on DefinitionManager', function () {
     $def = $c->definitions();
 
     // (1) property assignment on the manager
-    $def->fooSvc = fn() => new stdClass();
+    $def->fooSvc = fn(): stdClass => new stdClass();
 
     // (2) array assignment
-    $def['barSvc'] = fn() => 'BAR';
+    $def['barSvc'] = fn(): string => 'BAR';
 
     // ------------- resolve through *container* -------------
     expect($c->get('fooSvc'))
@@ -546,7 +546,7 @@ it('restores parent scope after nested withinScope', function () {
     $c->definitions()->bind('scoped_obj', fn() => new stdClass(), LifetimeEnum::Scoped);
 
     $outerFirst = testEnterScope($c, 'outer')->get('scoped_obj');
-    $inner = $c->withinScope('inner', fn(Container $scoped) => $scoped->get('scoped_obj'));
+    $inner = $c->withinScope('inner', fn(Container $scoped): mixed => $scoped->get('scoped_obj'));
     $outerAgain = $c->get('scoped_obj');
 
     expect($inner)->not->toBe($outerFirst)
@@ -641,7 +641,7 @@ it('exports a dependency graph from tracer instrumentation', function () {
     $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
 
     $c->definitions()->bind('dep', fn() => new stdClass());
-    $c->definitions()->bind('root', fn() => $c->get('dep'));
+    $c->definitions()->bind('root', fn(): mixed => $c->get('dep'));
 
     $c->get('root');
     $graph = $c->exportGraph(clear: true);
@@ -664,7 +664,7 @@ it('accumulates dependency edge counts and clears graph state', function () {
     $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
 
     $c->definitions()->bind('dep', fn() => new stdClass(), LifetimeEnum::Transient);
-    $c->definitions()->bind('root', fn() => $c->get('dep'), LifetimeEnum::Transient);
+    $c->definitions()->bind('root', fn(): mixed => $c->get('dep'), LifetimeEnum::Transient);
 
     $c->get('root');
     $c->get('root');
@@ -717,7 +717,7 @@ it('does not leak resolved-resource state when make() fails', function () {
     $c = new ConfigurationContainer(uniqid('make_leak_'));
 
     $target = $c->make(FailingMakeTarget::class);
-    expect(fn() => $c->invoke([$target, 'required']))
+    expect(fn(): mixed => $c->invoke([$target, 'required']))
         ->toThrow(ContainerException::class);
 
     $resolved = $c->getRepository()->getResolvedResource();

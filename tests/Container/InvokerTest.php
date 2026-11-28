@@ -71,7 +71,7 @@ test('invoke preserves exact values and never caches results', function () {
 test('instance methods require an explicit receiver', function () {
     $runtime = runtimeInvokeContainer();
 
-    expect(fn() => $runtime->invoke([RuntimeInvokeTarget::class, 'run'], ['value' => 'x']))
+    expect(fn(): mixed => $runtime->invoke([RuntimeInvokeTarget::class, 'run'], ['value' => 'x']))
         ->toThrow(TypeError::class);
 });
 
@@ -79,7 +79,7 @@ test('serialized closures require explicit bounded deserialization', function ()
     $runtime = runtimeInvokeContainer();
     $payload = ClosureSerializer::serialize(static fn(): string => 'packed');
 
-    expect(fn() => $runtime->invoke($payload))->toThrow(TypeError::class)
+    expect(fn(): mixed => $runtime->invoke($payload))->toThrow(TypeError::class)
         ->and($runtime->invoke(ClosureSerializer::unserialize($payload)))->toBe('packed');
 });
 

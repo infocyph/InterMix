@@ -75,7 +75,7 @@ it('specializes scoped identity and scope seeds in production', function () {
             ->toContain('$scope->hasSeeds && array_key_exists(');
 
         $runtime = $builder->production($path);
-        expect(fn() => $runtime->get('leaf'))->toThrow(ContainerException::class);
+        expect(fn(): mixed => $runtime->get('leaf'))->toThrow(ContainerException::class);
 
         $requestA = $runtime->withinScope('request-a', static function (ProductionContainer $active): object {
             $leaf = $active->get('leaf');
@@ -93,7 +93,7 @@ it('specializes scoped identity and scope seeds in production', function () {
 
         expect($requestB)->toBe($seed)
             ->and($requestA)->not->toBe($requestB)
-            ->and(fn() => $runtime->get('leaf'))->toThrow(ContainerException::class);
+            ->and(fn(): mixed => $runtime->get('leaf'))->toThrow(ContainerException::class);
     } finally {
         removeProductionRuntimeArtifact($path);
     }
