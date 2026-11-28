@@ -111,7 +111,7 @@ class Repository
     /** @var array<string, bool> */
     private array $scopeSeedAllowedIds = [];
 
-    /** @var array<string, array<string, mixed>> */
+    /** @var array<string, array<int|string, mixed>> */
     private array $scopeSeeds = [];
 
     /** @var array<int, string> */
@@ -345,7 +345,7 @@ class Repository
     /**
      * Push sequential scope state and retain supplied seeds only for that execution.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enterScope(string $scope, array $instances = []): void

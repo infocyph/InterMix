@@ -199,7 +199,7 @@ final class ExecutionScopeStore
     /**
      * Push carrier-local scope state with seeds, rejecting repeated active names.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enterScope(string $context, string $scope, array $instances = []): void
@@ -432,7 +432,7 @@ final class ExecutionScopeStore
      * when explicit cross-carrier propagation is first requested.
      *
      * @param array<int, string> $scopeStack
-     * @param array<string, array<string, mixed>> $scopeSeeds
+     * @param array<string, array<int|string, mixed>> $scopeSeeds
      * @param array<string, array<string, mixed>> $resolvedScoped
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
@@ -529,7 +529,7 @@ final class ExecutionScopeStore
     }
 
     /**
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function enterLogicalScope(ExecutionScopeState $state, string $scope, array $instances): void

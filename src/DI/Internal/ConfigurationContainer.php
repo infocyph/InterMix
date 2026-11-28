@@ -41,7 +41,7 @@ final class ConfigurationContainer extends Container
     /**
      * Validate fallback seeds against declared scoped entries before scope attachment.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertValidScopeSeeds(array $instances): void
@@ -121,7 +121,7 @@ final class ConfigurationContainer extends Container
     /**
      * Expose the most recent compilation result, or null before compilation.
      *
-     * @return null|array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<string, string>}
+     * @return null|array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<int|string, string>}
      */
     #[\Override]
     public function compilationReport(): ?array
@@ -163,7 +163,7 @@ final class ConfigurationContainer extends Container
     /**
      * Push an execution scope with supplied seeds; scope names cannot repeat in its ancestry.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      */
     #[\Override]
     public function enterScope(string $scope, array $instances = []): self
@@ -556,7 +556,7 @@ final class ConfigurationContainer extends Container
     /**
      * Run legacy configuration work in a scope and release its execution state afterward.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      */
     #[\Override]
     public function withinScope(string $scope, callable $callback, array $instances = []): mixed

@@ -31,7 +31,7 @@ final class ConcurrentRepository extends Repository
 
     private ?object $scopeContextOwner = null;
 
-    /** @var array<string, array<string, mixed>> */
+    /** @var array<string, array<int|string, mixed>> */
     private array $scopeSeeds = [];
 
     /** @var array<int, string> */
@@ -148,7 +148,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Push carrier-local state with seeds while preserving sequential root execution.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]

@@ -207,7 +207,7 @@ final class ProductionScopeStore
      * Push a carrier-local frame with slot and identifier seeds, rejecting duplicate active names.
      *
      * @param array<int, mixed> $seeds
-     * @param array<string, mixed> $rawSeeds
+     * @param array<int|string, mixed> $rawSeeds
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enter(string $context, string $scope, array $seeds, array $rawSeeds): void

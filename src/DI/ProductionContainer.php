@@ -170,7 +170,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Validate seeds, execute work and close the scope even when the callback fails.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Throwable
      */
     #[\Override]
@@ -401,7 +401,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Validate declared seeds, map native slots and enter matching native and fallback scopes.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function enterScope(string $scope, array $instances = []): static

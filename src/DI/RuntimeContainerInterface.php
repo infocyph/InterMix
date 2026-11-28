@@ -43,7 +43,7 @@ interface RuntimeContainerInterface extends ContainerInterface
     /**
      * Run work with validated scoped seeds and release the scope even when work fails.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
      */
     public function withinScope(string $scope, callable $callback, array $instances = []): mixed;
 
