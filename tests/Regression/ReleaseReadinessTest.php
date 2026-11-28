@@ -295,7 +295,7 @@ it('keeps PSR has and get semantics consistent', function () {
     expect($container->has(ReleaseMethodTarget::class))->toBeTrue()
         ->and($container->get(ReleaseMethodTarget::class))->toBeInstanceOf(ReleaseMethodTarget::class)
         ->and($container->has('release.missing'))->toBeFalse()
-        ->and(fn() => $container->get('release.missing'))->toThrow(NotFoundException::class);
+        ->and(fn(): mixed => $container->get('release.missing'))->toThrow(NotFoundException::class);
 });
 
 it('invalidates singleton scoped and class registration state', function () {
@@ -366,7 +366,7 @@ it('keeps same-line closure plans distinct', function () {
     $container = releaseContainer('closures');
     $container->bind(ReleaseA::class, ReleaseAB::class);
     $container->bind(ReleaseC::class, ReleaseOnlyC::class);
-    $closures = [fn(ReleaseA $value) => $value, fn(ReleaseC $value) => $value];
+    $closures = [fn(ReleaseA $value): ReleaseA => $value, fn(ReleaseC $value): ReleaseC => $value];
 
     expect($container->invoke($closures[0]))->toBeInstanceOf(ReleaseAB::class)
         ->and($container->invoke($closures[1]))->toBeInstanceOf(ReleaseOnlyC::class);
@@ -481,14 +481,14 @@ it('locks attribute resolver resolver hook and option mutation', function () {
 it('does not expose private Container methods through magic calls', function () {
     $container = releaseContainer('proxy');
 
-    expect(fn() => $container->parseClassMethodParts('strlen', '::'))->toThrow(Error::class);
+    expect(fn(): mixed => $container->parseClassMethodParts('strlen', '::'))->toThrow(Error::class);
 });
 
 it('enforces explicit and bounded Closure deserialization', function () {
     $payload = ClosureSerializer::serialize(static fn() => 'safe');
     $runtime = releaseContainer('serializer');
 
-    expect(fn() => $runtime->invoke($payload))->toThrow(TypeError::class)
+    expect(fn(): mixed => $runtime->invoke($payload))->toThrow(TypeError::class)
         ->and(fn() => ClosureSerializer::unserialize($payload, 4))->toThrow(InvalidArgumentException::class)
         ->and(fn() => ClosureSerializer::signed('key', 10)->unserialize(str_repeat('x', 11)))
         ->toThrow(InvalidArgumentException::class);
@@ -511,15 +511,15 @@ it('keeps MacroMix construction and mutation boundaries explicit', function () {
     ReleaseMacroHost::macro('instance-only', function (): string {
         return 'bound';
     });
-    expect(fn() => ReleaseMacroHost::instanceOnly())->toThrow(BadMethodCallException::class);
+    expect(fn(): mixed => ReleaseMacroHost::instanceOnly())->toThrow(BadMethodCallException::class);
 
     $date = new DateTimeImmutable();
     ReleaseMacroHost::macro('unboundInternal', $date->format(...));
-    expect(fn() => (new ReleaseMacroHost())->unboundInternal('c'))
+    expect(fn(): mixed => (new ReleaseMacroHost())->unboundInternal('c'))
         ->toThrow(BadMethodCallException::class, 'Unable to bind');
 
     $mutate = new ReflectionMethod(ReleaseMacroHost::class, 'mutate');
-    expect(fn() => $mutate->invoke(null, static fn() => throw new RuntimeException('failed')))
+    expect(fn(): mixed => $mutate->invoke(null, static fn() => throw new RuntimeException('failed')))
         ->toThrow(RuntimeException::class, 'failed');
 });
 
@@ -542,7 +542,7 @@ it('throws for invalid tagged pipeline services', function () {
     $container = releaseContainer('pipeline');
     $container->bind('invalid.pipe', new stdClass(), tags: ['pipeline']);
 
-    expect(fn() => $container->pipeline('pipeline')->send('value')->thenReturn())
+    expect(fn(): mixed => $container->pipeline('pipeline')->send('value')->thenReturn())
         ->toThrow(ContainerException::class, "Tagged service 'invalid.pipe'");
 });
 

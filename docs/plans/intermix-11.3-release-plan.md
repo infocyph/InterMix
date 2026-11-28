@@ -63,3 +63,5 @@ Batch E fixture overrides (second group): remaining integration and regression t
 Batch E closure typing (first group): 48 simple arrow-closure return contracts in container tests, based on exact hosted diagnostics. Nontrivial/multiline closures and ambiguous lines deferred for manual review; test bodies and expectations retained.
 
 Batch E closure typing (second group): 50 simple arrow return contracts in scope, input and static runtime tests. Nontrivial closures remain for manual review; no assertion or fixture behavior changed.
+
+Batch E closure typing (third group): 13 simple arrow return contracts in integration, regression and Remix tests (across all three groups, 118 of 123 test closure diagnostics addressed if all compile; five block closures remain for manual review). Fresh hosted verification required.

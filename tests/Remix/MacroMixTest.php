@@ -161,7 +161,7 @@ it('protects direct and bulk mutations when locking is enabled', function () {
 it('releases the mutation lock when an operation throws', function () {
     $mutate = new ReflectionMethod(MacroTestClass::class, 'mutate');
 
-    expect(fn() => $mutate->invoke(null, static fn() => throw new RuntimeException('failed')))
+    expect(fn(): mixed => $mutate->invoke(null, static fn() => throw new RuntimeException('failed')))
         ->toThrow(RuntimeException::class, 'failed');
 
     $path = sys_get_temp_dir() . '/intermix-locks/macro-' . hash('xxh128', MacroTestClass::class) . '.lock';

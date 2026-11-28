@@ -51,11 +51,11 @@ it('still rejects a real same-carrier definition cycle', function (): void {
     $container = new ConfigurationContainer('p1.cycle');
     $container->bind(
         'cycle',
-        static fn() => $container->get('cycle'),
+        static fn(): mixed => $container->get('cycle'),
         LifetimeEnum::Transient,
     );
 
-    expect(fn() => $container->get('cycle'))
+    expect(fn(): mixed => $container->get('cycle'))
         ->toThrow(ContainerException::class, "Circular dependency for definition 'cycle'.");
 });
 
@@ -74,7 +74,7 @@ it('fails fast when another carrier is constructing the same singleton', functio
     $second = new Fiber(static fn(): object => $container->get('singleton'));
 
     expect($first->start())->toBe('singleton')
-        ->and(fn() => $second->start())->toThrow(
+        ->and(fn(): mixed => $second->start())->toThrow(
             ContainerException::class,
             "Singleton service 'singleton' is already being constructed by another execution carrier.",
         );
