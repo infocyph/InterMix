@@ -129,6 +129,24 @@ final class EnvironmentBindingSnapshot
     }
 
     /**
+     * @param array<string, array<string, mixed>> $contextualBindings
+     * @return list<string>
+     */
+    private function contextualTypes(array $contextualBindings): array
+    {
+        $types = [];
+        foreach ($contextualBindings as $bindings) {
+            foreach ($bindings as $binding) {
+                if (is_string($binding) && (class_exists($binding) || interface_exists($binding))) {
+                    $types[] = $binding;
+                }
+            }
+        }
+
+        return $types;
+    }
+
+    /**
      * @param array<string, mixed> $definitions
      * @param array<string, array<string, mixed>> $contextualBindings
      * @return list<string>
@@ -146,14 +164,6 @@ final class EnvironmentBindingSnapshot
                 $types[] = $definition;
             }
         }
-        foreach ($contextualBindings as $bindings) {
-            foreach ($bindings as $binding) {
-                if (is_string($binding) && (class_exists($binding) || interface_exists($binding))) {
-                    $types[] = $binding;
-                }
-            }
-        }
-
-        return $types;
+        return array_merge($types, $this->contextualTypes($contextualBindings));
     }
 }

@@ -462,8 +462,8 @@ class InvocationManager
             return $this->resolveAndCacheDirect($id, true, null);
         } finally {
             $this->popLifetime();
-            if ($constructionOwner) {
-                $repository?->endSingletonConstruction($id);
+            if ($constructionOwner && $repository !== null) {
+                $repository->endSingletonConstruction($id);
             }
         }
     }

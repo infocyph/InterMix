@@ -268,6 +268,22 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     }
 
     /**
+     * Replace the fallback through the package-internal access boundary only.
+     */
+    final protected function attachRuntimeFallback(ConfigurationContainer $fallback): void
+    {
+        if ($this->fallback !== $fallback) {
+            $this->fallbackDefinitions = [];
+            $this->runtimeIslands = null;
+        }
+
+        $this->captureFallbackDefinitions($fallback);
+        $this->installFallbackBridges($fallback);
+        $this->fallback = $fallback;
+        ProductionFallbackState::synchronizeScopes($fallback, $this->compiledScope(), $this->compiledIds());
+    }
+
+    /**
      * Declare identifiers with native slots; generated artifacts override the empty default.
      *
      * @return array<int, string>

@@ -229,7 +229,6 @@ final class StaticFreshInvocationRenderer
     }
 
     /**
-     * @param array $plan
      * @phpstan-param ServicePlan $plan
      * @psalm-param ServicePlan $plan
      * @return FreshInvocationPlan|null

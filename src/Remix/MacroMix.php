@@ -120,7 +120,7 @@ trait MacroMix
             }
         }
 
-        static::registerMany($macros);
+        self::registerMany($macros);
     }
 
     /**
@@ -135,7 +135,7 @@ trait MacroMix
      */
     public static function loadMacrosFromConfig(array $config): void
     {
-        static::registerMany($config);
+        self::registerMany($config);
     }
 
     /**
@@ -149,12 +149,12 @@ trait MacroMix
     public static function macro(string $name, callable $macro): void
     {
         if (!self::isLockEnabled()) {
-            static::registerMacroUnlocked($name, $macro);
+            self::registerMacroUnlocked($name, $macro);
 
             return;
         }
 
-        self::mutate(static fn() => static::registerMacroUnlocked($name, $macro));
+        self::mutate(static fn() => self::registerMacroUnlocked($name, $macro));
     }
 
     /**
@@ -197,12 +197,12 @@ trait MacroMix
         }
 
         if (!self::isLockEnabled()) {
-            static::registerMixinUnlocked($macros, $replace);
+            self::registerMixinUnlocked($macros, $replace);
 
             return;
         }
 
-        self::mutate(static fn() => static::registerMixinUnlocked($macros, $replace));
+        self::mutate(static fn() => self::registerMixinUnlocked($macros, $replace));
     }
 
     /**
@@ -215,12 +215,12 @@ trait MacroMix
     public static function removeMacro(string $name): void
     {
         if (!self::isLockEnabled()) {
-            static::removeMacroUnlocked($name);
+            self::removeMacroUnlocked($name);
 
             return;
         }
 
-        self::mutate(static fn() => static::removeMacroUnlocked($name));
+        self::mutate(static fn() => self::removeMacroUnlocked($name));
     }
 
     private static function isLockEnabled(): bool
@@ -331,7 +331,7 @@ trait MacroMix
     {
         if (!self::isLockEnabled()) {
             foreach ($macros as $name => $macro) {
-                static::registerMacroUnlocked($name, $macro);
+                self::registerMacroUnlocked($name, $macro);
             }
 
             return;
@@ -339,7 +339,7 @@ trait MacroMix
 
         self::mutate(static function () use ($macros): void {
             foreach ($macros as $name => $macro) {
-                static::registerMacroUnlocked($name, $macro);
+                self::registerMacroUnlocked($name, $macro);
             }
         });
     }
@@ -355,7 +355,7 @@ trait MacroMix
                 continue;
             }
 
-            static::registerMacroUnlocked($name, $macro);
+            self::registerMacroUnlocked($name, $macro);
         }
     }
 

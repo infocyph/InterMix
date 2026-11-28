@@ -230,10 +230,7 @@ final class ReflectionResource
             return;
         }
 
-        $oldest = array_key_first($cache);
-        if ($oldest !== null) {
-            unset($cache[$oldest]);
-        }
+        unset($cache[array_key_first($cache)]);
     }
 
     /**
@@ -355,11 +352,7 @@ final class ReflectionResource
     private static function trimBucket(array &$bucket): void
     {
         while (self::$cacheLimit > 0 && count($bucket) > self::$cacheLimit) {
-            $oldest = array_key_first($bucket);
-            if ($oldest === null) {
-                break;
-            }
-            unset($bucket[$oldest]);
+            unset($bucket[array_key_first($bucket)]);
         }
     }
 }
