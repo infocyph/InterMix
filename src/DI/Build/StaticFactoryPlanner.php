@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Infocyph\InterMix\DI\Build;
 
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
+use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\ServiceReference;
 
 /**
  * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
  * @psalm-import-type ServiceArgument from StaticRuntimePlanner
+ * @phpstan-import-type PropertyPlan from StaticRuntimePlanner
+ * @psalm-import-type PropertyPlan from StaticRuntimePlanner
  * @phpstan-import-type FactoryPlan from StaticRuntimePlanner
  * @psalm-import-type FactoryPlan from StaticRuntimePlanner
  * @internal

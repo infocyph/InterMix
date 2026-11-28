@@ -34,6 +34,7 @@ final class StaticRuntimeArtifactMetadata
      * Encode manifest metadata deterministically and wrap JSON failures as container errors.
      *
      * @param array<string, mixed> $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function encode(array $manifest): string
     {
@@ -205,6 +206,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function validate(string $artifactPath): array
     {
@@ -282,6 +284,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * } $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertCompatibility(array $manifest, string $artifactPath): void
     {
@@ -311,7 +314,10 @@ final class StaticRuntimeArtifactMetadata
         }
     }
 
-    /** @param array<array-key, mixed> $manifest */
+    /**
+     * @param array<array-key, mixed> $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertEntries(array $manifest): void
     {
         $compiled = $manifest['compiled'] ?? null;
@@ -338,7 +344,10 @@ final class StaticRuntimeArtifactMetadata
         }
     }
 
-    /** @param array<array-key, mixed> $manifest */
+    /**
+     * @param array<array-key, mixed> $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertShape(array $manifest): void
     {
         if (!isset(
@@ -397,7 +406,10 @@ final class StaticRuntimeArtifactMetadata
             && (is_string($fallback['release_identity']) || $fallback['release_identity'] === null);
     }
 
-    /** @param array<string, mixed> $value */
+    /**
+     * @param array<string, mixed> $value
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function hashIdentity(array $value): string
     {
         try {
@@ -498,6 +510,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function read(string $artifactPath): array
     {

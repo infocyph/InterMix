@@ -106,6 +106,7 @@ final class EnvironmentBindingSnapshot
     /**
      * @param list<string> $pending
      * @param array<string, class-string> $bindings
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function resolveEnvironmentType(
         Repository $repository,

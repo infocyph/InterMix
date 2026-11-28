@@ -26,6 +26,7 @@ final class StaticScopedConstructionGuard
      *
      * @param array<string, ServicePlan> $plans
      * @param array<string, int> $slots
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function apply(string $source, array $plans, array $slots): string
     {

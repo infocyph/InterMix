@@ -25,6 +25,7 @@ final class StaticMethodPlanner
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $supplied
      * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}|string
+     * @throws \ReflectionException
      */
     public function explicitPlan(
         DefinitionGraph $graph,
@@ -50,6 +51,7 @@ final class StaticMethodPlanner
      *
      * @param ReflectionClass<object> $class
      * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}|null
+     * @throws \ReflectionException
      */
     public function plan(DefinitionGraph $graph, ReflectionClass $class): ?array
     {
