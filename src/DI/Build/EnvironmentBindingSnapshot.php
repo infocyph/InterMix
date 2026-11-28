@@ -42,7 +42,7 @@ final class EnvironmentBindingSnapshot
             }
             $seen[$type] = true;
             $type = $this->resolveEnvironmentType($repository, $type, $pending, $bindings);
-            $this->appendConstructorTypes($repository, $type, $pending, $bindings);
+            $this->appendConstructorTypes($type, $pending);
         }
         ksort($bindings, SORT_STRING);
 
@@ -51,14 +51,9 @@ final class EnvironmentBindingSnapshot
 
     /**
      * @param list<string> $pending
-     * @param array<string, string> $bindings
      */
-    private function appendConstructorTypes(
-        Repository $repository,
-        string $type,
-        array &$pending,
-        array &$bindings,
-    ): void {
+    private function appendConstructorTypes(string $type, array &$pending): void
+    {
         if (!class_exists($type)) {
             return;
         }
@@ -73,29 +68,17 @@ final class EnvironmentBindingSnapshot
                 if ($parameterType->isBuiltin()) {
                     continue;
                 }
-                $this->appendDependency($repository, $parameterType->getName(), $pending, $bindings);
+                $this->appendDependency($parameterType->getName(), $pending);
             }
         }
     }
 
     /**
      * @param list<string> $pending
-     * @param array<string, string> $bindings
      */
-    private function appendDependency(
-        Repository $repository,
-        string $dependency,
-        array &$pending,
-        array &$bindings,
-    ): void {
-        $concrete = $repository->getEnvConcrete($dependency);
-        if ($concrete !== null && class_exists($concrete)) {
-            $bindings[$dependency] = $concrete;
-            $pending[] = $concrete;
-
-            return;
-        }
-        if (class_exists($dependency)) {
+    private function appendDependency(string $dependency, array &$pending): void
+    {
+        if (class_exists($dependency) || interface_exists($dependency)) {
             $pending[] = $dependency;
         }
     }

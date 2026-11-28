@@ -248,44 +248,6 @@ class ParameterResolver
         return $this->resolveContextualBinding($consumer, $dependency->getName());
     }
 
-    private function resolveContextualBinding(string $consumer, string $dependency): mixed
-    {
-        if ($consumer === ''
-            || !$this->repository->hasContextualBinding($consumer, $dependency)
-        ) {
-            return AttributeResolution::Unresolved;
-        }
-
-        $binding = $this->repository->getContextualBinding($consumer, $dependency);
-        $container = $this->repository->container();
-
-        if ($binding instanceof ServiceReference) {
-            return $container->get($binding->id);
-        }
-        if ($binding instanceof ValueDefinition) {
-            return $binding->value;
-        }
-        if ($binding instanceof RuntimeFactoryDefinition || $binding instanceof FactoryDefinition) {
-            return $binding->resolve($container);
-        }
-        if (is_string($binding) && (class_exists($binding) || interface_exists($binding))) {
-            return $this->classResolver->resolveClassInstance(
-                ReflectionResource::getClassReflection($this->applyEnvOverride($binding)),
-            );
-        }
-
-        // Transitional 10.x runtime contextual semantics. Builder-owned 11.0
-        // configuration stores only the explicit wrapper/class forms above.
-        if (is_callable($binding)) {
-            return $binding($container);
-        }
-        if (is_string($binding) && $this->repository->hasFunctionReference($binding)) {
-            return $container->get($binding);
-        }
-
-        return $binding;
-    }
-
     /**
      * Complete the resolver wiring used for autowired class dependencies.
      */
@@ -572,6 +534,44 @@ class ParameterResolver
         $this->resolutionPlanCache[$key] = $value;
 
         return $value;
+    }
+
+    private function resolveContextualBinding(string $consumer, string $dependency): mixed
+    {
+        if ($consumer === ''
+            || !$this->repository->hasContextualBinding($consumer, $dependency)
+        ) {
+            return AttributeResolution::Unresolved;
+        }
+
+        $binding = $this->repository->getContextualBinding($consumer, $dependency);
+        $container = $this->repository->container();
+
+        if ($binding instanceof ServiceReference) {
+            return $container->get($binding->id);
+        }
+        if ($binding instanceof ValueDefinition) {
+            return $binding->value;
+        }
+        if ($binding instanceof RuntimeFactoryDefinition || $binding instanceof FactoryDefinition) {
+            return $binding->resolve($container);
+        }
+        if (is_string($binding) && (class_exists($binding) || interface_exists($binding))) {
+            return $this->classResolver->resolveClassInstance(
+                ReflectionResource::getClassReflection($this->applyEnvOverride($binding)),
+            );
+        }
+
+        // Transitional 10.x runtime contextual semantics. Builder-owned 11.0
+        // configuration stores only the explicit wrapper/class forms above.
+        if (is_callable($binding)) {
+            return $binding($container);
+        }
+        if (is_string($binding) && $this->repository->hasFunctionReference($binding)) {
+            return $container->get($binding);
+        }
+
+        return $binding;
     }
 
     private function resolveNamedDefinitionType(string $name, mixed &$seeded): mixed

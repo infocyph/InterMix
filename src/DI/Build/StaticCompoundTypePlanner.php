@@ -146,7 +146,6 @@ final class StaticCompoundTypePlanner
             $definition instanceof FactoryDefinition,
             $definition instanceof RuntimeFactoryDefinition,
             $definition instanceof Closure => ['known' => false, 'class' => null],
-            $definition instanceof AutowireDefinition => ['known' => true, 'class' => $definition->class],
             $definition instanceof ValueDefinition => ['known' => true, 'class' => is_object($definition->value) ? $definition->value::class : null],
             is_string($definition) => $this->stringDefinitionClass($graph, $definition, $seen),
             is_array($definition) => $this->arrayDefinitionClass($definition),
@@ -274,6 +273,9 @@ final class StaticCompoundTypePlanner
         }
         $seen[$id] = true;
         $definition = $graph->definitions()[$id] ?? null;
+        if ($definition instanceof AutowireDefinition) {
+            return ['known' => true, 'class' => $graph->environmentConcrete($id) ?? $definition->class];
+        }
         if ($definition instanceof InputDefinition) {
             return class_exists($id) || interface_exists($id)
                 ? ['known' => true, 'class' => $id]
