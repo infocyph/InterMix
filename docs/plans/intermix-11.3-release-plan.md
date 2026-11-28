@@ -16,3 +16,5 @@ No release or merge until verified. One logical batch per commit; hosted checks 
 Baseline failures: 2,571 Psalm diagnostics per PHP version, PHPStan red, PHP 8.6 caller-owned closure weak-reference failure, PHP 8.4 isolated Fiber +5.42% against 5% budget. No findings marked resolved without verification.
 
 Batch A worker evidence: [Swoole matrix](https://github.com/infocyph/InterMix/actions/runs/46160982701) 5/6 passed; PHP 8.6 Swoole 6.3.0 fails native compilation (removed Zend APIs), before InterMix tests. OpenSwoole 8.6 passed. Preserve the matrix; upstream compatibility remains blocked.
+
+Cross-batch review: compilation can publish hybrid artifacts without an attached fallback; candidate validation must not reject legitimate hybrid builds. Runtime loaders retain all fallback checks. Existing hybrid regression remains mandatory.

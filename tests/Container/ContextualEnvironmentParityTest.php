@@ -30,14 +30,23 @@ test('named contextual literals and environment aliases have dynamic and compile
     $builder->when(BatchBConsumer::class)->needs('$limit')->giveValue(0);
     $builder->when(BatchBConsumer::class)->needs('$enabled')->giveValue(false);
     $builder->when(BatchBConsumer::class)->needs('$label')->giveValue(null);
-    $builder->compile($path, strict: true);
-    foreach ([$builder->build(), $builder->production($path)] as $runtime) {
-        $consumer = $runtime->get(BatchBConsumer::class);
-        expect($consumer->limit)->toBe(0)
-            ->and($consumer->enabled)->toBeFalse()
-            ->and($consumer->label)->toBeNull()
-            ->and($consumer->service)->toBeInstanceOf(BatchBSelectedService::class)
-            ->and($consumer->service)->toBe($runtime->get('environment-service'))
-            ->and($runtime->get('limit'))->toBe(99);
+    $report = $builder->compile($path, strict: true);
+    try {
+        foreach ([$builder->build(), $builder->production($path)] as $runtime) {
+            $consumer = $runtime->get(BatchBConsumer::class);
+            expect($consumer->limit)->toBe(0)
+                ->and($consumer->enabled)->toBeFalse()
+                ->and($consumer->label)->toBeNull()
+                ->and($consumer->service)->toBeInstanceOf(BatchBSelectedService::class)
+                ->and($consumer->service)->toBe($runtime->get('environment-service'))
+                ->and($runtime->get('limit'))->toBe(99);
+        }
+    } finally {
+        unlink($path);
+        $directory = dirname($report['artifact']);
+        unlink($report['artifact']);
+        unlink($directory . '/manifest.json');
+        rmdir($directory);
+        rmdir($path . '.builds');
     }
 });
