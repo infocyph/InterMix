@@ -13,7 +13,6 @@ use ReflectionFunction;
 use ReflectionMethod;
 use Throwable;
 use UnitEnum;
-use WeakMap;
 
 /** Utility class for managing reflection operations with bounded caches. */
 final class ReflectionResource
@@ -21,9 +20,6 @@ final class ReflectionResource
     private const int DEFAULT_CACHE_LIMIT = 2048;
 
     private static int $cacheLimit = self::DEFAULT_CACHE_LIMIT;
-
-    /** @var WeakMap<Closure, ReflectionFunction>|null */
-    private static ?WeakMap $closureReflectionCache = null;
 
     /**
      * @var array{
@@ -64,7 +60,7 @@ final class ReflectionResource
     }
 
     /**
-     * Release all cached reflection metadata, including weakly held closure metadata.
+     * Release all cached reflection metadata.
      *
      * @internal
      */
@@ -76,7 +72,6 @@ final class ReflectionResource
             'functions' => [],
             'methods' => [],
         ];
-        self::$closureReflectionCache = null;
     }
 
     /**
@@ -164,10 +159,8 @@ final class ReflectionResource
     public static function getFunctionReflection(string|Closure $function): ReflectionFunction
     {
         if ($function instanceof Closure) {
-            self::$closureReflectionCache ??= new WeakMap();
-
-            return self::$closureReflectionCache[$function]
-                ??= new ReflectionFunction($function);
+            // ReflectionFunction can retain the closure; a weak key does not make its value weak.
+            return new ReflectionFunction($function);
         }
 
         if (!isset(self::$reflectionCache['functions'][$function])) {

@@ -7,7 +7,7 @@ No release or merge until verified. One logical batch per commit; hosted checks 
 - [ ] A — dependencies and PHP matrix (changes staged in first commit; compatibility/CI pending).
 - [ ] B — Initial named contextual and environment override changes plus focused parity tests committed; hosted verification, inherited/compound parameter and graph identity review pending.
 - [ ] C — Object-backed preload discovery and preactivation artifact validation implemented; regression tests added, hosted verification and concurrent publication review pending.
-- [ ] D — IMX-003 scope ownership, IMX-004 runtime integration, IMX-005 PHP 8.6 closure retention.
+- [ ] D — IMX-005 caller-owned closure reflection retention removed; dynamic/production weak-reference regression added. Hosted validation and IMX-003/004 scope integration still pending.
 - [ ] E — IMX-006 PHPStan/Psalm source, tests and benchmarks; triage false positives without weakening gates.
 - [ ] F — IMX-011 structural review and Fence/Remix/serialization/cache/invocation audit; only justified consolidation.
 - [ ] G — IMX-009/010 Runwire and CacheLayer compatibility; Foundation integration; experiment fixture corrections tracked separately (SHA-256 vs xxh128 and same-carrier borrow); published-package rerun pending.

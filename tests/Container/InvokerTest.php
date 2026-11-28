@@ -127,3 +127,32 @@ test('invoke does not retain caller-owned closures', function () {
 test('the retired Invoker facade is absent', function () {
     expect(class_exists('Infocyph\\InterMix\\DI\\Invoker'))->toBeFalse();
 });
+
+
+test('dynamic and production invocation release captured caller-owned objects', function (): void {
+    $path = sys_get_temp_dir() . '/intermix-invoke-' . bin2hex(random_bytes(8)) . '.php';
+    $builder = ContainerBuilder::create()->value('marker', true);
+    $report = $builder->compile($path, strict: true);
+    try {
+        foreach ([$builder->build(), $builder->production($path)] as $runtime) {
+            for ($i = 0; $i < 32; ++$i) {
+                $object = new stdClass();
+                $objectReference = WeakReference::create($object);
+                $closure = static fn(): object => $object;
+                $closureReference = WeakReference::create($closure);
+                expect($runtime->invoke($closure))->toBe($object);
+                unset($closure, $object);
+                gc_collect_cycles();
+                expect($closureReference->get())->toBeNull()
+                    ->and($objectReference->get())->toBeNull();
+            }
+        }
+    } finally {
+        unlink($path);
+        $directory = dirname($report['artifact']);
+        unlink($report['artifact']);
+        unlink($directory . '/manifest.json');
+        rmdir($directory);
+        rmdir($path . '.builds');
+    }
+});
