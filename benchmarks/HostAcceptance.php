@@ -55,7 +55,10 @@ final class HostAcceptance
 
     private const int WARMUP_REQUESTS = 2_000;
 
-    /** @param list<string> $arguments */
+    /**
+     * @param list<string> $arguments
+     * @throws \RuntimeException
+     */
     public static function main(array $arguments): void
     {
         $autoload = self::requiredOption($arguments, 'autoload');
@@ -98,6 +101,7 @@ final class HostAcceptance
 
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
+     * @throws \RuntimeException
      */
     private static function cancellationProbe(array $calls, int $sequence): int
     {
@@ -135,6 +139,7 @@ final class HostAcceptance
 
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
+     * @throws \RuntimeException
      */
     private static function failureProbe(array $calls, int $sequence): int
     {
@@ -371,7 +376,10 @@ final class HostAcceptance
         }
     }
 
-    /** @param list<string> $arguments */
+    /**
+     * @param list<string> $arguments
+     * @throws \RuntimeException
+     */
     private static function requiredOption(array $arguments, string $name): string
     {
         $value = self::option($arguments, $name);
@@ -483,6 +491,10 @@ final class HostAcceptance
         ];
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \RuntimeException
+     */
     private static function runtime(string $mode): object
     {
         $builder = ContainerBuilder::create('__host_acceptance_' . bin2hex(random_bytes(6)));
@@ -566,6 +578,7 @@ final class HostAcceptance
      *   mode: string,
      *   hybrid: bool
      * }
+     * @throws \RuntimeException
      */
     private static function runtimeCalls(object $runtime, string $mode): array
     {
@@ -610,6 +623,7 @@ final class HostAcceptance
 
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
+     * @throws \RuntimeException
      */
     private static function warm(array $calls, int $concurrency): void
     {

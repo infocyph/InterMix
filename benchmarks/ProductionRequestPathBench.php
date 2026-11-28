@@ -22,6 +22,9 @@ final class ProductionRequestPathBench
 
     private mixed $sink;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(100)]
     public function benchArtifactLoad(): void
     {
@@ -48,6 +51,9 @@ final class ProductionRequestPathBench
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchCompiledDeclaredInput(): void
     {
@@ -76,6 +82,9 @@ final class ProductionRequestPathBench
         $this->sink = $runtime->get('compiled-method');
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchCompiledScopedGraph(): void
     {
@@ -87,6 +96,9 @@ final class ProductionRequestPathBench
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchCompiledScopedSeed(): void
     {
@@ -101,6 +113,9 @@ final class ProductionRequestPathBench
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(500)]
     public function benchCompiledScopeEnterResolveLeave(): void
     {
@@ -167,6 +182,9 @@ final class ProductionRequestPathBench
         $this->sink = $runtime->get('root');
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchDynamicDeclaredInput(): void
     {
@@ -179,6 +197,9 @@ final class ProductionRequestPathBench
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(500)]
     public function benchDynamicScopedFiber(): void
     {
@@ -203,6 +224,10 @@ final class ProductionRequestPathBench
         $this->sink = $fiber->resume();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Throwable
+     */
     #[Revs(500)]
     public function benchDynamicScopeEnterResolveLeave(): void
     {
@@ -252,6 +277,9 @@ final class ProductionRequestPathBench
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(100)]
     public function benchPrevalidatedArtifactLoad(): void
     {
@@ -299,7 +327,10 @@ final class ProductionRequestPathBench
         return sys_get_temp_dir() . '/intermix-production-request-' . bin2hex(random_bytes(8)) . '.php';
     }
 
-    /** @return array{string, string, ContainerBuilder} */
+    /**
+     * @return array{string, string, ContainerBuilder}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function bootFixture(): array
     {
         static $fixture;
@@ -322,6 +353,9 @@ final class ProductionRequestPathBench
         return $fixture = [$path, $report['digest'], $builder];
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function controllerRuntime(): ProductionContainer
     {
         $builder = ContainerBuilder::create($this->alias('controller'))
@@ -333,6 +367,9 @@ final class ProductionRequestPathBench
         return $this->production($builder);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function declaredInputBuilder(string $purpose): ContainerBuilder
     {
         return ContainerBuilder::create($this->alias($purpose))
@@ -340,6 +377,9 @@ final class ProductionRequestPathBench
             ->autowire(ProductionRequestMiddle::class, ProductionRequestMiddle::class, lifetime: LifetimeEnum::Scoped);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function declaredInputRuntime(): ProductionContainer
     {
         $path = $this->artifactPath();
@@ -353,6 +393,9 @@ final class ProductionRequestPathBench
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function hybridRuntime(): ProductionContainer
     {
         $builder = ContainerBuilder::create($this->alias('hybrid'))
@@ -362,6 +405,9 @@ final class ProductionRequestPathBench
         return $this->production($builder);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function methodRuntime(string $class, string $id): ProductionContainer
     {
         $builder = ContainerBuilder::create($this->alias($id))
@@ -371,6 +417,9 @@ final class ProductionRequestPathBench
         return $this->production($builder);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function production(ContainerBuilder $builder): ProductionContainer
     {
         $path = $this->artifactPath();
@@ -382,6 +431,9 @@ final class ProductionRequestPathBench
         return $runtime;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function propertyInjectRuntime(): ProductionContainer
     {
         $builder = ContainerBuilder::create($this->alias('private-inject'));
@@ -401,6 +453,9 @@ final class ProductionRequestPathBench
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function staticMethodRuntime(): ProductionContainer
     {
         $builder = ContainerBuilder::create($this->alias('static-method'))
@@ -410,6 +465,9 @@ final class ProductionRequestPathBench
         return $this->production($builder);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function taggedRuntime(): ProductionContainer
     {
         $builder = ContainerBuilder::create($this->alias('tags'))
@@ -420,6 +478,9 @@ final class ProductionRequestPathBench
         return $this->production($builder);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function tenNodeRuntime(LifetimeEnum $lifetime, string $purpose): ProductionContainer
     {
         $builder = ContainerBuilder::create($this->alias($purpose));
@@ -441,6 +502,9 @@ final class ProductionRequestPathBench
         return $this->production($builder);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function threeNodeRuntime(LifetimeEnum $lifetime, string $purpose): ProductionContainer
     {
         $builder = ContainerBuilder::create($this->alias($purpose));

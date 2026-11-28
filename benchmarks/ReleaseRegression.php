@@ -21,7 +21,10 @@ final class ReleaseRegression
 
     private const int SEQUENTIAL_ITERATIONS = 250000;
 
-    /** @param array<int, string> $arguments */
+    /**
+     * @param array<int, string> $arguments
+     * @throws \RuntimeException
+     */
     public static function main(array $arguments): void
     {
         $baseline = self::option($arguments, 'compare-baseline');
@@ -61,7 +64,10 @@ final class ReleaseRegression
         fwrite(STDOUT, $encoded);
     }
 
-    /** @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float, samples: int} */
+    /**
+     * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float, samples: int}
+     * @throws \RuntimeException
+     */
     private static function aggregateResults(string $paths): array
     {
         $pathList = array_values(array_filter(array_map('trim', explode(',', $paths))));
@@ -90,6 +96,9 @@ final class ReleaseRegression
         ];
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function compare(
         string $baselinePaths,
         string $currentPaths,
@@ -127,7 +136,10 @@ final class ReleaseRegression
         }
     }
 
-    /** @param array<int, string> $arguments */
+    /**
+     * @param array<int, string> $arguments
+     * @throws \RuntimeException
+     */
     private static function floatOption(array $arguments, string $name, float $default): float
     {
         $value = self::option($arguments, $name);
@@ -141,7 +153,10 @@ final class ReleaseRegression
         return (float) $value;
     }
 
-    /** @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float} */
+    /**
+     * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private static function measure(): array
     {
         $artifact = sys_get_temp_dir() . '/intermix-release-regression-' . bin2hex(random_bytes(8)) . '.php';
@@ -184,6 +199,9 @@ final class ReleaseRegression
         }
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function measureFiber(Container $container): float
     {
         $samples = [];
@@ -209,6 +227,9 @@ final class ReleaseRegression
         return self::median($samples);
     }
 
+    /**
+     * @throws \Throwable
+     */
     private static function measureSequential(ProductionContainer $container): float
     {
         return $container->withinScope(
@@ -255,7 +276,10 @@ final class ReleaseRegression
         return null;
     }
 
-    /** @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float} */
+    /**
+     * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float}
+     * @throws \RuntimeException
+     */
     private static function readResult(string $path): array
     {
         $contents = file_get_contents($path);
@@ -279,6 +303,9 @@ final class ReleaseRegression
         ];
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function regression(float $baseline, float $current): float
     {
         if ($baseline <= 0.0) {
@@ -301,6 +328,9 @@ final class ReleaseRegression
         }
     }
 
+    /**
+     * @throws \Throwable
+     */
     private static function warmSequential(ProductionContainer $container): void
     {
         $container->withinScope(

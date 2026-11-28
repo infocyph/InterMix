@@ -8,7 +8,10 @@ use RuntimeException;
 
 final class HostAcceptanceCompare
 {
-    /** @param list<string> $arguments */
+    /**
+     * @param list<string> $arguments
+     * @throws \RuntimeException
+     */
     public static function main(array $arguments): void
     {
         $soak = self::option($arguments, 'assert-soak');
@@ -134,6 +137,7 @@ final class HostAcceptanceCompare
      * @param list<array<string, mixed>> $current
      * @param list<array<string, mixed>> $baselineLong
      * @param list<array<string, mixed>> $currentLong
+     * @throws \RuntimeException
      */
     private static function assertComparable(
         array $baseline,
@@ -167,6 +171,9 @@ final class HostAcceptanceCompare
         }
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function assertCorrect(array $results): void
     {
         foreach ($results as $result) {
@@ -184,6 +191,7 @@ final class HostAcceptanceCompare
     /**
      * @param list<array<string, mixed>> $baseline
      * @param list<array<string, mixed>> $current
+     * @throws \RuntimeException
      */
     private static function assertLongDuration(array $baseline, array $current): void
     {
@@ -194,6 +202,9 @@ final class HostAcceptanceCompare
         }
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function assertSoak(array $result, float $maxRssGrowthMb, float $maxPhpGrowthMb): void
     {
         self::assertCorrect([$result]);
@@ -244,6 +255,9 @@ final class HostAcceptanceCompare
         return $value === null ? $default : (float) $value;
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function median(array $values): float
     {
         $normalized = array_map(static fn(float|int $value): float => (float) $value, $values);
@@ -273,6 +287,9 @@ final class HostAcceptanceCompare
         return null;
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function read(string $path): array
     {
         $contents = file_get_contents($path);
@@ -317,6 +334,9 @@ final class HostAcceptanceCompare
         return $results;
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function requiredOption(array $arguments, string $name): string
     {
         $value = self::option($arguments, $name);

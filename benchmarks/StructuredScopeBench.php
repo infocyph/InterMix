@@ -20,6 +20,9 @@ final class StructuredScopeBench
 {
     private mixed $sink;
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchCompiledAttachedResolved(): void
     {
@@ -41,6 +44,9 @@ final class StructuredScopeBench
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchDynamicAttachedNestedRoundTrip(): void
     {
@@ -65,6 +71,9 @@ final class StructuredScopeBench
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchDynamicAttachedResolved(): void
     {
@@ -86,6 +95,9 @@ final class StructuredScopeBench
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(200)]
     public function benchDynamicCaptureContext(): void
     {
@@ -113,6 +125,9 @@ final class StructuredScopeBench
         $this->sink = $fiber->getReturn();
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchSequentialCompiledResolved(): void
     {
@@ -122,6 +137,9 @@ final class StructuredScopeBench
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchSequentialDynamicResolved(): void
     {
@@ -131,6 +149,9 @@ final class StructuredScopeBench
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function newCompiled(string $purpose): ProductionContainer
     {
         $builder = ContainerBuilder::create('__structured_scope_bench_compiled_' . $purpose . '_' . bin2hex(random_bytes(4)));
@@ -148,6 +169,9 @@ final class StructuredScopeBench
         return $builder->production($path);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function newDynamic(string $purpose): Container
     {
         return ContainerBuilder::create(

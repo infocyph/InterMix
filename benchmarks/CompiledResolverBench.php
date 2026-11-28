@@ -34,6 +34,12 @@ final class CompiledResolverBench
 
     private string $validatedDigest;
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     public function setUp(): void
     {
         $this->artifact = sys_get_temp_dir() . '/intermix-compiled-resolver-bench-' . getmypid() . '.php';
@@ -72,6 +78,9 @@ final class CompiledResolverBench
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(5)]
     public function benchCacheGeneration(): void
     {
@@ -79,12 +88,18 @@ final class CompiledResolverBench
         $this->sink = $builder->compile($this->artifact);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(100)]
     public function benchCompiledBoot(): void
     {
         $this->sink = $this->builder('compiled-boot', 100)->production($this->artifact);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(100)]
     public function benchCompiledFirstResolution(): void
     {
@@ -98,24 +113,41 @@ final class CompiledResolverBench
         $this->sink = $this->compiledRuntime->get('compiled.root.0');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(100)]
     public function benchContainerConstruction(): void
     {
         $this->sink = ContainerBuilder::create($this->alias('construction'))->build();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(100)]
     public function benchDynamicBoot(): void
     {
         $this->sink = $this->builder('dynamic-boot', 100)->build();
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchDynamicFirstResolution(): void
     {
         $this->sink = $this->builder('dynamic-first', 100)->build()->get('compiled.root.0');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchDynamicTransientResolution(): void
     {
@@ -128,6 +160,9 @@ final class CompiledResolverBench
         $this->sink = $this->hotRuntime->has('hot.singleton');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(100)]
     public function benchPrevalidatedCompiledBoot(): void
     {
@@ -135,6 +170,9 @@ final class CompiledResolverBench
             ->productionPrevalidated($this->artifact, $this->validatedDigest);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[Revs(100)]
     public function benchPrevalidatedCompiledFirstResolution(): void
     {
@@ -143,6 +181,9 @@ final class CompiledResolverBench
         $this->sink = $runtime->get('compiled.root.0');
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchScopedHotPath(): void
     {
@@ -152,6 +193,9 @@ final class CompiledResolverBench
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchScopeEnterLeave(): void
     {
@@ -161,6 +205,11 @@ final class CompiledResolverBench
         );
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchSingletonHotPath(): void
     {
@@ -172,6 +221,9 @@ final class CompiledResolverBench
         return '__compiled_bench_' . $purpose . '_' . (++$this->containerCounter);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function builder(string $purpose, int $roots): ContainerBuilder
     {
         $builder = ContainerBuilder::create($this->alias($purpose))

@@ -27,6 +27,10 @@ final class DefinitionCacheBench
 
     private DefinitionCacheBenchPool $psrMemory;
 
+    /**
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \LogicException
+     */
     public function setUp(): void
     {
         $this->psrMemory = new DefinitionCacheBenchPool();
@@ -73,6 +77,13 @@ final class DefinitionCacheBench
         $this->resolveHit($this->cacheLayerMemory, '__definition_cache_cachelayer__');
     }
 
+    /**
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \LogicException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function benchGenerationRotation(): void
     {
         $pool = Cache::memory('intermix.rotation');
@@ -91,6 +102,13 @@ final class DefinitionCacheBench
         $this->warm(100, false);
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     public function benchUncachedSingletonScalarResolve(): void
     {
         ContainerBuilder::create(uniqid('__definition_cache_uncached__', true))
@@ -102,6 +120,13 @@ final class DefinitionCacheBench
             ->get('value');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function resolveHit(CacheItemPoolInterface $pool, string $alias): void
     {
         ContainerBuilder::create($alias)
@@ -120,6 +145,15 @@ final class DefinitionCacheBench
         $this->resolveHit($pool, $alias);
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \LogicException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     private function warm(int $count, bool $bulk): void
     {
         $builder = $this->warmupBuilder(
@@ -139,6 +173,10 @@ final class DefinitionCacheBench
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function warmupBuilder(
         int $count,
         CacheItemPoolInterface $pool,

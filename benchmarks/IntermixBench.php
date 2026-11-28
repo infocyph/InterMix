@@ -27,6 +27,11 @@ final class IntermixBench
 
     private Closure $zeroArgumentHandler;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchClosureCallWithDi(): void
     {
@@ -39,18 +44,32 @@ final class IntermixBench
         $this->container->has('bench.config');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchDirectFactoryTransientResolution(): void
     {
         $this->container->get('bench.factory.direct');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchEnvConditionalBindingPath(): void
     {
         $this->container->make(BenchEnvConsumer::class)->tick();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchInvokerMethodInvoke(): void
     {
@@ -58,12 +77,22 @@ final class IntermixBench
         $this->container->invoke([$target, 'handle'], ['value' => 1]);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchInvokerStaticMethodInvoke(): void
     {
         $this->container->invoke([BenchStaticMethodConsumer::class, 'handle'], ['value' => 1]);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchInvokerZeroArgumentClosure(): void
     {
@@ -75,6 +104,11 @@ final class IntermixBench
         (new BenchService(new BenchRepository(new BenchConfig(), new BenchLogger())))->handle(1);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchMethodWiringViaRegisterMethod(): void
     {
@@ -82,24 +116,43 @@ final class IntermixBench
         $this->container->invoke([$target, 'handle'], ['value' => 1]);
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchPropertyWiringViaRegisterProperty(): void
     {
         $this->container->get(BenchPropertyConsumer::class)->value();
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchReflectedFactoryTransientResolution(): void
     {
         $this->container->get('bench.factory.reflected');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchResolveNowClass(): void
     {
         $this->container->make(BenchService::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchResolveNowMethod(): void
     {
@@ -107,6 +160,9 @@ final class IntermixBench
         $this->container->invoke([$target, 'handle'], ['value' => 1]);
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchScopedLifetimeWithinScope(): void
     {
@@ -117,6 +173,9 @@ final class IntermixBench
         });
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchSeededScopeWithinScope(): void
     {
@@ -129,24 +188,40 @@ final class IntermixBench
         );
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchServiceProviderPath(): void
     {
         $this->container->get('bench.provider.service');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchSingletonGetHotPath(): void
     {
         $this->container->get('bench.config');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchTaggedLookupFindByTag(): void
     {
         iterator_to_array($this->container->tagged('bench.pipeline.pre'));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchTaggedLookupLazy(): void
     {
@@ -157,12 +232,23 @@ final class IntermixBench
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[BeforeMethods('setUpContainer')]
     public function benchTransientMake(): void
     {
         $this->container->make(BenchService::class)->handle(1);
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     public function setUpContainer(): void
     {
         $builder = ContainerBuilder::create('__intermix_phpbench__' . spl_object_id($this));
@@ -324,6 +410,9 @@ final readonly class BenchProvidedService
 
 final class BenchServiceProvider implements ServiceProviderInterface
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function register(ContainerBuilder $builder): void
     {
