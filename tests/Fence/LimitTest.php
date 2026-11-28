@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Infocyph\InterMix\Exceptions\LimitExceededException;
 use Infocyph\InterMix\Fence\Limit;
 
-class LimitTraitTest
+final class LimitTraitTest
 {
     use Limit;
 }

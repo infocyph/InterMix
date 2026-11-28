@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Tests\Fixture;
 
-class StripeGateway implements PaymentGateway
+final class StripeGateway implements PaymentGateway
 {
     #[\Override]
     public function pay(int $amount): string

@@ -8,7 +8,7 @@ use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Reflector;
 
-class LogicOnlyAttrResolver implements AttributeResolverInterface
+final class LogicOnlyAttrResolver implements AttributeResolverInterface
 {
     #[\Override]
     public function resolve(object $attr, Reflector $target, RuntimeContainerInterface $c): mixed

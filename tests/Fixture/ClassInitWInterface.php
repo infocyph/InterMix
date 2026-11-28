@@ -7,7 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 /**
  * Constructor injection for multiple interfaces + scalar strings.
  */
-class ClassInitWInterface
+final class ClassInitWInterface
 {
     private string $dbS;
 

@@ -6,7 +6,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 use Infocyph\InterMix\DI\Attribute\Inject;
 use stdClass;
 
-class MixedAttributeExample
+final class MixedAttributeExample
 {
     #[Inject]
     public ?stdClass $std = null;

@@ -6,7 +6,7 @@ use Infocyph\InterMix\Exceptions\LimitExceededException;
 use Infocyph\InterMix\Exceptions\RequirementException;
 use Infocyph\InterMix\Fence\Fence;
 
-class DummyFence
+final class DummyFence
 {
     use Fence;
 

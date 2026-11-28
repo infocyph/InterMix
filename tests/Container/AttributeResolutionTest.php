@@ -24,9 +24,9 @@ use Reflector;
 uses()->group('di', 'attribute');
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class NullInjection {}
+final class NullInjection {}
 
-class NullInjectionResolver implements AttributeResolverInterface
+final class NullInjectionResolver implements AttributeResolverInterface
 {
     #[\Override]
     public function resolve(object $attributeInstance, Reflector $target, RuntimeContainerInterface $container): mixed
@@ -35,7 +35,7 @@ class NullInjectionResolver implements AttributeResolverInterface
     }
 }
 
-class NullableAttributeTarget
+final class NullableAttributeTarget
 {
     #[NullInjection]
     public ?string $value;

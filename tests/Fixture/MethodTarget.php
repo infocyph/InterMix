@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Infocyph\InterMix\Tests\Fixture;
 use Infocyph\InterMix\DI\Attribute\Inject;
 
-class MethodTarget
+final class MethodTarget
 {
     public array $result;
 

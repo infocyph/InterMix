@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Tests\Fixture;
 
-class InjectionLessClass
+final class InjectionLessClass
 {
     public string $internalProperty;
     public static string $staticProperty;

@@ -9,7 +9,7 @@ use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Attribute\AttributeResolverInterface;
 use Reflector;
 
-class ExampleAttrResolver implements AttributeResolverInterface
+final class ExampleAttrResolver implements AttributeResolverInterface
 {
     #[\Override]
     public function resolve(

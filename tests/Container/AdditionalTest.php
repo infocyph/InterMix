@@ -27,7 +27,7 @@ use Psr\Cache\CacheItemPoolInterface;
 use RuntimeException;
 use stdClass;
 
-class FailingMakeTarget
+final class FailingMakeTarget
 {
     public function required(string $value): string
     {
@@ -40,7 +40,7 @@ interface ContextLogger
     public function channel(): string;
 }
 
-class OrderLogger implements ContextLogger
+final class OrderLogger implements ContextLogger
 {
     #[\Override]
     public function channel(): string
@@ -49,7 +49,7 @@ class OrderLogger implements ContextLogger
     }
 }
 
-class BillingLogger implements ContextLogger
+final class BillingLogger implements ContextLogger
 {
     #[\Override]
     public function channel(): string
@@ -58,24 +58,24 @@ class BillingLogger implements ContextLogger
     }
 }
 
-class OrderService
+final class OrderService
 {
     public function __construct(public ContextLogger $logger) {}
 }
 
-class BillingService
+final class BillingService
 {
     public function __construct(public ContextLogger $logger) {}
 }
 
-class LazyTaggedProbe
+final class LazyTaggedProbe
 {
     public function __construct(public int $id) {}
 }
 
-class TagEvent {}
+final class TagEvent {}
 
-class TaggedListener
+final class TaggedListener
 {
     public function __construct(public string $name) {}
 
@@ -85,16 +85,16 @@ class TaggedListener
     }
 }
 
-class CompiledDep {}
+final class CompiledDep {}
 
-class CompiledSvc
+final class CompiledSvc
 {
     public function __construct(public CompiledDep $dep) {}
 }
 
-class ScopeSeedDependency {}
+final class ScopeSeedDependency {}
 
-class SpyCacheItem implements CacheItemInterface
+final class SpyCacheItem implements CacheItemInterface
 {
     public function __construct(
         private readonly string $key,
@@ -141,7 +141,7 @@ class SpyCacheItem implements CacheItemInterface
     }
 }
 
-class SpyCachePool implements CacheItemPoolInterface
+final class SpyCachePool implements CacheItemPoolInterface
 {
     /** @var array<string, SpyCacheItem> */
     public array $items = [];

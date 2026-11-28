@@ -7,7 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_CLASS)]
-class LogicOnlyAttr
+final class LogicOnlyAttr
 {
     public function __construct(public string $level = 'info')
     {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Tests\Fixture;
 
-class EmailService
+final class EmailService
 {
     private bool $initialized = false;
 

@@ -9,7 +9,7 @@ use Exception;
 /**
  * Multi-arg constructor + random property to test single-instance vs make().
  */
-class ClassInit
+final class ClassInit
 {
     private string $dbS;
     private string $random;

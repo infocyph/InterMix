@@ -6,7 +6,7 @@ use Infocyph\InterMix\Remix\ConditionableTappable;
 
 /* Dummy model ---------------------------------------------------- */
 
-class UserStub
+final class UserStub
 {
     use ConditionableTappable;
 

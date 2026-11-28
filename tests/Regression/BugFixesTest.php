@@ -25,7 +25,7 @@ interface RegressionTokenSource
     public function token(): string;
 }
 
-class RegressionTransientTokenSource implements RegressionTokenSource
+final class RegressionTransientTokenSource implements RegressionTokenSource
 {
     private readonly string $value;
 
@@ -41,7 +41,7 @@ class RegressionTransientTokenSource implements RegressionTokenSource
     }
 }
 
-class RegressionMethodConsumer
+final class RegressionMethodConsumer
 {
     public function current(RegressionTokenSource $tokenSource): string
     {

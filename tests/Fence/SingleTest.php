@@ -3,7 +3,7 @@
 declare(strict_types=1);
 use Infocyph\InterMix\Fence\Single;
 
-class SingleTraitTest
+final class SingleTraitTest
 {
     use Single;
 }

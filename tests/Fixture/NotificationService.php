@@ -6,7 +6,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 
 use Infocyph\InterMix\DI\Attribute\Inject;
 
-class NotificationService
+final class NotificationService
 {
     #[Inject(FileLogger::class)]
     public LoggerInterface $logger;

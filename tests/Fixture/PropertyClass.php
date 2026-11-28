@@ -6,7 +6,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 
 use Infocyph\InterMix\DI\Attribute\Inject;
 
-class PropertyClass extends ParentPropertyClass
+final class PropertyClass extends ParentPropertyClass
 {
     public static string $staticValue;
 

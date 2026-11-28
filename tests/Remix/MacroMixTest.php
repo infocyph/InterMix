@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Infocyph\InterMix\Remix\MacroMix;
 
-class MacroTestClass
+final class MacroTestClass
 {
     use MacroMix;
 
@@ -13,14 +13,14 @@ class MacroTestClass
     public string $name = '';
 }
 
-class UnlockedMacroTestClass
+final class UnlockedMacroTestClass
 {
     use MacroMix;
 
     public const ENABLE_LOCK = false;
 }
 
-class StaticMacroMixin
+final class StaticMacroMixin
 {
     public static function ping(): string
     {

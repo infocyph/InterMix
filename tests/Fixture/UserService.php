@@ -7,7 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 /**
  * Example of constructor injection with an interface + scalar param.
  */
-class UserService
+final class UserService
 {
     private LoggerInterface $logger;
     private string $dbName;

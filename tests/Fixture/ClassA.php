@@ -6,7 +6,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 
 use Infocyph\InterMix\DI\Attribute\Inject;
 
-class ClassA implements InterfaceA
+final class ClassA implements InterfaceA
 {
     /**
      * Showcases method injection with:

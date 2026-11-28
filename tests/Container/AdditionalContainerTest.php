@@ -198,7 +198,7 @@ test('Method injection with leftover parameters that are not variadic', function
 | 9) Inject attribute referencing an unknown definition
 |--------------------------------------------------------------------------
 */
-class InjectUnknownParam
+final class InjectUnknownParam
 {
     #[\Infocyph\InterMix\DI\Attribute\Inject('unknown.ref')]
     public function doSomething(BasicClass $basic, string $another): array

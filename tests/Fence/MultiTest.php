@@ -3,7 +3,7 @@
 declare(strict_types=1);
 use Infocyph\InterMix\Fence\Multi;
 
-class MultiTraitTest
+final class MultiTraitTest
 {
     use Multi;
 }
