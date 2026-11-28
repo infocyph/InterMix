@@ -31,6 +31,7 @@ trait ConcurrentScopeConstruction
 
     /**
      * Claim singleton construction without allowing conflicting execution carriers.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function beginSingletonConstruction(string $id): bool
     {

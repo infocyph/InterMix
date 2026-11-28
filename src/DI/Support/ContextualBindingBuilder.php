@@ -32,6 +32,7 @@ final class ContextualBindingBuilder
      * giveFactory(), giveReference(), or giveValue() terminals.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function give(mixed $implementation): Container
     {
@@ -49,6 +50,7 @@ final class ContextualBindingBuilder
 
     /**
      * Use the supplied class when resolving the selected dependency for this consumer.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function giveClass(string $class): Container|ContainerBuilder
     {
@@ -73,6 +75,7 @@ final class ContextualBindingBuilder
 
     /**
      * Redirect this consumer's dependency to another declared service identifier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function giveReference(string $id): Container|ContainerBuilder
     {
@@ -93,6 +96,7 @@ final class ContextualBindingBuilder
 
     /**
      * Select the dependency that the next contextual binding will replace.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function needs(string $dependency): self
     {
@@ -105,6 +109,9 @@ final class ContextualBindingBuilder
         return $this;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function selectedDependency(string $terminal): string
     {
         if ($this->dependency === null) {

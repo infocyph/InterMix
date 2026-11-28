@@ -60,6 +60,9 @@ class PropertyResolver
      *
      * @param array<string, mixed> $registered
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function resolveProperty(
         ReflectionProperty $property,

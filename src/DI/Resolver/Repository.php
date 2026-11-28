@@ -205,6 +205,7 @@ class Repository
      * Copy declarations, resources and policies without copying resolved instances or scope values.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function copyConfigurationTo(Repository $target): void
     {
@@ -338,6 +339,7 @@ class Repository
      * Push sequential scope state and retain supplied seeds only for that execution.
      *
      * @param array<string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enterScope(string $scope, array $instances = []): void
     {
@@ -1273,6 +1275,7 @@ class Repository
 
     /**
      * Reject configuration mutation after the repository has been frozen.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     protected function checkIfLocked(): void
@@ -1325,7 +1328,10 @@ class Repository
         }
     }
 
-    /** @return array{lifetime: LifetimeEnum, alias: AliasDefinition|null} */
+    /**
+     * @return array{lifetime: LifetimeEnum, alias: AliasDefinition|null}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function resolveDefinitionLifetime(string $id): array
     {
         $definition = $this->functionReference[$id] ?? null;

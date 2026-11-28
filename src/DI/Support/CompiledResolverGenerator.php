@@ -171,6 +171,7 @@ final class CompiledResolverGenerator
     /**
      * @param mixed $value Untrusted artifact metadata value.
      * @phpstan-assert array<string, string> $value
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertFingerprintMap(mixed $value): void
     {
@@ -342,6 +343,7 @@ final class CompiledResolverGenerator
      * @param ReflectionClass<object> $class
      * @param string|null $method Requested static factory method.
      * @return array{callable: ReflectionFunctionAbstract|null, issue: string|null}
+     * @throws \ReflectionException
      */
     private function factoryTarget(ReflectionClass $class, ?string $method): array
     {
@@ -366,6 +368,7 @@ final class CompiledResolverGenerator
      * @param DefinitionGraph $graph Immutable build-time container state.
      * @param string $filePath Trusted compiled artifact path.
      * @return array{resolver: Closure(Container, string): mixed, ids: array<string, string>}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function loadAgainstGraph(DefinitionGraph $graph, string $filePath): array
     {
@@ -420,6 +423,7 @@ final class CompiledResolverGenerator
      * deployment-validated and graph-validated resolution.
      *
      * @return array{array<array-key, mixed>, Closure}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function readArtifact(string $filePath): array
     {

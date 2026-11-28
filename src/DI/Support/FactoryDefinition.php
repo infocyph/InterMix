@@ -50,6 +50,7 @@ final readonly class FactoryDefinition
      *
      * @param class-string $class
      * @param array<int, scalar|array<array-key, mixed>|ServiceReference|null> $arguments
+     * @throws \InvalidArgumentException
      */
     public static function staticFactory(string $class, string $method, array $arguments = []): self
     {
@@ -103,7 +104,11 @@ final readonly class FactoryDefinition
         ];
     }
 
-    /** @param class-string $class */
+    /**
+     * @param class-string $class
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private static function assertTarget(string $class, ?string $method): void
     {
         if (!class_exists($class)) {
@@ -132,6 +137,7 @@ final readonly class FactoryDefinition
     /**
      * @param array<int, scalar|array<array-key, mixed>|ServiceReference|null> $arguments
      * @return array<int, scalar|array<array-key, mixed>|ServiceReference|null>
+     * @throws \InvalidArgumentException
      */
     private static function snapshotArguments(array $arguments): array
     {
@@ -155,7 +161,10 @@ final readonly class FactoryDefinition
         return $snapshot;
     }
 
-    /** @return scalar|array<array-key, mixed>|null */
+    /**
+     * @return scalar|array<array-key, mixed>|null
+     * @throws \InvalidArgumentException
+     */
     private static function snapshotValue(mixed $value): mixed
     {
         if (is_scalar($value) || $value === null) {

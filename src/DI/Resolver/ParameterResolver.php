@@ -95,6 +95,7 @@ class ParameterResolver
      *
      * @param class-string $class
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function bindValue(string $class, mixed $value, bool $nullable = false): mixed
     {
@@ -118,6 +119,8 @@ class ParameterResolver
      *
      * @param class-string $class
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public static function supportsAutoBinding(string $class): bool
     {
@@ -148,6 +151,9 @@ class ParameterResolver
      *
      * @param array<int|string, mixed> $suppliedParameters
      * @return array<int|string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function resolve(
         ReflectionFunctionAbstract $reflector,
@@ -204,6 +210,8 @@ class ParameterResolver
     /**
      * Prefer named declarations and seeds before compatible type declarations; preserve captive
      * guards.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function resolveByDefinitionType(string $name, ReflectionParameter $parameter): mixed
     {
@@ -434,6 +442,7 @@ class ParameterResolver
 
     /**
      * @param ReflectionClass<object>|null $declaring
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function normalizeSelfParent(string $className, ?ReflectionClass $declaring): string
     {
@@ -536,6 +545,10 @@ class ParameterResolver
         return $value;
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     private function resolveContextualBinding(string $consumer, string $dependency): mixed
     {
         if ($consumer === ''
@@ -574,6 +587,10 @@ class ParameterResolver
         return $binding;
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     private function resolveNamedDefinitionType(string $name, mixed &$seeded): mixed
     {
         $container = $this->repository->container();

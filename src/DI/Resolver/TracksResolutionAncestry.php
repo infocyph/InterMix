@@ -14,6 +14,9 @@ trait TracksResolutionAncestry
     /** @var array<string, int|string|array<int|string, true>> */
     private array $resolutionEntries = [];
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function beginResolutionEntry(string $id, string $cycleMessage): int|string
     {
         $owner = $this->resolutionOwner();

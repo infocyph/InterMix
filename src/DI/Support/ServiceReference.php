@@ -13,6 +13,7 @@ final readonly class ServiceReference
 {
     /**
      * Represent an explicit dependency lookup rather than a literal string argument.
+     * @throws \InvalidArgumentException
      */
     public function __construct(public string $id)
     {

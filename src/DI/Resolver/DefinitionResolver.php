@@ -112,6 +112,9 @@ class DefinitionResolver
      * Runtime lifetime ownership lives in InvocationManager::get(). This layer
      * only decides whether a safe singleton value may use the optional external
      * definition cache; it no longer maintains a second in-process singleton map.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function getFromCacheOrResolve(string $name, bool $skipExternalCache = false): mixed
     {
@@ -125,6 +128,9 @@ class DefinitionResolver
         return $this->resolveSingletonDefinition($name);
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function ignoreDefinitionCacheFailure(Throwable $failure): void
     {
         if (!$this->repository->isDefinitionCacheFailOpen()) {
@@ -147,7 +153,10 @@ class DefinitionResolver
         }
     }
 
-    /** @return array{CacheItemInterface, bool, mixed} */
+    /**
+     * @return array{CacheItemInterface, bool, mixed}
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     private function readCachedDefinition(CacheItemPoolInterface $cache, string $key): array
     {
         $item = $cache->getItem($key);
@@ -158,6 +167,10 @@ class DefinitionResolver
         return [$item, $hit, $value];
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     private function resolveAliasDefinition(string $name, AliasDefinition $definition): mixed
     {
         if ($this->repository->isTracingEnabled()) {
@@ -251,6 +264,11 @@ class DefinitionResolver
         return [$classResolver, $parameterResolver];
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveSingletonDefinition(string $name): mixed
     {
         $definitionCache = $this->repository->getDefinitionCache();

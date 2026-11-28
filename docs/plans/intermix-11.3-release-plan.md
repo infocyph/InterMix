@@ -44,3 +44,5 @@ Hosted e487f68: native extension tests, all release regressions, benchmarks, doc
 Batch E container/internal pass: documented escaping exceptions on the container, builder and scope lifecycle methods using the e487f68 analyzer findings. No scope guard changes; verification pending.
 
 Batch E invocation/resolution pass: documented exact escaping exceptions on invokers, managers, production container and class/scope resolvers, based on e487f68 analyzer evidence. No runtime semantics changed. Hosted QA pending.
+
+Batch E resolver/support pass: documented exact reported escaping exceptions on definition, parameter and property resolution and recipe/configuration support classes; hosted verification pending.
