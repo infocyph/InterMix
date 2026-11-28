@@ -245,13 +245,18 @@ class ParameterResolver
      */
     public function resolveContextualDependency(string $consumer, ReflectionClass $dependency): mixed
     {
+        return $this->resolveContextualBinding($consumer, $dependency->getName());
+    }
+
+    private function resolveContextualBinding(string $consumer, string $dependency): mixed
+    {
         if ($consumer === ''
-            || !$this->repository->hasContextualBinding($consumer, $dependency->getName())
+            || !$this->repository->hasContextualBinding($consumer, $dependency)
         ) {
             return AttributeResolution::Unresolved;
         }
 
-        $binding = $this->repository->getContextualBinding($consumer, $dependency->getName());
+        $binding = $this->repository->getContextualBinding($consumer, $dependency);
         $container = $this->repository->container();
 
         if ($binding instanceof ServiceReference) {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Infocyph\InterMix\DI\Build;
 
 use Infocyph\InterMix\DI\Resolver\Repository;
+use Infocyph\InterMix\DI\Support\AutowireDefinition;
+use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\ReflectionResource;
 use ReflectionIntersectionType;
 use ReflectionNamedType;
@@ -129,8 +131,11 @@ final class EnvironmentBindingSnapshot
         array &$bindings,
     ): string {
         $concrete = $repository->getEnvConcrete($type);
-        if ($concrete === null || !class_exists($concrete)) {
+        if ($concrete === null) {
             return $type;
+        }
+        if (!interface_exists($type) || !class_exists($concrete) || !is_a($concrete, $type, true)) {
+            throw new ContainerException("Invalid environment implementation '$concrete' for '$type'.");
         }
 
         $bindings[$type] = $concrete;
@@ -147,8 +152,13 @@ final class EnvironmentBindingSnapshot
     private function seedTypes(array $definitions, array $contextualBindings): array
     {
         $types = [];
-        foreach ($definitions as $definition) {
-            if (is_string($definition) && class_exists($definition)) {
+        foreach ($definitions as $id => $definition) {
+            if ($definition instanceof AutowireDefinition) {
+                if (is_string($id) && interface_exists($id)) {
+                    $types[] = $id;
+                }
+                $types[] = $definition->class;
+            } elseif (is_string($definition) && class_exists($definition)) {
                 $types[] = $definition;
             }
         }

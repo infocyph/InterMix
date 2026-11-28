@@ -367,7 +367,7 @@ final class StaticRuntimePlanner
             return $this->classPlan(
                 $graph,
                 $id,
-                ReflectionResource::getClassReflection($definition->class),
+                ReflectionResource::getClassReflection($graph->environmentConcrete($id) ?? $definition->class),
                 $definition->arguments,
                 $definition->properties,
             );

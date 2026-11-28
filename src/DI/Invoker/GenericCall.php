@@ -111,7 +111,7 @@ final readonly class GenericCall
                 "Required scoped input '{$name}' was not supplied.",
             ),
             $definition instanceof AutowireDefinition => $this->classSettler(
-                $definition->class,
+                $this->repository->getEnvConcrete($name) ?? $definition->class,
                 false,
                 true,
                 $definition->arguments,

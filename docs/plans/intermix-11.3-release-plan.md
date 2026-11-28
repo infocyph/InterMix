@@ -5,7 +5,7 @@ Baseline: 4ddb59961a0076f182378412fbc4ff5031e1f5af (11.2.1). Source: [experiment
 No release or merge until verified. One logical batch per commit; hosted checks only; preserve public contracts, no detector weakening or suppressions. Review all 13 rule families (CORE, FLOW, PERF, COMPAT, TYPE, STRUCT, REQUEST, MEM, SEC, DATA, OBS, CONFIG, OPS); evidence pending unless explicitly recorded.
 
 - [ ] A — dependencies and PHP matrix (changes staged in first commit; compatibility/CI pending).
-- [ ] B — IMX-001 named contextual resolution dynamic/static; IMX-002 environment precedence; alias/tag/value parity.
+- [ ] B — Initial named contextual and environment override changes plus focused parity tests committed; hosted verification, inherited/compound parameter and graph identity review pending.
 - [ ] C — IMX-002 preload and artifact publication/reuse integrity; corruption and concurrency tests.
 - [ ] D — IMX-003 scope ownership, IMX-004 runtime integration, IMX-005 PHP 8.6 closure retention.
 - [ ] E — IMX-006 PHPStan/Psalm source, tests and benchmarks; triage false positives without weakening gates.
@@ -14,3 +14,5 @@ No release or merge until verified. One logical batch per commit; hosted checks 
 - [ ] H — IMX-008 Fiber regression, IMX-012 PHP version consistency, full hosted matrix, docs and release acceptance.
 
 Baseline failures: 2,571 Psalm diagnostics per PHP version, PHPStan red, PHP 8.6 caller-owned closure weak-reference failure, PHP 8.4 isolated Fiber +5.42% against 5% budget. No findings marked resolved without verification.
+
+Batch A worker evidence: [Swoole matrix](https://github.com/infocyph/InterMix/actions/runs/46160982701) 5/6 passed; PHP 8.6 Swoole 6.3.0 fails native compilation (removed Zend APIs), before InterMix tests. OpenSwoole 8.6 passed. Preserve the matrix; upstream compatibility remains blocked.

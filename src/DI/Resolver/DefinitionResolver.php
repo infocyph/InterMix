@@ -202,12 +202,13 @@ class DefinitionResolver
         AutowireDefinition $definition,
     ): mixed {
         [$classResolver] = $this->resolvers();
+        $class = $this->repository->getEnvConcrete($name) ?? $definition->class;
         if ($this->repository->isTracingEnabled()) {
-            $this->repository->tracer()->recordDependency($name, $definition->class, 'definition-class');
+            $this->repository->tracer()->recordDependency($name, $class, 'definition-class');
         }
 
         return $classResolver->resolve(
-            ReflectionResource::getClassReflection($definition->class),
+            ReflectionResource::getClassReflection($class),
             make: true,
             constructorParameters: $definition->arguments,
             propertyParameters: $definition->properties,
