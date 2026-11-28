@@ -34,3 +34,5 @@ Batch E initial analyzer correction: 69 source override contracts explicitly ann
 PHP 8.6 memory evidence: 607 passed / 1 failed (original stateless closure test), including all repeated captured-object retention assertions. PHP 8.6 introduced engine-level stateless closure caching (https://wiki.php.net/rfc/closure-optimizations; https://www.php.net/releases/8.6/en.php). Use a capturing caller-owned closure in the original weak-reference regression, preserving the unconditional collection assertion and existing stateless invocation coverage. Reflection retention correction remains; fresh hosted validation pending.
 
 Batch E compiler type contracts: canonical service-plan shape now records optional method parameter names and static dispatch, with explicit PHPStan/Psalm aliases and shared imports in planners/renderers. This avoids divergent plan schemas; hosted analyzer verification pending.
+
+Compiler plan import follow-up plus nullable ownership guards in singleton construction and Runwire scope forwarding. Preserves existing ownership conditions. No broad analyzer workarounds.

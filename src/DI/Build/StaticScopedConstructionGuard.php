@@ -14,6 +14,8 @@ use Infocyph\InterMix\Exceptions\ContainerException;
  * method is renamed and invoked only on a cold miss, so existing renderers keep
  * ownership of class/factory/alias/invocation/hook construction semantics.
  *
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticScopedConstructionGuard
