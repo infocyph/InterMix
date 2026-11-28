@@ -110,6 +110,7 @@ final class ReflectionResource
      * Reuse bounded reflection metadata for a named class.
      *
      * @return ReflectionClass<object>
+     * @throws \ReflectionException
      */
     public static function getClassReflection(string|object $class): ReflectionClass
     {
@@ -134,6 +135,7 @@ final class ReflectionResource
      * Reuse bounded reflection metadata for a named enum.
      *
      * @return ReflectionEnum<UnitEnum>
+     * @throws \ReflectionException
      */
     public static function getEnumReflection(string $enumName): ReflectionEnum
     {
@@ -179,6 +181,8 @@ final class ReflectionResource
      *
      * @param string|object|callable|array{0: object|string, 1: string} $subject
      * @return ReflectionClass<object>|ReflectionEnum<UnitEnum>|ReflectionFunction|ReflectionMethod
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public static function getReflection(
         string|object|array|callable $subject,
@@ -241,6 +245,9 @@ final class ReflectionResource
         $cache[$key] = $value;
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private static function rememberMethod(
         string $key,
         object|string $class,
@@ -261,7 +268,10 @@ final class ReflectionResource
         return self::$reflectionCache['methods'][$key];
     }
 
-    /** @param array{0: object|string, 1: string} $callable */
+    /**
+     * @param array{0: object|string, 1: string} $callable
+     * @throws \InvalidArgumentException
+     */
     private static function resolveArrayCallable(array $callable): ReflectionMethod
     {
         [$class, $method] = $callable;
@@ -277,6 +287,9 @@ final class ReflectionResource
         return self::rememberMethod($key, $class, $method);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private static function resolveObjectCallable(object $callable): ReflectionMethod
     {
         $className = $callable::class;
@@ -291,6 +304,9 @@ final class ReflectionResource
         return self::rememberMethod($key, $callable, '__invoke');
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private static function resolveStaticMethodCallable(string $callable): ReflectionMethod
     {
         [$className, $method] = explode('::', $callable, 2);
@@ -305,6 +321,9 @@ final class ReflectionResource
         return self::rememberMethod($key, $className, $method);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private static function resolveStringCallable(string $callable): ReflectionMethod|ReflectionFunction
     {
         if (function_exists($callable)) {

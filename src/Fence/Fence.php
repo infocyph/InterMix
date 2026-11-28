@@ -89,6 +89,7 @@ trait Fence
      * otherwise keyed storage and an unlimited count are used.
      *
      * @param array{extensions?: array<int, string>, classes?: array<int, string>}|null $constraints ['extensions'=>[], 'classes'=>[]]
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
      */
     final public static function instance(
         ?string $key = 'default',
@@ -130,6 +131,7 @@ trait Fence
      * Override the limit for this class at runtime.
      *
      * @param int $n must be >= 1
+     * @throws \InvalidArgumentException
      */
     final public static function setLimit(int $n): void
     {
@@ -146,6 +148,7 @@ trait Fence
      * may bypass PHPDoc and provide malformed requirement arrays.
      *
      * @param array{extensions?: mixed, classes?: mixed}|null $c
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
      */
     private static function checkRequirements(?array $c): void
     {
@@ -251,6 +254,7 @@ trait Fence
 
     /**
      * Returns the instance limit for the current class.
+     * @throws \InvalidArgumentException
      */
     private static function getLimit(): int
     {
@@ -286,6 +290,7 @@ trait Fence
 
     /**
      * @return array<int, string>
+     * @throws \InvalidArgumentException
      */
     private static function normalizeRequirements(mixed $requirements, string $key): array
     {

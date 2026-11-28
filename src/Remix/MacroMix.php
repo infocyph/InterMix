@@ -98,6 +98,7 @@ trait MacroMix
      * @param string|object $class The class to load macros from. Can be a class name
      *                             or an instance of the class.
      * @throws ReflectionException
+     * @throws \InvalidArgumentException
      */
     public static function loadMacrosFromAnnotations(string|object $class): void
     {
@@ -168,6 +169,7 @@ trait MacroMix
      * @param bool $replace Whether to replace existing macros with the same names.
      *
      * @throws ReflectionException
+     * @throws \InvalidArgumentException
      */
     public static function mix(object|string $mixin, bool $replace = true): void
     {
@@ -228,6 +230,9 @@ trait MacroMix
         return defined("$class::ENABLE_LOCK") && (bool) constant("$class::ENABLE_LOCK");
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function mutate(Closure $operation): mixed
     {
         $directory = sys_get_temp_dir() . '/intermix-locks';

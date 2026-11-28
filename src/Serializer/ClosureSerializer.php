@@ -49,6 +49,7 @@ final class ClosureSerializer
     /**
      * Decode a size-bounded unsigned closure from trusted input; this format provides no
      * authentication.
+     * @throws \InvalidArgumentException
      */
     public static function unserialize(
         string $payload,
@@ -84,6 +85,9 @@ final class ClosureSerializer
         return $closure;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     */
     private static function requireOpis(): void
     {
         if (!function_exists('Opis\\Closure\\serialize') || !function_exists('Opis\\Closure\\unserialize')) {

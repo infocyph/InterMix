@@ -46,3 +46,5 @@ Batch E container/internal pass: documented escaping exceptions on the container
 Batch E invocation/resolution pass: documented exact escaping exceptions on invokers, managers, production container and class/scope resolvers, based on e487f68 analyzer evidence. No runtime semantics changed. Hosted QA pending.
 
 Batch E resolver/support pass: documented exact reported escaping exceptions on definition, parameter and property resolution and recipe/configuration support classes; hosted verification pending.
+
+Batch E utility/integration pass: documented escaping exceptions on Fence, Runwire integration, file publication, reflection, Remix and closure serialization. All production files with MissingThrowsDocblock from the e487f68 snapshot have been addressed once; propagation and annotation correctness require fresh hosted validation.

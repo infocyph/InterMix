@@ -19,6 +19,7 @@ final readonly class SignedClosureSerializer
 
     /**
      * Require a non-empty signing key and a positive envelope-size limit in bytes.
+     * @throws \InvalidArgumentException
      */
     public function __construct(
         #[\SensitiveParameter]
@@ -47,6 +48,7 @@ final readonly class SignedClosureSerializer
 
     /**
      * Enforce the envelope-size bound and verify its HMAC before executing closure deserialization.
+     * @throws \InvalidArgumentException
      */
     public function unserialize(string $payload): Closure
     {
@@ -89,6 +91,9 @@ final readonly class SignedClosureSerializer
         return $closure;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     */
     private static function requireOpis(): void
     {
         if (!function_exists('Opis\\Closure\\serialize') || !function_exists('Opis\\Closure\\unserialize')) {
