@@ -19,6 +19,7 @@ final class StaticRuntimePropertyAttribute {}
 
 final class StaticRuntimeParameterAttributeResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(object $attributeInstance, Reflector $target, RuntimeContainerInterface $container): mixed
     {
         return 'runtime';
@@ -27,6 +28,7 @@ final class StaticRuntimeParameterAttributeResolver implements AttributeResolver
 
 final class StaticRuntimePropertyAttributeResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(object $attributeInstance, Reflector $target, RuntimeContainerInterface $container): mixed
     {
         return 'runtime-property';

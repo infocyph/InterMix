@@ -10,6 +10,7 @@ use Reflector;
 
 class LogicOnlyAttrResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(object $attr, Reflector $target, RuntimeContainerInterface $c): mixed
     {
         $c->logger()?->log($attr->level, "[Attr] $target handled");

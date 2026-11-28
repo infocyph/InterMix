@@ -37,6 +37,7 @@ final class Builder11Provider implements ServiceProviderInterface
 {
     public function __construct(private readonly string $value) {}
 
+    #[\Override]
     public function register(ContainerBuilder $builder): void
     {
         $builder->value('provided', $this->value);

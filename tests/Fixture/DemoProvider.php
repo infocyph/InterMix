@@ -9,6 +9,7 @@ use Infocyph\InterMix\DI\Support\ServiceProviderInterface;
 
 final class DemoProvider implements ServiceProviderInterface
 {
+    #[\Override]
     public function register(ContainerBuilder $builder): void
     {
         $builder->factory(FooService::class, static fn() => new FooService());

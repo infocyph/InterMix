@@ -24,6 +24,7 @@ class NullInjection {}
 
 class NullInjectionResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(object $attributeInstance, Reflector $target, RuntimeContainerInterface $container): mixed
     {
         return null;

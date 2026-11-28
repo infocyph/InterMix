@@ -324,6 +324,7 @@ final readonly class BenchProvidedService
 
 final class BenchServiceProvider implements ServiceProviderInterface
 {
+    #[\Override]
     public function register(ContainerBuilder $builder): void
     {
         $builder->autowire('bench.provider.service', BenchProvidedService::class);
@@ -337,6 +338,7 @@ interface BenchClockInterface
 
 final class BenchClockBench implements BenchClockInterface
 {
+    #[\Override]
     public function now(): int
     {
         return 1;

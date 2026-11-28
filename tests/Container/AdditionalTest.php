@@ -36,6 +36,7 @@ interface ContextLogger
 
 class OrderLogger implements ContextLogger
 {
+    #[\Override]
     public function channel(): string
     {
         return 'order';
@@ -44,6 +45,7 @@ class OrderLogger implements ContextLogger
 
 class BillingLogger implements ContextLogger
 {
+    #[\Override]
     public function channel(): string
     {
         return 'billing';
@@ -94,31 +96,37 @@ class SpyCacheItem implements CacheItemInterface
         private bool $hit = false,
     ) {}
 
+    #[\Override]
     public function expiresAfter(int|\DateInterval|null $time): static
     {
         return $this;
     }
 
+    #[\Override]
     public function expiresAt(?\DateTimeInterface $expiration): static
     {
         return $this;
     }
 
+    #[\Override]
     public function get(): mixed
     {
         return $this->value;
     }
 
+    #[\Override]
     public function getKey(): string
     {
         return $this->key;
     }
 
+    #[\Override]
     public function isHit(): bool
     {
         return $this->hit;
     }
 
+    #[\Override]
     public function set(mixed $value): static
     {
         $this->value = $value;
@@ -135,6 +143,7 @@ class SpyCachePool implements CacheItemPoolInterface
     /** @var array<int, mixed> */
     public array $savedValues = [];
 
+    #[\Override]
     public function clear(): bool
     {
         $this->items = [];
@@ -143,11 +152,13 @@ class SpyCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function commit(): bool
     {
         return true;
     }
 
+    #[\Override]
     public function deleteItem(string $key): bool
     {
         unset($this->items[$key]);
@@ -155,6 +166,7 @@ class SpyCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
@@ -166,6 +178,7 @@ class SpyCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
         if (!isset($this->items[$key])) {
@@ -175,6 +188,7 @@ class SpyCachePool implements CacheItemPoolInterface
         return $this->items[$key];
     }
 
+    #[\Override]
     public function getItems(array $keys = []): iterable
     {
         $items = [];
@@ -187,11 +201,13 @@ class SpyCachePool implements CacheItemPoolInterface
         return $items;
     }
 
+    #[\Override]
     public function hasItem(string $key): bool
     {
         return isset($this->items[$key]) && $this->items[$key]->isHit();
     }
 
+    #[\Override]
     public function save(CacheItemInterface $item): bool
     {
         $stored = new SpyCacheItem($item->getKey(), $item->get(), true);
@@ -201,6 +217,7 @@ class SpyCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function saveDeferred(CacheItemInterface $item): bool
     {
         return $this->save($item);

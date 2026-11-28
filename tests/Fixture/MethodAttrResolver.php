@@ -12,6 +12,7 @@ use Reflector;
 
 class MethodAttrResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(
         object $attributeInstance,
         Reflector $target,

@@ -176,31 +176,37 @@ final class DefinitionCacheBenchItem implements CacheItemInterface
         private bool $hit = false,
     ) {}
 
+    #[\Override]
     public function expiresAfter(DateInterval|int|null $time): static
     {
         return $this;
     }
 
+    #[\Override]
     public function expiresAt(?DateTimeInterface $expiration): static
     {
         return $this;
     }
 
+    #[\Override]
     public function get(): mixed
     {
         return $this->value;
     }
 
+    #[\Override]
     public function getKey(): string
     {
         return $this->key;
     }
 
+    #[\Override]
     public function isHit(): bool
     {
         return $this->hit;
     }
 
+    #[\Override]
     public function set(mixed $value): static
     {
         $this->value = $value;
@@ -217,6 +223,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
     /** @var array<string, mixed> */
     private array $values = [];
 
+    #[\Override]
     public function clear(): bool
     {
         $this->values = [];
@@ -225,6 +232,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function commit(): bool
     {
         foreach ($this->deferred as $key => $value) {
@@ -235,6 +243,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItem(string $key): bool
     {
         unset($this->values[$key]);
@@ -242,6 +251,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
@@ -251,6 +261,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
         return new DefinitionCacheBenchItem(
@@ -260,6 +271,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         );
     }
 
+    #[\Override]
     public function getItems(array $keys = []): iterable
     {
         foreach ($keys as $key) {
@@ -267,11 +279,13 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         }
     }
 
+    #[\Override]
     public function hasItem(string $key): bool
     {
         return array_key_exists($key, $this->values);
     }
 
+    #[\Override]
     public function save(CacheItemInterface $item): bool
     {
         $this->values[$item->getKey()] = $item->get();
@@ -279,6 +293,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function saveDeferred(CacheItemInterface $item): bool
     {
         $this->deferred[$item->getKey()] = $item->get();

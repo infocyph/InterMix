@@ -11,6 +11,7 @@ use Reflector;
 
 class ExampleAttrResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(
         object $attributeInstance,
         Reflector $target,

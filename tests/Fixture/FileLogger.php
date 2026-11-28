@@ -17,6 +17,7 @@ class FileLogger implements LoggerInterface
         $this->filePath = $filePath;
     }
 
+    #[\Override]
     public function log(string $message): void
     {
         // Instead of writing to a real file, store in a static array for test verification

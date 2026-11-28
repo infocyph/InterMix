@@ -182,6 +182,7 @@ final class CompiledBenchArrayMapContainer extends ProductionContainer
         CompiledBenchLeaf::class => 2,
     ];
 
+    #[\Override]
     public function get(string $id): mixed
     {
         if ($this->isDeoptimized()) {
@@ -196,6 +197,7 @@ final class CompiledBenchArrayMapContainer extends ProductionContainer
         };
     }
 
+    #[\Override]
     public function has(string $id): bool
     {
         if ($this->isDeoptimized()) {
@@ -205,6 +207,7 @@ final class CompiledBenchArrayMapContainer extends ProductionContainer
         return isset(self::SLOTS[$id]);
     }
 
+    #[\Override]
     protected function slotFor(string $id): ?int
     {
         return self::SLOTS[$id] ?? null;
