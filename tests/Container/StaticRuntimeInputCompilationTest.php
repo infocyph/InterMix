@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use Fiber;
+use FilesystemIterator;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
@@ -9,7 +13,12 @@ use Infocyph\InterMix\DI\Support\AutomaticClassCompiler;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Psr\Container\ContainerInterface;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use stdClass;
 use Symfony\Component\Process\Process;
+use WeakReference;
 
 final readonly class CompiledExecutionInput
 {

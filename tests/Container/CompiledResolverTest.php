@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use Closure;
 use Infocyph\InterMix\DI\Attribute\Inject;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
@@ -15,6 +18,10 @@ use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\AtomicFileWriter;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttr;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttrResolver;
+use InvalidArgumentException;
+use ReflectionProperty;
+use RuntimeException;
+use stdClass;
 
 final class CompiledResolverDependency {}
 

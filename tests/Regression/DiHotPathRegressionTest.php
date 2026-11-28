@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Invoker\CompiledCall;
 use Infocyph\InterMix\DI\Invoker\InjectedCall;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use stdClass;
 
 uses()->group('di', 'performance-regression');
 

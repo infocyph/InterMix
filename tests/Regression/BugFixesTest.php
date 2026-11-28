@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
+use DateTimeInterface;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
@@ -9,8 +12,13 @@ use Infocyph\InterMix\DI\Support\PreloadGenerator;
 use Infocyph\InterMix\DI\Support\TraceLevelEnum;
 use Infocyph\InterMix\Internal\ReflectionResource;
 use Infocyph\InterMix\Tests\Fixture\NamespacedClosureFactory;
+use InvalidArgumentException;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use ReflectionClass;
+use ReflectionFunction;
+use ReflectionMethod;
+use stdClass;
 
 interface RegressionTokenSource
 {

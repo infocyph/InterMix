@@ -2,16 +2,20 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use Closure;
+use DateTimeImmutable;
 use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ClassResolution;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Support\DebugTracer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\PreloadGenerator;
-use Infocyph\InterMix\Internal\ReflectionResource;
 use Infocyph\InterMix\DI\Support\TraceLevelEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use Infocyph\InterMix\Internal\ReflectionResource;
 use Infocyph\InterMix\Tests\Fixture\DemoProvider;
 use Infocyph\InterMix\Tests\Fixture\DummyLogger;
 use Infocyph\InterMix\Tests\Fixture\FooService;
@@ -20,6 +24,8 @@ use Infocyph\InterMix\Tests\Fixture\PaypalGateway;
 use Infocyph\InterMix\Tests\Fixture\StripeGateway;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use RuntimeException;
+use stdClass;
 
 class FailingMakeTarget
 {
@@ -430,7 +436,7 @@ it('fails safely when a generated file directory does not exist', function () {
 
 it('isolates resolved instances per scope', function () {
     $c = new ConfigurationContainer('intermix');
-    $c->definitions()->bind('obj', fn() => new stdClass(), lifetime: Infocyph\InterMix\DI\Support\LifetimeEnum::Scoped);
+    $c->definitions()->bind('obj', fn() => new stdClass(), lifetime: LifetimeEnum::Scoped);
 
     $a = $c->get('obj');
     $c->getRepository()->setScope('child');
