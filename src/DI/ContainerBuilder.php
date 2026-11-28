@@ -145,6 +145,7 @@ final class ContainerBuilder
     /**
      * Finalize the graph and return an isolated runtime with locked configuration.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function build(): Container
     {
@@ -182,6 +183,7 @@ final class ContainerBuilder
      *
      * @return array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string}
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function compile(string $path, bool $strict = false): array
     {
@@ -253,6 +255,7 @@ final class ContainerBuilder
      *
      * @internal
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function definitionGraph(): DefinitionGraph
     {
@@ -439,6 +442,7 @@ final class ContainerBuilder
     /**
      * Load the artifact against this finalized graph and lock its matching fallback runtime.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function production(string $path): ProductionContainer
     {
@@ -460,6 +464,7 @@ final class ContainerBuilder
     /**
      * Load with an expected digest while retaining graph and fallback identity validation.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function productionPrevalidated(string $path, string $digest): ProductionContainer
     {
@@ -789,7 +794,10 @@ final class ContainerBuilder
         return $issues;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws \ReflectionException
+     */
     private function captiveDependencyIssues(DefinitionGraph $graph): array
     {
         $plans = new StaticRuntimePlanner()->dependencyPlans($graph);

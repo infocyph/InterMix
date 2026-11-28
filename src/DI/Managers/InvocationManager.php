@@ -175,8 +175,9 @@ class InvocationManager
      * Resolve a declared service and expose its recorded post-construction method result.
      *
      * @throws ContainerException|InvalidArgumentException|ReflectionException
-     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
+     * @throws \Throwable
      */
     public function getReturn(string $id): mixed
     {
@@ -333,11 +334,12 @@ class InvocationManager
     }
 
     /**
+     * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
-     * @throws \Infocyph\InterMix\Exceptions\NotFoundException
-     * @throws \Exception
+     * @throws \Throwable
      */
     private function callDefinition(string $id, string|bool|null $method): mixed
     {
@@ -561,6 +563,9 @@ class InvocationManager
         };
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function storeResolvedByLifetime(string $id, mixed $resolved, ?string $scope): void
     {
         if ($scope !== null) {

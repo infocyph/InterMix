@@ -152,6 +152,7 @@ class ParameterResolver
      *
      * @param array<int|string, mixed> $suppliedParameters
      * @return array<int|string, mixed>
+     * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException

@@ -64,6 +64,7 @@ final readonly class InjectedCall
      * @param array<int|string, mixed> $methodParameters Ephemeral method arguments.
      * @throws ReflectionException|ContainerException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function classSettler(
         string|object $class,
@@ -142,7 +143,12 @@ final readonly class InjectedCall
         return $this->definitionResolver->resolve($name);
     }
 
-    /** Resolve a warmup miss without another PSR-6 lookup. */
+    /**
+     * Resolve a warmup miss without another PSR-6 lookup.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function resolveDefinitionForWarmup(string $name): mixed
     {
         return $this->definitionResolver->resolveForDefinitionCacheWarmup($name);

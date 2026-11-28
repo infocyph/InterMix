@@ -36,6 +36,7 @@ class PropertyResolver
      * @param ReflectionClass<object> $class
      * @param array<string, mixed> $overrides
      * @throws ContainerException|ReflectionException|InvalidArgumentException
+     * @throws \Exception
      */
     public function resolve(ReflectionClass $class, object $instance, array $overrides = []): void
     {
@@ -60,10 +61,11 @@ class PropertyResolver
      *
      * @param array<string, mixed> $registered
      * @internal
+     * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
-     * @throws \Exception
+     * @throws \Throwable
      */
     public function resolveProperty(
         ReflectionProperty $property,

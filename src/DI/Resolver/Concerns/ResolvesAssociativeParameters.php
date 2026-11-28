@@ -64,6 +64,7 @@ trait ResolvesAssociativeParameters
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function resolveAssociativeParameters(
         ReflectionFunctionAbstract $reflector,

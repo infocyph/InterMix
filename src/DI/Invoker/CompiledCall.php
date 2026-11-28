@@ -93,7 +93,12 @@ final class CompiledCall
         return $this->definitionResolver->resolve($name);
     }
 
-    /** Resolve a warmup miss without another PSR-6 lookup. */
+    /**
+     * Resolve a warmup miss without another PSR-6 lookup.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     public function resolveDefinitionForWarmup(string $name): mixed
     {
         if (!$this->repository->hasCompiledResolvers()) {

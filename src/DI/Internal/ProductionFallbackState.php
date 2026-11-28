@@ -106,6 +106,7 @@ final class ProductionFallbackState
      * @param array<string, true> $overridden
      * @param array<string, mixed> $singletons
      * @param array<int, string> $ids
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function transferCompiledState(
         ConfigurationContainer $fallback,

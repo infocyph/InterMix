@@ -28,6 +28,8 @@ final class StaticRuntimeGenerator
      *   artifact: string
      * }
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     public function generate(
         DefinitionGraph $graph,
@@ -340,6 +342,7 @@ final class StaticRuntimeGenerator
      *   build: string
      * } $manifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function assertGraphMatches(array $manifest, ?DefinitionGraph $graph): void
     {

@@ -274,6 +274,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Drain or detach this carrier's execution scopes while retaining cleanup failures.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[\Override]
     public function resetScope(): void

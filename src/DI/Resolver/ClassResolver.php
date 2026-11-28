@@ -109,6 +109,7 @@ class ClassResolver
      * @param ReflectionClass<object> $class
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
     public function resolveClassInstance(ReflectionClass $class): object

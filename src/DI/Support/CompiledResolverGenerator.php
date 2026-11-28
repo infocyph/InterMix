@@ -92,6 +92,7 @@ final class CompiledResolverGenerator
      * @param string $filePath Trusted compiled artifact path.
      * @return array{resolver: Closure(Container, string): mixed, ids: array<int|string, string>}
      * @throws ContainerException
+     * @throws \ReflectionException
      */
     public function load(Container $container, string $filePath): array
     {

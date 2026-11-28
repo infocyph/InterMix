@@ -29,9 +29,10 @@ final readonly class RuntimeIslandResolver
 
     /**
      * Resolve a property attribute through the same algorithm as dynamic injection.
-     * @throws \ReflectionException
+     * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function applyAttributedProperty(object $instance, string $declaringClass, string $propertyName): void
     {

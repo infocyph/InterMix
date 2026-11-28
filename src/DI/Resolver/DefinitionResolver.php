@@ -44,6 +44,7 @@ class DefinitionResolver
      * Resolve a recipe with ancestry tracking and normal resolution-hook dispatch.
      *
      * @throws ContainerException|InvalidArgumentException|ReflectionException
+     * @throws \Throwable
      */
     public function resolve(string $name): mixed
     {
@@ -55,6 +56,7 @@ class DefinitionResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function resolveForDefinitionCacheWarmup(string $name): mixed
     {
@@ -190,9 +192,10 @@ class DefinitionResolver
 
     /**
      * @param array<int, mixed> $definition
-     * @throws \ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     private function resolveArrayDefinition(array $definition): mixed
     {
@@ -231,6 +234,7 @@ class DefinitionResolver
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
     private function resolveAutowireDefinition(
@@ -254,6 +258,7 @@ class DefinitionResolver
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      */
     private function resolveClassDefinition(string $name, string $definition): mixed

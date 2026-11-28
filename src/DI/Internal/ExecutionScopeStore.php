@@ -458,6 +458,7 @@ final class ExecutionScopeStore
 
     /**
      * Reset every carrier through the same scope ownership checks used for individual resets.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetAll(): void
     {

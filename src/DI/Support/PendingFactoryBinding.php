@@ -66,6 +66,7 @@ final readonly class PendingFactoryBinding
     /**
      * @param array<int, string> $tags
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     private function apply(LifetimeEnum $lifetime, array $tags = []): ConfigurationContainer
     {

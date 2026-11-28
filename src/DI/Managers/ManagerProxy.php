@@ -163,6 +163,7 @@ trait ManagerProxy
      * Remove a binding through the owning manager's checked mutation path.
      *
      * @param mixed $offset The offset to unset.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      */
     public function offsetUnset(mixed $offset): void

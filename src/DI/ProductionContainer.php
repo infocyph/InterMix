@@ -47,6 +47,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Initialize root scope state and install bridges for an explicitly supplied fallback.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function __construct(private ?ConfigurationContainer $fallback = null)
     {
@@ -102,6 +104,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      *
      * @param array<int|string, mixed> $arguments
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      * @throws \ReflectionException
      */
     #[\Override]
@@ -284,6 +287,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Replace the fallback through the package-internal access boundary only.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     final protected function attachRuntimeFallback(ConfigurationContainer $fallback): void
     {
@@ -757,6 +761,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function dynamic(): ConfigurationContainer
     {
