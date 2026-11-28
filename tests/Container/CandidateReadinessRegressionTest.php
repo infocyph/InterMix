@@ -51,7 +51,11 @@ function candidateReadinessRemoveArtifact(?string $path): void
     }
 }
 
-/** @return array{RuntimeContainerInterface, string|null} */
+/**
+ * @return array{RuntimeContainerInterface, string|null}
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ */
 function candidateReadinessRuntime(ContainerBuilder $builder, bool $production): array
 {
     if (!$production) {
@@ -64,6 +68,9 @@ function candidateReadinessRuntime(ContainerBuilder $builder, bool $production):
     return [$builder->production($path), $path];
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ */
 function candidateReadinessAssertFullRecovery(bool $production, bool $fiber): void
 {
     $leaves = [];
@@ -158,6 +165,9 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
     }
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ */
 function candidateReadinessAssertReleasedPayload(bool $production): void
 {
     $builder = ContainerBuilder::create(uniqid('candidate-release-', true))

@@ -26,6 +26,11 @@ function removeStructuredStressArtifact(string $path): void
 
 /**
  * @param Container|ProductionContainer $container
+ * @throws \Exception
+ * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
  */
 function exercisePersistentAttachedScopeChurn(object $container, int $iterations): void
 {
@@ -70,6 +75,10 @@ function exercisePersistentAttachedScopeChurn(object $container, int $iterations
     }
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \RuntimeException
+ */
 function exerciseMeasuredStructuredScopeChurn(Container $container, int $iterations): void
 {
     for ($iteration = 0; $iteration < $iterations; ++$iteration) {

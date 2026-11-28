@@ -69,6 +69,10 @@ final readonly class CompiledInputCapturingSingleton
 {
     public CompiledExecutionInput $input;
 
+    /**
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Psr\Container\ContainerExceptionInterface
+     */
     public function __construct(ContainerInterface $container)
     {
         if (Fiber::getCurrent() instanceof Fiber) {

@@ -40,6 +40,10 @@ final class RuntimeStaticTarget
     }
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ */
 function runtimeInvokeContainer(): \Infocyph\InterMix\DI\RuntimeContainerInterface
 {
     return ContainerBuilder::create()

@@ -24,7 +24,14 @@ function removeStructuredParityArtifact(string $path): void
     }
 }
 
-/** @param Container|ProductionContainer $container */
+/**
+ * @param Container|ProductionContainer $container
+ * @throws \Exception
+ * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+ */
 function exerciseStructuredScopeParity(object $container): void
 {
     testEnterScope($container, 'request', ['request.seed' => 'seeded']);

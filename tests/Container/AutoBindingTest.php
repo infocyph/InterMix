@@ -26,7 +26,10 @@ final readonly class AutoBoundLogger
     /** Preserve the original value so conversion can be checked without scalar coercion. */
     public function __construct(public mixed $value = 'autowired') {}
 
-    /** Convert a supplied binding without retaining execution values. */
+    /**
+     * Convert a supplied binding without retaining execution values.
+     * @throws \DomainException
+     */
     public static function fromBoundValue(mixed $value): static
     {
         if ($value === 'missing') {
@@ -129,7 +132,11 @@ final class AutoBoundReferenceMethod
     }
 }
 
-/** Load compiled modes without retaining the builder or an original source graph. */
+/**
+ * Load compiled modes without retaining the builder or an original source graph.
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ */
 function autoBindingRuntime(ContainerBuilder $builder, string $mode, string $path): RuntimeContainerInterface
 {
     if ($mode === 'dynamic') {

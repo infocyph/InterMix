@@ -38,6 +38,9 @@ final class Builder11Provider implements ServiceProviderInterface
     public function __construct(private readonly string $value) {}
 
     #[\Override]
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     public function register(ContainerBuilder $builder): void
     {
         $builder->value('provided', $this->value);

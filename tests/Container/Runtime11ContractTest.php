@@ -26,7 +26,11 @@ final readonly class Runtime11Captive
     public function __construct(public Runtime11Scoped $scoped) {}
 }
 
-/** @return array{RuntimeContainerInterface, callable(): void} */
+/**
+ * @return array{RuntimeContainerInterface, callable(): void}
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ */
 function runtime11Production(ContainerBuilder $builder): array
 {
     $path = sys_get_temp_dir() . '/intermix-runtime11-' . uniqid('', true) . '.php';

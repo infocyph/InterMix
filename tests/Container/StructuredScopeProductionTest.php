@@ -40,7 +40,11 @@ function removeStructuredProductionArtifact(string $path): void
     }
 }
 
-/** @return array{ProductionContainer, string} */
+/**
+ * @return array{ProductionContainer, string}
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ */
 function structuredProductionRuntime(bool $cold = false): array
 {
     $builder = ContainerBuilder::create(uniqid('structured_production_'))
