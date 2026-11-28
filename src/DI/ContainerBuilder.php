@@ -174,6 +174,7 @@ final class ContainerBuilder
      * Finalize and publish the static artifact; strict mode rejects skipped definitions.
      *
      * @return array{compiled: list<string>, skipped: array<string, string>, digest: string, graph: string, build: string, artifact: string}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function compile(string $path, bool $strict = false): array
     {
@@ -213,6 +214,7 @@ final class ContainerBuilder
 
     /**
      * Configure PSR-6 value caching with explicit namespace, generation and eligible entries.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function definitionCache(
         CacheItemPoolInterface $pool,
@@ -342,6 +344,7 @@ final class ContainerBuilder
 
     /**
      * Finalize configuration and write deployment-specific paths for discoverable classes.
+     * @throws \ReflectionException
      */
     public function generatePreload(string $path): self
     {
@@ -451,6 +454,7 @@ final class ContainerBuilder
 
     /**
      * Associate an attribute type with its resolver before freezing configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function registerAttributeResolver(string $attributeFqcn, string $resolverFqcn): self
     {
@@ -465,6 +469,7 @@ final class ContainerBuilder
 
     /**
      * Set the explicit non-empty identity required to authenticate opaque fallback behavior.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function releaseIdentity(string $identity): self
     {
@@ -533,6 +538,7 @@ final class ContainerBuilder
      * Combine target, graph and cache issues; strict mode throws instead of returning issues.
      *
      * @return array<int, string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function validate(bool $strict = false, bool $resolveFactories = false): array
     {
@@ -564,6 +570,9 @@ final class ContainerBuilder
      * Finalize the graph and persist eligible values without running resolution hooks.
      *
      * @return array{hits: int, written: int, skipped: int, failed: int}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function warmDefinitionCache(): array
     {
@@ -606,6 +615,9 @@ final class ContainerBuilder
         return null;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertIdentifier(string $id, string $label = 'Service ID'): void
     {
         if ($id === '') {
@@ -613,6 +625,9 @@ final class ContainerBuilder
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertMutable(): void
     {
         if ($this->graph instanceof DefinitionGraph) {
@@ -685,6 +700,7 @@ final class ContainerBuilder
     /**
      * @param ReflectionClass<object> $reflection
      * @return list<string>
+     * @throws \ReflectionException
      */
     private function autowirePropertyIssues(
         string $id,
@@ -763,6 +779,9 @@ final class ContainerBuilder
         return $issues;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function finalizeGraph(): DefinitionGraph
     {
         if ($this->graph instanceof DefinitionGraph) {
@@ -826,6 +845,7 @@ final class ContainerBuilder
 
     /**
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function registerExplicit(
         string $id,
@@ -863,6 +883,7 @@ final class ContainerBuilder
      * @param array<TKey, mixed> $values
      * @param array<string, true> $activeReferences
      * @return array<TKey, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function snapshotMetadataLevel(
         array $values,

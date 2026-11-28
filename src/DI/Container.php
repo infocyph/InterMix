@@ -100,6 +100,7 @@ class Container implements RuntimeContainerInterface
      * Resolve a declared entry, preserving missing-entry and construction-failure distinctions.
      *
      * @throws \Exception|\Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     #[\Override]
     public function get(string $id): mixed
@@ -216,6 +217,7 @@ class Container implements RuntimeContainerInterface
      * Run work with validated scoped seeds and release the scope even when work fails.
      *
      * @param array<string, mixed> $instances
+     * @throws \Throwable
      */
     #[\Override]
     public function withinScope(string $scope, callable $callback, array $instances = []): mixed
@@ -377,6 +379,8 @@ class Container implements RuntimeContainerInterface
      * Return the traced dependency graph, optionally resolving an entry before exporting.
      *
      * @return array<string, mixed>
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     protected function exportGraph(?string $warmFromId = null, bool $clear = false): array
     {
@@ -399,6 +403,8 @@ class Container implements RuntimeContainerInterface
      * Resolve all entries currently associated with the tag.
      *
      * @return array<string, mixed>
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     protected function findByTag(string $tag): array
     {
@@ -439,6 +445,7 @@ class Container implements RuntimeContainerInterface
      * Materialize the deferred invoker once and reject invalid resolver implementations.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function getCurrentResolver(): CompiledCall|InjectedCall|GenericCall
     {
@@ -640,6 +647,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Validate a legacy resolver against this configuration before activating it.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function useCompiled(string $path): self
     {
@@ -652,6 +660,7 @@ class Container implements RuntimeContainerInterface
 
     /**
      * Activate a legacy resolver using the caller's expected artifact fingerprint.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function usePrevalidated(string $path, string $fingerprint): self
     {
@@ -666,6 +675,7 @@ class Container implements RuntimeContainerInterface
      * Report invalid targets, optionally resolve factories, and throw when strict validation fails.
      *
      * @return array<int, string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function validate(bool $strict = false, bool $resolveFactories = false): array
     {
@@ -684,6 +694,7 @@ class Container implements RuntimeContainerInterface
      * Reject seeds for undeclared, aliased or non-scoped entries before entering a scope.
      *
      * @param array<string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     protected function validateScopeSeeds(array $instances): void
     {
@@ -727,6 +738,9 @@ class Container implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function configurationHost(): ConfigurationContainer
     {
         if (!$this instanceof ConfigurationContainer) {
@@ -738,6 +752,9 @@ class Container implements RuntimeContainerInterface
         return $this;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     */
     private function leaveScopeAfter(?Throwable $workFailure): void
     {
         try {
@@ -769,6 +786,9 @@ class Container implements RuntimeContainerInterface
         };
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function scopeContextRepository(): ConcurrentRepository
     {
         if (!$this->repository instanceof ConcurrentRepository) {

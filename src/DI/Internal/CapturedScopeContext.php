@@ -22,6 +22,7 @@ final readonly class CapturedScopeContext implements ScopeContext
 
     /**
      * Reject serialization because scope ownership and values are process-local.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function __serialize(): array
     {
@@ -32,6 +33,7 @@ final readonly class CapturedScopeContext implements ScopeContext
      * Reject deserialization because scope handles cannot be reconstructed across processes.
      *
      * @param array<array-key, mixed> $data
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function __unserialize(array $data): void
     {
@@ -40,6 +42,7 @@ final readonly class CapturedScopeContext implements ScopeContext
 
     /**
      * Reject a different owner before exposing the captured logical frame.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function unwrap(object $owner): LogicalScopeState
     {

@@ -76,6 +76,7 @@ final class ProductionFallbackState
      * Mirror active scope ancestry into a late fallback while keeping native seeds out of it.
      *
      * @param array<int, string> $compiledIds
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function synchronizeScopes(ConfigurationContainer $fallback, ScopeState $current, array $compiledIds): void
     {

@@ -42,6 +42,7 @@ final class ProductionScopeStore
 
     /**
      * Reject foreign or stale handles and iteration outside the handle's active carrier scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertCurrent(ScopeContext $scopeContext): void
     {
@@ -60,6 +61,7 @@ final class ProductionScopeStore
 
     /**
      * Borrow an active logical scope only when the receiving carrier has no active scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function attach(ScopeState $scope, ScopeState $sequentialScope): string
     {
@@ -98,6 +100,7 @@ final class ProductionScopeStore
      * necessary.
      *
      * @return array{ProductionCapturedScopeContext, ScopeState}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function capture(ScopeState $sequentialScope, ?ScopeContext $fallbackContext): array
     {
@@ -132,6 +135,7 @@ final class ProductionScopeStore
 
     /**
      * Cache a slot's value while rejecting construction already claimed by another carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function constructScoped(ScopeState $scope, int $slot, string $id, callable $resolver): mixed
     {
@@ -203,6 +207,7 @@ final class ProductionScopeStore
      *
      * @param array<int, mixed> $seeds
      * @param array<string, mixed> $rawSeeds
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enter(string $context, string $scope, array $seeds, array $rawSeeds): void
     {
@@ -298,6 +303,7 @@ final class ProductionScopeStore
      * Validate container ownership before exposing the native scope and optional fallback handle.
      *
      * @return array{ScopeState, ScopeContext|null}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function unwrap(ScopeContext $scopeContext): array
     {
@@ -325,6 +331,9 @@ final class ProductionScopeStore
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertNoAttachments(ScopeState $scope): void
     {
         if ($scope->attachments > 0) {
@@ -350,7 +359,10 @@ final class ProductionScopeStore
         $scope->seeds = [];
     }
 
-    /** @param callable(ScopeState): void $beforeClose */
+    /**
+     * @param callable(ScopeState): void $beforeClose
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function closeContextScope(string $context, callable $beforeClose): void
     {
         $state = $this->states[$context] ?? null;

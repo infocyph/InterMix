@@ -29,6 +29,7 @@ final readonly class RuntimeIslandResolver
 
     /**
      * Resolve a property attribute through the same algorithm as dynamic injection.
+     * @throws \ReflectionException
      */
     public function applyAttributedProperty(object $instance, string $declaringClass, string $propertyName): void
     {
@@ -44,6 +45,7 @@ final readonly class RuntimeIslandResolver
 
     /**
      * Assign a reflected property, preserving static and inaccessible-property semantics.
+     * @throws \ReflectionException
      */
     public function assignProperty(
         object $instance,
@@ -57,6 +59,7 @@ final readonly class RuntimeIslandResolver
 
     /**
      * Resolve runtime method arguments and invoke the reflected method on its target.
+     * @throws \ReflectionException
      */
     public function invokeMethod(object $instance, string $className, string $methodName): mixed
     {

@@ -93,6 +93,9 @@ final class ConfigurationContainer extends Container
 
     /**
      * Invoke a callable or resolve a service and optionally invoke its named method.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     public function call(string|Closure|callable $target, string|bool|null $method = null): mixed
     {
@@ -224,6 +227,7 @@ final class ConfigurationContainer extends Container
     /**
      * Resolve native declarations while retaining legacy discovery for mutable configuration
      * callers.
+     * @throws \Throwable
      */
     #[\Override]
     public function get(string $id): mixed
@@ -386,6 +390,7 @@ final class ConfigurationContainer extends Container
      *
      * @param array<array-key, mixed>|string|Closure|callable|null $spec
      * @param array<int|string, mixed> $parameters
+     * @throws \InvalidArgumentException
      */
     public function resolveNow(string|Closure|callable|array|null $spec, array $parameters = []): mixed
     {
@@ -452,6 +457,8 @@ final class ConfigurationContainer extends Container
 
     /**
      * Resolve only entries admitted by the native declaration contract.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function strictGet(string $id): mixed
     {
