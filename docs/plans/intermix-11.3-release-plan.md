@@ -67,3 +67,5 @@ Batch E closure typing (second group): 50 simple arrow return contracts in scope
 Batch E closure typing (third group): 13 simple arrow return contracts in integration, regression and Remix tests (across all three groups, 111 of 123 test closure diagnostics addressed if all compile; 12 block or ambiguous closures remain for manual review). Fresh hosted verification required.
 
 Batch E compiler/runtime type follow-up: use canonical service-plan shape for cycle traversal, check compound class/interface existence before compatibility checks, use native intersection reflection member list, type lazy tagged resolvers. Environment helper order normalized. Fresh hosted validation pending.
+
+Batch E package-internal test organization (first group): namespace seven focused legacy tests under Infocyph\\InterMix\\Tests\\Container. Package-owned white-box tests belong in the package namespace; public runtime boundaries and @internal markers remain unchanged. Existing fixture imports and test expressions retained. Confirm hosted Pest and analyzers before applying broader namespace migration.

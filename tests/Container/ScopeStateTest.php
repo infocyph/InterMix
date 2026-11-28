@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Internal\ScopeState;
 
 it('precomputes whether a scope has compiled seeds', function () {
