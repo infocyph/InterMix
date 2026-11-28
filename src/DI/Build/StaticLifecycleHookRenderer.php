@@ -124,7 +124,7 @@ final class StaticLifecycleHookRenderer
     /**
      * Emit value singleton storage only when lifecycle hooks require construction tracking.
      *
-     * @param array<string, ServicePlan> $plans
+     * @param array<int|string, ServicePlan> $plans
      */
     public function renderValueSingletonProperties(DefinitionGraph $graph, array $plans): string
     {

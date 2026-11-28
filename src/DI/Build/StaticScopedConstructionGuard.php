@@ -24,8 +24,8 @@ final class StaticScopedConstructionGuard
      * Wrap generated scoped construction with ownership guards when shared execution can require
      * them.
      *
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function apply(string $source, array $plans, array $slots): string

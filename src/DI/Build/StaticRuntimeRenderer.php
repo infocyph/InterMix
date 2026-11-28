@@ -34,8 +34,8 @@ final class StaticRuntimeRenderer
     /**
      * Emit a source-free native container using immutable plans and slot assignments.
      *
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
     public function render(DefinitionGraph $graph, array $plans, array $slots): string
     {
@@ -79,7 +79,7 @@ final class StaticRuntimeRenderer
 
     /**
      * @param array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function classConstruction(array $plan, array $slots): string
     {
@@ -93,7 +93,7 @@ final class StaticRuntimeRenderer
 
     /**
      * @param array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function classServiceStatements(array $plan, array $slots): string
     {
@@ -111,7 +111,7 @@ final class StaticRuntimeRenderer
 
     /**
      * @param array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function factoryExpression(array $plan, array $slots): string
     {
@@ -130,7 +130,7 @@ final class StaticRuntimeRenderer
 
     /**
      * @param array{kind: 'alias', target: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function renderAliasMethod(
         DefinitionGraph $graph,
@@ -162,7 +162,7 @@ final class StaticRuntimeRenderer
 
     /**
      * @param array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function renderClassMethod(
         DefinitionGraph $graph,
@@ -206,7 +206,7 @@ final class StaticRuntimeRenderer
 
     /**
      * @param array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function renderClassReturn(array $plan, array $slots, string $assignment = ''): string
     {
@@ -218,7 +218,7 @@ final class StaticRuntimeRenderer
             . "\n        return {$assignment}\$instance;\n";
     }
 
-    /** @param array<string, ServicePlan> $plans */
+    /** @param array<int|string, ServicePlan> $plans */
     private function renderCompiledIds(array $plans): string
     {
         $ids = array_map(
@@ -232,7 +232,7 @@ final class StaticRuntimeRenderer
             . "    }\n\n";
     }
 
-    /** @param array<string, ServicePlan> $plans */
+    /** @param array<int|string, ServicePlan> $plans */
     private function renderCompiledLifetimes(array $plans): string
     {
         $source = "    /** {@inheritDoc} */\n    protected function compiledLifetimeFor(string \$id): ?LifetimeEnum\n"
@@ -249,7 +249,7 @@ final class StaticRuntimeRenderer
         return $source;
     }
 
-    /** @param array<string, ServicePlan> $plans */
+    /** @param array<int|string, ServicePlan> $plans */
     private function renderCompiledScopedDefinitions(array $plans): string
     {
         $ids = [];
@@ -269,8 +269,8 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
     private function renderCompiledSingletonValues(
         DefinitionGraph $graph,
@@ -329,7 +329,7 @@ final class StaticRuntimeRenderer
         return $source . "    }\n\n";
     }
 
-    /** @param array<string, ServicePlan> $plans */
+    /** @param array<int|string, ServicePlan> $plans */
     private function renderDefinitionMap(DefinitionGraph $graph, array $plans): string
     {
         $definitions = [];
@@ -355,7 +355,7 @@ final class StaticRuntimeRenderer
 
     /**
      * @param array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} $plan
-     * @param array<string, int> $slots
+     * @param array<int|string, int> $slots
      */
     private function renderFactoryMethod(
         DefinitionGraph $graph,
@@ -400,7 +400,7 @@ final class StaticRuntimeRenderer
         return $source . "    }\n\n";
     }
 
-    /** @param array<string, ServicePlan> $plans */
+    /** @param array<int|string, ServicePlan> $plans */
     private function renderFactorySingletonProperties(array $plans): string
     {
         foreach ($plans as $plan) {
@@ -413,8 +413,8 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
     private function renderFreshMap(array $plans, array $slots): string
     {
@@ -441,8 +441,8 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
     private function renderFreshMethods(array $plans, array $slots): string
     {
@@ -499,8 +499,8 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
     private function renderServiceMethods(
         DefinitionGraph $graph,
@@ -565,8 +565,8 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
     private function renderSingletonProperties(array $plans, array $slots): string
     {
@@ -582,7 +582,7 @@ final class StaticRuntimeRenderer
         return $source === '' ? '' : $source . "\n";
     }
 
-    /** @param array<string, int> $slots */
+    /** @param array<int|string, int> $slots */
     private function renderSlotMap(array $slots): string
     {
         $source = "    /** {@inheritDoc} */\n    protected function slotFor(string \$id): ?int\n    {\n        return match (\$id) {\n";
@@ -596,8 +596,8 @@ final class StaticRuntimeRenderer
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
     private function renderTags(DefinitionGraph $graph, array $plans, array $slots): string
     {

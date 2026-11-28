@@ -31,8 +31,8 @@ use Psr\Container\ContainerInterface;
 final readonly class DefinitionGraph
 {
     /**
-     * @param array<string, mixed> $definitions
-     * @param array<string, array{lifetime: LifetimeEnum, tags: array<int, string>}> $definitionMeta
+     * @param array<int|string, mixed> $definitions
+     * @param array<int|string, array{lifetime: LifetimeEnum, tags: array<int, string>}> $definitionMeta
      * @param array<string, array<string, mixed>> $classResources
      * @param array<string, array{on: callable, params: array<int|string, mixed>}> $closureResources
      * @param array<string, array<string, mixed>> $contextualBindings
@@ -215,7 +215,7 @@ final readonly class DefinitionGraph
     /**
      * Expose effective lifetime and tag metadata captured for this environment.
      *
-     * @return array<string, array{lifetime: LifetimeEnum, tags: array<int, string>}>
+     * @return array<int|string, array{lifetime: LifetimeEnum, tags: array<int, string>}>
      */
     public function definitionMeta(): array
     {
@@ -235,7 +235,7 @@ final readonly class DefinitionGraph
     /**
      * Expose frozen recipes without executing factories or resolving instances.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     public function definitions(): array
     {

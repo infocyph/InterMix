@@ -26,6 +26,7 @@ test('named contextual literals and environment aliases have dynamic and compile
         ->bindInterfaceForEnv('test', BatchBEnvironmentService::class, BatchBSelectedService::class)
         ->alias('environment-service', BatchBEnvironmentService::class)
         ->value('limit', 99)
+        ->autowire('123', BatchBDefaultService::class)
         ->autowire(BatchBConsumer::class, BatchBConsumer::class);
     $builder->when(BatchBConsumer::class)->needs('$limit')->giveValue(0);
     $builder->when(BatchBConsumer::class)->needs('$enabled')->giveValue(false);
@@ -42,7 +43,8 @@ test('named contextual literals and environment aliases have dynamic and compile
                 ->and($consumer->label)->toBeNull()
                 ->and($consumer->service)->toBeInstanceOf(BatchBSelectedService::class)
                 ->and($consumer->service)->toBe($runtime->get('environment-service'))
-                ->and($runtime->get('limit'))->toBe(99);
+                ->and($runtime->get('limit'))->toBe(99)
+                ->and($runtime->get('123'))->toBeInstanceOf(BatchBDefaultService::class);
         }
     } finally {
         unlink($path);

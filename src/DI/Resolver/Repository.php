@@ -75,7 +75,7 @@ class Repository
 
     private ?string $environment = null;
 
-    /** @var array<string, mixed> */
+    /** @var array<int|string, mixed> */
     private array $functionReference = [];
 
     private bool $hasHooks = false;
@@ -84,10 +84,10 @@ class Repository
 
     private bool $lazyLoading = true;
 
-    /** @var array<string, array<int, callable(string,mixed): void>> */
+    /** @var array<int|string, array<int, callable(string,mixed): void>> */
     private array $onResolvedHooks = [];
 
-    /** @var array<string, array<int, callable(string): void>> */
+    /** @var array<int|string, array<int, callable(string): void>> */
     private array $onResolvingHooks = [];
 
     /** @var array<string, mixed> */
@@ -117,13 +117,13 @@ class Repository
     /** @var array<int, string> */
     private array $scopeStack = [];
 
-    /** @var array<string, array<string, bool>> */
+    /** @var array<int|string, array<int|string, bool>> */
     private array $tagIndex = [];
 
-    /** @var array<string, array<string, array<string, bool>>> */
+    /** @var array<string, array<int|string, array<int|string, bool>>> */
     private array $tagIndexByEnv = [];
 
-    /** @var array<string, array<string, bool>> */
+    /** @var array<int|string, array<int|string, bool>> */
     private array $tagOverrideIdsByEnv = [];
 
     private ?DebugTracer $tracer = null;
@@ -549,7 +549,7 @@ class Repository
     /**
      * Expose raw registered recipes without resolving their values.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     public function getFunctionReference(): array
     {
@@ -1333,7 +1333,7 @@ class Repository
     /**
      * @param array<int, string> $oldTags
      * @param array<int, string> $newTags
-     * @param array<string, array<string, bool>> $index
+     * @param array<int|string, array<int|string, bool>> $index
      */
     private function refreshTagIndex(string $id, array $oldTags, array $newTags, array &$index): void
     {

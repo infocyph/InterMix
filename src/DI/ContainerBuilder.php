@@ -34,7 +34,7 @@ final class ContainerBuilder
 
     private readonly ConfigurationContainer $configuration;
 
-    /** @var array<string, true> */
+    /** @var array<int|string, true> */
     private array $cacheDefinitionIds = [];
 
     /** @var null|array{compiled: list<string>, skipped: array<string, string>, digest: string, graph: string, build: string, artifact: string} */
@@ -623,7 +623,7 @@ final class ContainerBuilder
         );
     }
 
-    /** @param array<string, mixed> $definitions */
+    /** @param array<int|string, mixed> $definitions */
     private function aliasIssue(string $id, AliasDefinition $definition, array $definitions): ?string
     {
         if (!array_key_exists($definition->target, $definitions)) {

@@ -18,8 +18,8 @@ final class StaticRuntimeDispatchRenderer
     /**
      * Emit native identifier dispatch with singleton capture tracking and fallback handling.
      *
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
     public function renderGet(array $plans, array $slots): string
     {
@@ -45,7 +45,7 @@ final class StaticRuntimeDispatchRenderer
     /**
      * Emit declaration presence dispatch without constructing native services.
      *
-     * @param array<string, ServicePlan> $plans
+     * @param array<int|string, ServicePlan> $plans
      */
     public function renderHas(array $plans): string
     {

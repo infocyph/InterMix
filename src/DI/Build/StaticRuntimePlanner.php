@@ -46,7 +46,7 @@ final class StaticRuntimePlanner
      * Expand explicit plans with reachable implicit classes before final availability and cycle
      * pruning.
      *
-     * @return array<string, ServicePlan>
+     * @return array<int|string, ServicePlan>
      */
     public function dependencyPlans(DefinitionGraph $graph): array
     {
@@ -59,7 +59,7 @@ final class StaticRuntimePlanner
      * Build native plans, remove unavailable or cyclic dependencies and retain skip reasons for
      * fallback validation.
      *
-     * @return array{plans: array<string, ServicePlan>, skipped: array<string, string>}
+     * @return array{plans: array<int|string, ServicePlan>, skipped: array<int|string, string>}
      */
     public function plan(DefinitionGraph $graph): array
     {
@@ -73,7 +73,7 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, mixed> $definitions
+     * @param array<int|string, mixed> $definitions
      * @return list<string>
      */
     private function aliasCycleIds(array $definitions, string $current): array
@@ -92,7 +92,7 @@ final class StaticRuntimePlanner
         return [];
     }
 
-    /** @return array{array<string, ServicePlan>, array<string, string>} */
+    /** @return array{array<int|string, ServicePlan>, array<int|string, string>} */
     private function buildPlans(DefinitionGraph $graph): array
     {
         $plans = [];
@@ -175,8 +175,8 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, mixed> $definitions
-     * @return array<string, true>
+     * @param array<int|string, mixed> $definitions
+     * @return array<int|string, true>
      */
     private function detectAliasCycles(array $definitions): array
     {
@@ -196,9 +196,9 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
-     * @return array<string, ServicePlan>
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
+     * @return array<int|string, ServicePlan>
      */
     private function expandImplicitClasses(
         DefinitionGraph $graph,
@@ -259,8 +259,8 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, true> $remaining
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, true> $remaining
      */
     private function hasRemainingDependency(array $plans, array $remaining, string $id): bool
     {
@@ -299,8 +299,8 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
      */
     private function isKnownDependency(
         DefinitionGraph $graph,
@@ -417,9 +417,9 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
-     * @return array<string, ServicePlan>
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
+     * @return array<int|string, ServicePlan>
      */
     private function pruneCycles(array $plans, array &$skipped): array
     {
@@ -446,9 +446,9 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
-     * @return array<string, ServicePlan>
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
+     * @return array<int|string, ServicePlan>
      */
     private function pruneUnavailableDependencies(array $plans, array &$skipped): array
     {

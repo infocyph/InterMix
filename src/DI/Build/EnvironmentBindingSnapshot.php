@@ -20,10 +20,11 @@ final class EnvironmentBindingSnapshot
      * Freeze reachable environment-selected implementations without constructing the dependency
      * graph.
      *
-     * @param array<string, mixed> $definitions
+     * @param array<int|string, mixed> $definitions
      * @param array<string, array<string, mixed>> $contextualBindings
      * @return array<string, class-string>
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function capture(
         Repository $repository,
@@ -149,7 +150,7 @@ final class EnvironmentBindingSnapshot
     }
 
     /**
-     * @param array<string, mixed> $definitions
+     * @param array<int|string, mixed> $definitions
      * @param array<string, array<string, mixed>> $contextualBindings
      * @return list<string>
      */
@@ -158,7 +159,7 @@ final class EnvironmentBindingSnapshot
         $types = [];
         foreach ($definitions as $id => $definition) {
             if ($definition instanceof AutowireDefinition) {
-                if (interface_exists($id)) {
+                if (is_string($id) && interface_exists($id)) {
                     $types[] = $id;
                 }
                 $types[] = $definition->class;
