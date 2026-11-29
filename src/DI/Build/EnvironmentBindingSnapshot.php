@@ -10,6 +10,7 @@ use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\ReflectionResource;
 use ReflectionClass;
 use ReflectionIntersectionType;
+use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionType;
 use ReflectionUnionType;
@@ -36,7 +37,7 @@ final class EnvironmentBindingSnapshot
             return [];
         }
 
-        $pending = $this->seedTypes($definitions, $contextualBindings);
+        $pending = $this->seedTypes($repository, $definitions, $contextualBindings);
         $bindings = [];
         $seen = [];
         while (($type = array_pop($pending)) !== null) {
@@ -48,6 +49,8 @@ final class EnvironmentBindingSnapshot
             if (class_exists($type)) {
                 $class = ReflectionResource::getClassReflection($type);
                 $this->appendConstructorTypes($class, $pending);
+                $resource = $repository->getClassResourceFor($class->getName())['method'] ?? null;
+                $this->appendMethodTypes($repository, $class, is_array($resource) ? ($resource['on'] ?? null) : null, $pending);
                 if ($repository->isPropertyAttributeEnabled()) {
                     $this->appendPropertyTypes($repository, $class, $pending);
                 }
@@ -58,6 +61,24 @@ final class EnvironmentBindingSnapshot
         return $bindings;
     }
 
+    /** @param list<string> $pending */
+    private function appendCallableTypes(ReflectionMethod $method, bool $attributes, array &$pending): void
+    {
+        foreach ($method->getParameters() as $parameter) {
+            foreach ($this->namedTypes($parameter->getType()) as $parameterType) {
+                if (!$parameterType->isBuiltin()) {
+                    $this->appendDependency($parameterType->getName(), $pending);
+                }
+            }
+            if ($attributes) {
+                $target = StaticInjectPlanner::parameterTarget($parameter);
+                if ($target !== null) {
+                    $this->appendDependency($target, $pending);
+                }
+            }
+        }
+    }
+
     /**
      * @param ReflectionClass<object> $class
      * @param list<string> $pending
@@ -65,17 +86,8 @@ final class EnvironmentBindingSnapshot
     private function appendConstructorTypes(ReflectionClass $class, array &$pending): void
     {
         $constructor = $class->getConstructor();
-        if ($constructor === null) {
-            return;
-        }
-
-        foreach ($constructor->getParameters() as $parameter) {
-            foreach ($this->namedTypes($parameter->getType()) as $parameterType) {
-                if ($parameterType->isBuiltin()) {
-                    continue;
-                }
-                $this->appendDependency($parameterType->getName(), $pending);
-            }
+        if ($constructor !== null) {
+            $this->appendCallableTypes($constructor, false, $pending);
         }
     }
 
@@ -86,6 +98,18 @@ final class EnvironmentBindingSnapshot
     {
         if (class_exists($dependency) || interface_exists($dependency)) {
             $pending[] = $dependency;
+        }
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     * @param list<string> $pending
+     * @throws \ReflectionException
+     */
+    private function appendMethodTypes(Repository $repository, ReflectionClass $class, mixed $method, array &$pending): void
+    {
+        if (is_string($method) && $class->hasMethod($method)) {
+            $this->appendCallableTypes($class->getMethod($method), $repository->isMethodAttributeEnabled(), $pending);
         }
     }
 
@@ -180,8 +204,9 @@ final class EnvironmentBindingSnapshot
      * @param array<int|string, mixed> $definitions
      * @param array<string, array<string, mixed>> $contextualBindings
      * @return list<string>
+     * @throws \ReflectionException
      */
-    private function seedTypes(array $definitions, array $contextualBindings): array
+    private function seedTypes(Repository $repository, array $definitions, array $contextualBindings): array
     {
         $types = [];
         foreach ($definitions as $id => $definition) {
@@ -192,6 +217,17 @@ final class EnvironmentBindingSnapshot
                 $types[] = $definition->class;
             } elseif (is_string($definition) && class_exists($definition)) {
                 $types[] = $definition;
+            } elseif (is_array($definition)) {
+                $class = $definition[0] ?? null;
+                if (is_string($class) && class_exists($class)) {
+                    $types[] = $class;
+                    $this->appendMethodTypes(
+                        $repository,
+                        ReflectionResource::getClassReflection($class),
+                        $definition[1] ?? null,
+                        $types,
+                    );
+                }
             }
         }
 
