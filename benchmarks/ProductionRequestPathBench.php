@@ -235,6 +235,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(1000)]
     public function benchCompiledWarmSingleton(): void
@@ -372,6 +373,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(500)]
     public function benchProductionScopedFiber(): void

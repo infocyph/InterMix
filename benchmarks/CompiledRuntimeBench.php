@@ -233,6 +233,8 @@ final class CompiledRuntimeBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     private function staticSingletonContainer(): ContainerInterface
     {
@@ -242,6 +244,8 @@ final class CompiledRuntimeBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     private function staticTransientContainer(): ContainerInterface
     {

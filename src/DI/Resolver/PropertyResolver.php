@@ -37,6 +37,7 @@ class PropertyResolver
      * @param array<string, mixed> $overrides
      * @throws ContainerException|ReflectionException|InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function resolve(ReflectionClass $class, object $instance, array $overrides = []): void
     {

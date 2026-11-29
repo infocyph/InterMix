@@ -38,6 +38,9 @@ afterEach(function (): void {
     }
 });
 
+/**
+ * @throws \InvalidArgumentException
+ */
 function runwireBridgeContext(): RuntimeContext
 {
     return RuntimeContext::fromCapabilities(
@@ -52,6 +55,10 @@ function runwireBridgeContext(): RuntimeContext
     );
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ */
 function runwireBridgeContainer(string $loader = 'dynamic'): RuntimeContainerInterface
 {
     $builder = ContainerBuilder::create(uniqid('runwire_bridge_', true));

@@ -184,6 +184,7 @@ final class ContainerBuilder
      * @return array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string}
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     public function compile(string $path, bool $strict = false): array
     {

@@ -107,6 +107,7 @@ final class StaticRuntimeGenerator
      * Validate manifest, content, environment, graph and any required fallback identity before
      * loading.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function load(
         string $filePath,
@@ -156,6 +157,7 @@ final class StaticRuntimeGenerator
      * This deliberately does not hash the runtime file. The caller must source
      * the digest from trusted immutable deployment metadata.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function loadPrevalidated(
         string $filePath,

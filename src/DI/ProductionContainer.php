@@ -247,6 +247,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
      */
     final protected function applyCompiledRuntimePropertyAttribute(
         object $instance,
@@ -469,6 +470,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Check fallback declaration presence without constructing or discovering classes.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     final protected function fallbackHas(string $id): bool
     {

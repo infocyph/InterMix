@@ -33,6 +33,7 @@ final readonly class RuntimeIslandResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function applyAttributedProperty(object $instance, string $declaringClass, string $propertyName): void
     {
@@ -65,6 +66,7 @@ final readonly class RuntimeIslandResolver
      * @throws \ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
      */
     public function invokeMethod(object $instance, string $className, string $methodName): mixed
     {

@@ -124,6 +124,9 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
@@ -135,6 +138,9 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return new IntegrationCacheItem($key, $this->store[$key] ?? null, array_key_exists($key, $this->store));
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     #[\Override]
     public function getItems(array $keys = []): iterable
     {

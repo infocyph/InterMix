@@ -220,6 +220,7 @@ class DefinitionResolver
      * @throws \ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     private function resolveArrayDefinitionTracked(string $name, array $definition): mixed
     {
@@ -278,6 +279,7 @@ class DefinitionResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     private function resolveClosure(Closure $definition): mixed
     {

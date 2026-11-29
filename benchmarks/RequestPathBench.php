@@ -31,6 +31,7 @@ final class RequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(50)]
     public function benchColdRegister10(): void
@@ -40,6 +41,7 @@ final class RequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(10)]
     public function benchColdRegister100(): void
@@ -49,6 +51,7 @@ final class RequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(20)]
     public function benchColdRegister50(): void

@@ -44,6 +44,7 @@ final class CompiledCall
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function classSettler(
         string|object $class,
@@ -83,6 +84,7 @@ final class CompiledCall
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function resolveByDefinition(string $name): mixed
     {
@@ -98,6 +100,7 @@ final class CompiledCall
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function resolveDefinitionForWarmup(string $name): mixed
     {

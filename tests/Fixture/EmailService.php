@@ -20,6 +20,9 @@ final class EmailService
         $this->initialized = true;
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     public function send(string $to, string $subject, string $body): bool
     {
         if (! $this->initialized) {

@@ -9,6 +9,9 @@ use Infocyph\InterMix\DI\Support\ServiceProviderInterface;
 
 final class DemoProvider implements ServiceProviderInterface
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     #[\Override]
     public function register(ContainerBuilder $builder): void
     {

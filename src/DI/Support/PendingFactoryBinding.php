@@ -35,6 +35,7 @@ final readonly class PendingFactoryBinding
      *
      * @param array<int, string> $tags
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     public function scoped(array $tags = []): ConfigurationContainer
     {
@@ -46,6 +47,7 @@ final readonly class PendingFactoryBinding
      *
      * @param array<int, string> $tags
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     public function singleton(array $tags = []): ConfigurationContainer
     {
@@ -57,6 +59,7 @@ final readonly class PendingFactoryBinding
      *
      * @param array<int, string> $tags
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     public function transient(array $tags = []): ConfigurationContainer
     {

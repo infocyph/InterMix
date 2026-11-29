@@ -22,7 +22,10 @@ function swooleCompatibilityRuntime(): ?array
     return null;
 }
 
-/** @param class-string $coroutineClass */
+/**
+ * @param class-string $coroutineClass
+ * @throws \RuntimeException
+ */
 function runSwooleCompatibilityCoroutine(string $coroutineClass, string $namespace, callable $callback): void
 {
     $runFunction = $namespace . '\\Coroutine\\run';

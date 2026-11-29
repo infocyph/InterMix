@@ -92,6 +92,7 @@ final readonly class InjectedCall
      *
      * @throws ReflectionException|ContainerException|InvalidArgumentException
      * @throws \InvalidArgumentException
+     * @throws \Exception
      */
     public function closureSettler(callable $closure, array $params = []): mixed
     {
@@ -137,6 +138,7 @@ final readonly class InjectedCall
      *
      * @return mixed The resolved value of the definition.
      * @throws ContainerException|InvalidArgumentException|ReflectionException
+     * @throws \Throwable
      */
     public function resolveByDefinition(string $name): mixed
     {
@@ -148,6 +150,7 @@ final readonly class InjectedCall
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function resolveDefinitionForWarmup(string $name): mixed
     {

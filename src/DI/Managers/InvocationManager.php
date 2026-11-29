@@ -246,6 +246,7 @@ class InvocationManager
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     public function make(string $class, array $arguments = []): object
     {

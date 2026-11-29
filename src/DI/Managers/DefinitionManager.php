@@ -248,7 +248,12 @@ class DefinitionManager implements ArrayAccess
         }
     }
 
-    /** @param list<int|string> $ids */
+    /**
+     * @param list<int|string> $ids
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function resolveWarmupDefinitions(CompiledCall|InjectedCall $resolver, array $ids): void
     {
         foreach ($ids as $id) {

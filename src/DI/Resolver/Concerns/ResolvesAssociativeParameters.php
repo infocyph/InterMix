@@ -121,6 +121,7 @@ trait ResolvesAssociativeParameters
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     private function resolveAutowireGroups(
         ReflectionFunctionAbstract $reflector,

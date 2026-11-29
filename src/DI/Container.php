@@ -693,6 +693,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Validate a legacy resolver against this configuration before activating it.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     protected function useCompiled(string $path): self
     {

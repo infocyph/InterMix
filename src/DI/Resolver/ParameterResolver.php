@@ -156,6 +156,7 @@ class ParameterResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function resolve(
         ReflectionFunctionAbstract $reflector,
