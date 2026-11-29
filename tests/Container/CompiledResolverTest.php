@@ -426,7 +426,7 @@ it('preserves tag lookup around compiled recipes', function () {
 it('preserves hooks tracing and cycle detection around compiled recipes', function () {
     $container = new ConfigurationContainer(uniqid('compiled_lifecycle_'));
     $events = [];
-    $container->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
+    $container->options()->enableDebugTracing(true, TraceLevelEnum::Verbose);
     $container->bind('dependency', CompiledResolverDependency::class, LifetimeEnum::Transient);
     $container->bind(
         'root',

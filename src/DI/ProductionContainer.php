@@ -330,6 +330,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Expose a native entry's lifetime, or null when no compiled plan exists.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function compiledLifetimeFor(string $id): ?LifetimeEnum
     {
@@ -338,6 +340,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try a compiled invocation return, distinguishing an unsupported recipe from a null result.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function compiledReturn(string $id, mixed &$returned): bool
     {
@@ -369,6 +373,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Try native eager tag resolution; null requests generic tag dispatch.
      *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
+     *
      * @return array<int|string, mixed>|null
      */
     protected function compiledTagged(string $tag): ?array
@@ -379,6 +385,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Try native deferred tag resolution; null requests generic tag dispatch.
      *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
+     *
      * @return iterable<string, callable(): mixed>|null
      */
     protected function compiledTaggedLazy(string $tag): ?iterable
@@ -388,6 +396,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Apply frozen injection and conversion policies when materializing a late runtime invoker.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function configureRuntimeInvoker(ConfigurationContainer $runtime): void {}
 
@@ -545,6 +555,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try a fresh native construction recipe, returning null when unsupported.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function freshCompiled(string $class): ?object
     {
@@ -553,6 +565,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try a fresh native method recipe, preserving null as a successful result.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function freshCompiledInvocation(string $class, string $method, mixed &$result): bool
     {
@@ -561,6 +575,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try a fresh native method recipe with explicit runtime argument overrides.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      *
      * @param array<int|string, mixed> $parameters
      */
@@ -591,6 +607,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Identify native declarations for bridge and seed validation.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function isCompiledDefinition(string $id): bool
     {
@@ -599,6 +617,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Identify native scoped declarations eligible for execution-owned seeds.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function isCompiledScopedDefinition(string $id): bool
     {
@@ -636,6 +656,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Identify scope names whose generated cleanup contract requires fallback hooks.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function requiresScopeLeaveHook(string $scope): bool
     {

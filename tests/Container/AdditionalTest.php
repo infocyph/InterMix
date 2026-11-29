@@ -521,8 +521,7 @@ it('applies environment-scoped lifetime/tag overrides', function () {
     $c->options()
         ->setDefinitionMetaForEnv('test', 'svc', LifetimeEnum::Transient, ['env-only'])
         ->setDefinitionMetaForEnv('test', '123', tags: ['env-only'])
-        ->setEnvironment('test')
-        ->end();
+        ->setEnvironment('test');
 
     $a = $c->get('svc');
     $b = $c->get('svc');
@@ -620,8 +619,7 @@ it('isolates singleton definition resolution cache per environment', function ()
     $c->options()
         ->bindInterfaceForEnv('prod', PaymentGateway::class, StripeGateway::class)
         ->bindInterfaceForEnv('test', PaymentGateway::class, PaypalGateway::class)
-        ->setEnvironment('prod')
-        ->end();
+        ->setEnvironment('prod');
     $c->definitions()->bind('gateway', fn() => $c->make(PaymentGateway::class), LifetimeEnum::Singleton);
 
     $prodA = $c->get('gateway');
@@ -645,7 +643,7 @@ it('isolates singleton definition resolution cache per environment', function ()
 
 it('exports a dependency graph from tracer instrumentation', function () {
     $c = new ConfigurationContainer(uniqid('graph_'));
-    $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
+    $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose);
 
     $c->definitions()->bind('dep', fn() => new stdClass());
     $c->definitions()->bind('root', fn(): mixed => $c->get('dep'));
@@ -674,7 +672,7 @@ it('preserves numeric service identifiers as strings in exported graph nodes', f
 
 it('accumulates dependency edge counts and clears graph state', function () {
     $c = new ConfigurationContainer(uniqid('graph_counts_'));
-    $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
+    $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose);
 
     $c->definitions()->bind('dep', fn() => new stdClass(), LifetimeEnum::Transient);
     $c->definitions()->bind('root', fn(): mixed => $c->get('dep'), LifetimeEnum::Transient);

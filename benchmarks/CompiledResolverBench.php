@@ -9,12 +9,10 @@ use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use PhpBench\Attributes\AfterMethods;
-use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
 
-#[BeforeMethods('setUp')]
 #[AfterMethods('tearDown')]
 #[Iterations(7)]
 #[Warmup(1)]
@@ -40,7 +38,7 @@ final class CompiledResolverBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Throwable
      */
-    public function setUp(): void
+    public function __construct()
     {
         $this->artifact = sys_get_temp_dir() . '/intermix-compiled-resolver-bench-' . (string) getmypid() . '.php';
         $source = $this->builder('source', 100);

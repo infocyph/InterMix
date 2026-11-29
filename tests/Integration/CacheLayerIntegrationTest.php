@@ -313,7 +313,8 @@ it('integrates with CacheLayer APCu when available', function () {
 
 it('persists definitions between containers through CacheLayer SQLite', function () {
     if (!extension_loaded('pdo_sqlite')) {
-        expect(extension_loaded('pdo_sqlite'))->toBeFalse();
+        expect(fn(): Cache => Cache::pdo('intermix.missing.sqlite', dsn: 'sqlite::memory:'))
+            ->toThrow(\RuntimeException::class, 'Unable to connect to the PDO cache backend.');
 
         return;
     }
@@ -595,7 +596,8 @@ it('uses CacheLayer 4 tiered storage through the PSR-6 boundary', function (): v
 
 it('uses CacheLayer 4 SQLite through the explicit builder cache contract', function (): void {
     if (!extension_loaded('pdo_sqlite')) {
-        expect(extension_loaded('pdo_sqlite'))->toBeFalse();
+        expect(fn(): Cache => Cache::pdo('intermix.missing.sqlite', dsn: 'sqlite::memory:'))
+            ->toThrow(\RuntimeException::class, 'Unable to connect to the PDO cache backend.');
 
         return;
     }

@@ -17,7 +17,6 @@ require_once __DIR__ . '/../../benchmarks/RuntimeFeaturesBench.php';
 
 it('validates compiled resolver setup and subject results before teardown', function (): void {
     $benchmark = new CompiledResolverBench();
-    $benchmark->setUp();
     $result = new ReflectionProperty($benchmark, 'sink');
     $artifact = new ReflectionProperty($benchmark, 'artifact')->getValue($benchmark);
     if (!is_string($artifact)) {

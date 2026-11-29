@@ -91,12 +91,12 @@ test('Switching between injected and generic calls', function () {
     expect($resolver1)->toBeInstanceOf(InjectedCall::class);
 
     // Switch to generic
-    $container->options()->setOptions(injection: false)->end();
+    $container->options()->setOptions(injection: false);
     $resolver2 = $container->getCurrentResolver();
     expect($resolver2)->toBeInstanceOf(GenericCall::class);
 
     // Switch back to injected
-    $container->options()->setOptions(injection: true)->end();
+    $container->options()->setOptions(injection: true);
     $resolver3 = $container->getCurrentResolver();
     expect($resolver3)->toBeInstanceOf(InjectedCall::class);
 });
