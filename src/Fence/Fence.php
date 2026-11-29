@@ -8,6 +8,7 @@ namespace Infocyph\InterMix\Fence;
 use Infocyph\InterMix\Exceptions\LimitExceededException;
 use Infocyph\InterMix\Exceptions\RequirementException;
 use InvalidArgumentException;
+use ReflectionClass;
 
 trait Fence
 {
@@ -87,12 +88,15 @@ trait Fence
      * Get or create an instance.
      *
      * Consumer constants may select keyed instances and an instance limit;
-     * otherwise keyed storage and an unlimited count are used.
+     * otherwise keyed storage and an unlimited count are used. The concrete class must have
+     * no required constructor arguments; native visibility rules still apply.
      *
      * @param array{extensions?: array<int, string>, classes?: array<int, string>}|null $constraints ['extensions'=>[], 'classes'=>[]]
      * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
      * @throws \Infocyph\InterMix\Exceptions\RequirementException
      * @throws \InvalidArgumentException
+     * @throws \ArgumentCountError
+     * @throws \ReflectionException
      */
     final public static function instance(
         ?string $key = 'default',
@@ -118,7 +122,11 @@ trait Fence
             );
         }
 
-        $created = new static();
+        $constructor = new ReflectionClass($class)->getConstructor();
+        if ($constructor !== null && $constructor->getNumberOfRequiredParameters() > 0) {
+            throw new \ArgumentCountError("Fence requires a zero-argument constructor for {$class}.");
+        }
+        $created = new $class();
         self::$instances[$class][$slot] = $created;
 
         return $created;

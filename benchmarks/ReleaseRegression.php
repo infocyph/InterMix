@@ -11,6 +11,8 @@ use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use RuntimeException;
 
+require_once __DIR__ . '/BenchmarkFiles.php';
+
 final class ReleaseRegressionLeaf {}
 
 final class ReleaseRegression
@@ -52,17 +54,11 @@ final class ReleaseRegression
         if ($autoload === null || $output === null) {
             throw new RuntimeException('--autoload and --output are required for measurement mode.');
         }
-        if (!is_file($autoload)) {
-            throw new RuntimeException("Autoload file is not readable: {$autoload}");
-        }
-
-        require $autoload;
+        require BenchmarkFiles::readable($autoload);
 
         $result = self::measure();
         $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-        if (file_put_contents($output, $encoded) === false) {
-            throw new RuntimeException("Unable to write benchmark output: {$output}");
-        }
+        BenchmarkFiles::write($output, $encoded);
 
         fwrite(STDOUT, $encoded);
     }
@@ -288,7 +284,7 @@ final class ReleaseRegression
      */
     private static function readResult(string $path): array
     {
-        $contents = file_get_contents($path);
+        $contents = file_get_contents(BenchmarkFiles::readable($path));
         if (!is_string($contents)) {
             throw new RuntimeException("Unable to read benchmark result: {$path}");
         }

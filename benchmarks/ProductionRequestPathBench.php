@@ -310,13 +310,13 @@ final class ProductionRequestPathBench
             $fiber = new Fiber(static function () use ($container): void {
                 $container->withinScope(
                     'request',
-                    static function (Container $active): never {
-                        for (;;) {
-                            Fiber::suspend($active->get('root'));
+                    static function (Container $active): void {
+                        while (Fiber::suspend($active->get('root')) === null) {
                         }
                     },
                 );
             });
+            register_shutdown_function(self::closeFiber(...), $fiber);
             $this->sink = $fiber->start();
 
             return;
@@ -356,11 +356,11 @@ final class ProductionRequestPathBench
     {
         static $fiber;
         if (!$fiber instanceof Fiber) {
-            $fiber = new Fiber(static function (): never {
-                for (;;) {
-                    Fiber::suspend(1);
+            $fiber = new Fiber(static function (): void {
+                while (Fiber::suspend(1) === null) {
                 }
             });
+            register_shutdown_function(self::closeFiber(...), $fiber);
             $this->sink = $fiber->start();
 
             return;
@@ -418,13 +418,13 @@ final class ProductionRequestPathBench
             $fiber = new Fiber(static function () use ($runtime): void {
                 $runtime->withinScope(
                     'request',
-                    static function (ProductionContainer $active): never {
-                        for (;;) {
-                            Fiber::suspend($active->get('root'));
+                    static function (ProductionContainer $active): void {
+                        while (Fiber::suspend($active->get('root')) === null) {
                         }
                     },
                 );
             });
+            register_shutdown_function(self::closeFiber(...), $fiber);
             $this->sink = $fiber->start();
 
             return;
@@ -466,6 +466,20 @@ final class ProductionRequestPathBench
     {
         if ($this->sink !== null || ProductionRequestStaticMethod::$value !== 1) {
             throw new \RuntimeException('Compiled static method did not execute as expected.');
+        }
+    }
+
+    /**
+     * Finish suspended benchmark Fibers outside the measured workload.
+     *
+     * @phpstan-param Fiber<mixed, mixed, mixed, mixed> $fiber
+     * @psalm-param Fiber $fiber
+     * @throws \RuntimeException
+     */
+    private static function closeFiber(Fiber $fiber): void
+    {
+        if ($fiber->isSuspended() && ($fiber->resume(true) !== null || !$fiber->isTerminated())) {
+            throw new \RuntimeException('Benchmark Fiber did not finish on shutdown.');
         }
     }
 

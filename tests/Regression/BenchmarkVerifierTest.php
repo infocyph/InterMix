@@ -203,3 +203,40 @@ it('verifies host acceptance dispatch uses the bound request identity', function
     $leaf->marker = 'updated';
     expect($handler->handle($leaf))->toBe('second:updated');
 });
+
+it('exercises both creation and resumption of all persistent benchmark Fibers', function (): void {
+    $benchmark = new ProductionRequestPathBench();
+    for ($index = 0; $index < 2; ++$index) {
+        $benchmark->benchDynamicScopedFiber();
+        $benchmark->verifyResult();
+        $benchmark->benchProductionScopedFiber();
+        $benchmark->verifyResult();
+        $benchmark->benchFiberResumeBaseline();
+        $benchmark->verifyResult();
+    }
+});
+
+it('restricts benchmark result files to local regular paths', function (): void {
+    $directory = sys_get_temp_dir() . '/intermix-benchmark-files-' . bin2hex(random_bytes(8));
+    mkdir($directory, 0700);
+    $file = $directory . '/result.json';
+    $link = $directory . '/link.json';
+    try {
+        BenchmarkFiles::write($file, 'first');
+        expect(BenchmarkFiles::readable($file))->toBe(realpath($file));
+        BenchmarkFiles::write($file, 'second');
+        expect(file_get_contents($file))->toBe('second');
+        symlink($file, $link);
+        expect(fn() => BenchmarkFiles::write($link, 'unexpected'))->toThrow(RuntimeException::class)
+            ->and(fn() => BenchmarkFiles::readable('data:text/plain,unexpected'))->toThrow(RuntimeException::class)
+            ->and(fn() => BenchmarkFiles::write('data://text/plain,unexpected', 'unexpected'))->toThrow(RuntimeException::class)
+            ->and(file_get_contents($file))->toBe('second');
+    } finally {
+        foreach ([$link, $file] as $path) {
+            if (is_link($path) || is_file($path)) {
+                unlink($path);
+            }
+        }
+        rmdir($directory);
+    }
+});

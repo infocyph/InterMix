@@ -6,6 +6,8 @@ namespace Infocyph\InterMix\Benchmarks;
 
 use RuntimeException;
 
+require_once __DIR__ . '/BenchmarkFiles.php';
+
 /**
  * @phpstan-type HostAcceptanceResult array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: bool, expected_failures: int, expected_cancellations: int, idle_windows: int, rss_growth_bytes: int, php_memory_growth_bytes: int}
  * @psalm-type HostAcceptanceResult = array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: bool, expected_failures: int, expected_cancellations: int, idle_windows: int, rss_growth_bytes: int, php_memory_growth_bytes: int}
@@ -284,7 +286,7 @@ final class HostAcceptanceCompare
      */
     private static function read(string $path): array
     {
-        $contents = file_get_contents($path);
+        $contents = file_get_contents(BenchmarkFiles::readable($path));
         if (!is_string($contents)) {
             throw new RuntimeException("Unable to read acceptance result: {$path}");
         }

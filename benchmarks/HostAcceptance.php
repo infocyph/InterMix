@@ -11,6 +11,8 @@ use ReflectionMethod;
 use RuntimeException;
 use Throwable;
 
+require_once __DIR__ . '/BenchmarkFiles.php';
+
 final class HostAcceptanceDynamicMarker
 {
     public string $marker = 'dynamic';
@@ -77,11 +79,7 @@ final class HostAcceptance
         if (!in_array($mode, ['dynamic', 'production', 'hybrid'], true)) {
             throw new RuntimeException('Mode must be dynamic, production, or hybrid.');
         }
-        if (!is_file($autoload)) {
-            throw new RuntimeException('Autoload file is not readable: ' . $autoload);
-        }
-
-        require $autoload;
+        require BenchmarkFiles::readable($autoload);
 
         $runtime = self::runtime($mode);
         $calls = self::runtimeCalls($runtime, $mode);
@@ -89,9 +87,7 @@ final class HostAcceptance
 
         $result = self::measure($calls, $duration, $concurrency, $soak);
         $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-        if (file_put_contents($output, $encoded) === false) {
-            throw new RuntimeException('Unable to write host acceptance output: ' . $output);
-        }
+        BenchmarkFiles::write($output, $encoded);
 
         fwrite(STDOUT, $encoded);
     }
@@ -116,9 +112,7 @@ final class HostAcceptance
                     'request',
                     static function () use ($calls): never {
                         ($calls['get'])(HostAcceptanceHandler::class);
-                        Fiber::suspend();
-
-                        throw new RuntimeException('Cancellation probe resumed unexpectedly.');
+                        throw new RuntimeException('Cancellation probe resumed unexpectedly: ' . get_debug_type(Fiber::suspend()));
                     },
                     [HostAcceptanceRequest::class => $request],
                 );
@@ -394,7 +388,9 @@ final class HostAcceptance
                                     throw new RuntimeException('Hybrid fallback returned an invalid marker.');
                                 }
                             }
-                            Fiber::suspend();
+                            if (Fiber::suspend() !== null) {
+                                throw new RuntimeException('Host acceptance Fiber received an unexpected resume value.');
+                            }
 
                             return ($calls['dispatch'])([$handler, 'handle']);
                         },
