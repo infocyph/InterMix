@@ -121,7 +121,7 @@ if (!function_exists('retry')) {
 
             if ($sleep > 0) {
                 usleep($sleep * 1000);
-                $sleep = (int) ($sleep * max($backoff, 0.0));
+                $sleep = (int) ((float) $sleep * max($backoff, 0.0));
             }
         }
 

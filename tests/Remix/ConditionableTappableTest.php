@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Infocyph\InterMix\Remix\ConditionableTappable;
+use Infocyph\InterMix\Remix\ConditionalProxy;
 
 /* Dummy model ---------------------------------------------------- */
 
@@ -42,12 +43,15 @@ it('unless() executes only on falsy', function () {
 it('proxy captures property for condition', function () {
     $u = new UserStub();
     $u->active = true;
-    $u->when()->active->activate();     // executes, property == truthy
-    expect($u->active)->toBeTrue();
+    $proxy = testRequireInstance($u->when(), ConditionalProxy::class);
+    $captured = testRequireInstance($proxy->active, ConditionalProxy::class);
+    expect($captured->__call('activate', []))->toBe($u);
 });
 
 it('proxy captures method for condition', function () {
     $u = new UserStub();
-    $u->when()->isActive()->status = 'ok';
+    $proxy = testRequireInstance($u->when(), ConditionalProxy::class);
+    $captured = testRequireInstance($proxy->__call('isActive', []), ConditionalProxy::class);
+    $captured->status = 'ok';
     expect($u->status)->toBe('');       // isActive()==false so branch skipped
 });

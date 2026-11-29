@@ -56,7 +56,7 @@ it('shares one dynamic logical scope through Runwire task-local snapshots', func
 
                     return $container->withinScopeContext(
                         $captured,
-                        static fn(Container $active): object => $active->get('leaf'),
+                        static fn(Container $active): object => testRequireInstance($active->get('leaf'), RunwireIntegrationScopedLeaf::class),
                     );
                 });
             };

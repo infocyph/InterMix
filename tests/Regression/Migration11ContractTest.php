@@ -24,6 +24,7 @@ final class Migration11Service
 
 final class Migration11Provider implements ServiceProviderInterface
 {
+    /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
     #[\Override]
     public function register(ContainerBuilder $builder): void
     {
@@ -45,13 +46,13 @@ it('executes the documented builder runtime and scope migration', function (): v
 
     $runtime = $builder->build();
 
-    expect($runtime)->toBeInstanceOf(RuntimeContainerInterface::class)
-        ->and($runtime->get('migration.provider'))->toBe('ready');
+    testRequireInstance($runtime, RuntimeContainerInterface::class);
+    expect($runtime->get('migration.provider'))->toBe('ready');
 
     $request = new Migration11Request('request-1');
     $result = $runtime->withinScope(
         'request-1',
-        static function (RuntimeContainerInterface $active) use ($request): array {
+        static function (RuntimeContainerInterface $active): array {
             $service = $active->get(Migration11Service::class);
             $again = $active->get(Migration11Service::class);
             $tagged = iterator_to_array($active->tagged('migration.request'));

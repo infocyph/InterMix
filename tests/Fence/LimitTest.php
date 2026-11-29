@@ -18,8 +18,9 @@ test('it creates instances up to the defined limit', function () {
     $first  = LimitTraitTest::instance('first');
     $second = LimitTraitTest::instance('second');
 
-    expect($first)->toBeInstanceOf(LimitTraitTest::class)
-        ->and($second)->toBeInstanceOf(LimitTraitTest::class);
+    testRequireInstance($first, LimitTraitTest::class);
+    testRequireInstance($second, LimitTraitTest::class);
+    expect($first)->not->toBe($second);
 });
 
 test('it throws an exception when exceeding the limit', function () {
@@ -39,7 +40,10 @@ test('it allows setting a new limit', function () {
     $two   = LimitTraitTest::instance('two');
     $three = LimitTraitTest::instance('three');
 
-    expect($three)->toBeInstanceOf(LimitTraitTest::class);
+    testRequireInstance($three, LimitTraitTest::class);
+    expect($one)->not->toBe($two)
+        ->and($two)->not->toBe($three)
+        ->and($one)->not->toBe($three);
 });
 
 test('clearInstances preserves an override while reset restores the declared limit', function () {

@@ -200,6 +200,7 @@ test('Method injection with leftover parameters that are not variadic', function
 */
 final class InjectUnknownParam
 {
+    /** @return array{basic: BasicClass, another: string} */
     #[\Infocyph\InterMix\DI\Attribute\Inject('unknown.ref')]
     public function doSomething(BasicClass $basic, string $another): array
     {
@@ -225,6 +226,9 @@ test('global DI lookup helpers are removed', function () {
 });
 test('composer autoload files does not include global helpers by default', function () {
     $composer = json_decode((string) file_get_contents(__DIR__ . '/../../composer.json'), true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($composer)) {
+        throw new \RuntimeException('Expected a Composer configuration array.');
+    }
     $autoload = is_array($composer['autoload'] ?? null) ? $composer['autoload'] : [];
     $files = is_array($autoload['files'] ?? null) ? $autoload['files'] : [];
 

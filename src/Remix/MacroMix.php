@@ -108,7 +108,7 @@ trait MacroMix
         $macros = [];
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             $docComment = $method->getDocComment();
-            if ($docComment && preg_match('/@Macro\("(\w+)"\)/', $docComment, $matches)) {
+            if ($docComment !== false && preg_match('/@Macro\("(\w+)"\)/', $docComment, $matches) === 1) {
                 $macroName = $matches[1];
                 if (!$method->isStatic() && $instance === null) {
                     throw new InvalidArgumentException(

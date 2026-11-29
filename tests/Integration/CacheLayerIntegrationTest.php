@@ -139,6 +139,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
     }
 
     /**
+     * @return iterable<string, CacheItemInterface>
      * @throws \RuntimeException
      */
     #[\Override]

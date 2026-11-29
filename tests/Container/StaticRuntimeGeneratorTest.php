@@ -47,6 +47,7 @@ final class StaticRuntimeMethodConsumer
         $this->service = $service;
     }
 
+    /** @throws \RuntimeException */
     public function invoke(#[Inject(StaticRuntimeContract::class)] mixed $service): StaticRuntimeContract
     {
         return testRequireInstance($service, StaticRuntimeContract::class);
@@ -120,8 +121,6 @@ it('specializes singleton identity inside the generated runtime', function () {
 });
 
 it('rejects unknown identifiers using the PSR not-found contract', function () {
-    expect(is_a(NotFoundException::class, NotFoundExceptionInterface::class, true))->toBeTrue();
-
     $container = new ConfigurationContainer(uniqid('static_runtime_not_found_'));
     $container->singleton(StaticRuntimeLeaf::class);
 
@@ -132,7 +131,8 @@ it('rejects unknown identifiers using the PSR not-found contract', function () {
             $path,
         )['runtime'];
 
-        expect(fn(): mixed => $runtime->get('missing'))->toThrow(NotFoundException::class);
+        expect(fn(): mixed => $runtime->get('missing'))->toThrow(NotFoundException::class)
+            ->and(fn(): mixed => $runtime->get('missing'))->toThrow(NotFoundExceptionInterface::class);
     } finally {
         removeStaticRuntimeArtifact($path);
     }

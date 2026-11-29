@@ -12,7 +12,11 @@ use Reflector;
 
 final class LogicOnlyAttrResolver implements AttributeResolverInterface
 {
-    /** @throws \InvalidArgumentException */
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Psr\Container\ContainerExceptionInterface
+     */
     #[\Override]
     public function resolve(object $attributeInstance, Reflector $target, RuntimeContainerInterface $container): AttributeResolution
     {

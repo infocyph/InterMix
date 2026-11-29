@@ -71,7 +71,7 @@ final readonly class GenericCall
 
         $explicitMethod = is_string($method) && $method !== '';
         $method ??= $this->readNestedString($classResource, ['method', 'on']) ?? $this->repository->getDefaultMethod();
-        if (!$method || !method_exists($instance, $method)) {
+        if ($method === null || $method === '' || $method === '0' || !method_exists($instance, $method)) {
             if ($explicitMethod) {
                 throw new ContainerException('Method ' . $instance::class . "::{$method}() does not exist.");
             }

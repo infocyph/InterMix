@@ -17,6 +17,7 @@ final class NamespacedClosureFactory
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     public static function invoke(Container $container): array
     {
