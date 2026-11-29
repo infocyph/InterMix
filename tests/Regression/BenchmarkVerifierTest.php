@@ -235,3 +235,12 @@ it('rejects unsafe benchmark identity fields', function (): void {
         ->and(fn() => BenchmarkInput::phpVersion('8.6.0<script>'))->toThrow(RuntimeException::class)
         ->and(fn() => BenchmarkInput::mode('unknown'))->toThrow(RuntimeException::class);
 });
+
+it('rejects an uninjected private-property benchmark fixture before accepting injected results', function (): void {
+    $fixture = new ProductionRequestPrivateInject();
+    expect($fixture->value(...))->toThrow(RuntimeException::class, 'has not been injected');
+
+    $benchmark = new ProductionRequestPathBench();
+    $benchmark->benchCompiledPrivateInject();
+    $benchmark->verifyPrivateInjectResult();
+});

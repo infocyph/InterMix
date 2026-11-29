@@ -817,11 +817,12 @@ final class ProductionRequestNode10 {}
 final class ProductionRequestPrivateInject
 {
     #[Inject]
-    private ProductionRequestLeaf $leaf;
+    private ?ProductionRequestLeaf $leaf = null;
 
+    /** @throws \RuntimeException */
     public function value(): int
     {
-        return $this->leaf->value();
+        return ($this->leaf ?? throw new \RuntimeException('Private property has not been injected.'))->value();
     }
 }
 

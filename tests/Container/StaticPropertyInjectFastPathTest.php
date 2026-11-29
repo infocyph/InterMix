@@ -10,11 +10,12 @@ final class StaticPrivateInjectDependency {}
 final class StaticPrivateInjectConsumer
 {
     #[Inject]
-    private StaticPrivateInjectDependency $dependency;
+    private ?StaticPrivateInjectDependency $dependency = null;
 
+    /** @throws \RuntimeException */
     public function dependency(): StaticPrivateInjectDependency
     {
-        return $this->dependency;
+        return $this->dependency ?? throw new RuntimeException('Private property has not been injected.');
     }
 }
 
@@ -44,6 +45,12 @@ function removeStaticPropertyInjectArtifact(string $path): void
 }
 
 it('keeps compile-known private Inject dependencies out of attribute resolution islands', function () {
+    $unbound = new StaticPrivateInjectConsumer();
+    $uninitialized = new StaticReadonlyInjectConsumer();
+    expect($unbound->dependency(...))->toThrow(RuntimeException::class, 'has not been injected')
+        ->and(new ReflectionProperty($uninitialized, 'dependency')->isInitialized($uninitialized))->toBeFalse();
+
+
     $builder = ContainerBuilder::create(uniqid('private_property_inject_'));
     $builder->enablePropertyAttributes();
     $builder->autowire(StaticPrivateInjectDependency::class, StaticPrivateInjectDependency::class)
