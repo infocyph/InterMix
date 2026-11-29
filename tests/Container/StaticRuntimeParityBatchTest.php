@@ -85,10 +85,9 @@ it('compiles deterministic property attributes when property attributes are enab
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
         $stable = $runtime->get(StaticBatchStableService::class);
-        $attributed = $runtime->get('attributed');
+        $attributed = testRequireInstance($runtime->get('attributed'), StaticBatchAttributedPropertyService::class);
 
         expect($report['compiled'])->toContain(StaticBatchStableService::class, 'attributed')
-            ->and($attributed)->toBeInstanceOf(StaticBatchAttributedPropertyService::class)
             ->and($attributed->stable)->toBe($stable);
     } finally {
         removeStaticBatchArtifact($path);
@@ -104,7 +103,7 @@ it('uses the compiled service for calls to known definition ids', function () {
     try {
         $builder->compile($path);
         $runtime = $builder->production($path);
-        $service = $runtime->get('callable');
+        $service = testRequireInstance($runtime->get('callable'), StaticBatchCallableService::class);
 
         expect($runtime->get('callable'))->toBe($service)
             ->and($runtime->invoke([$service, 'ping']))->toBe('pong');
@@ -120,13 +119,13 @@ it('keeps explicit runtime factories as isolated dynamic services', function () 
         ->factory(
             'factory',
             static fn(Container $runtime): object => new StaticBatchDynamicConsumer(
-                $runtime->get(StaticBatchStableService::class),
+                testRequireInstance($runtime->get(StaticBatchStableService::class), StaticBatchStableService::class),
             ),
         )
         ->factory(
             'closure',
             static fn(Container $runtime): object => new StaticBatchDynamicConsumer(
-                $runtime->get(StaticBatchStableService::class),
+                testRequireInstance($runtime->get(StaticBatchStableService::class), StaticBatchStableService::class),
             ),
         );
 
@@ -135,13 +134,11 @@ it('keeps explicit runtime factories as isolated dynamic services', function () 
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
         $stable = $runtime->get(StaticBatchStableService::class);
-        $factory = $runtime->get('factory');
-        $closure = $runtime->get('closure');
+        $factory = testRequireInstance($runtime->get('factory'), StaticBatchDynamicConsumer::class);
+        $closure = testRequireInstance($runtime->get('closure'), StaticBatchDynamicConsumer::class);
 
         expect($report['compiled'])->toContain(StaticBatchStableService::class)
             ->and($report['compiled'])->not->toContain('factory', 'closure')
-            ->and($factory)->toBeInstanceOf(StaticBatchDynamicConsumer::class)
-            ->and($closure)->toBeInstanceOf(StaticBatchDynamicConsumer::class)
             ->and($factory->stable)->toBe($stable)
             ->and($closure->stable)->toBe($stable)
             ->and($runtime->get(StaticBatchStableService::class))->toBe($stable);
@@ -160,10 +157,9 @@ it('falls back for arbitrary autowireable classes without replacing compiled sta
         $builder->compile($path);
         $runtime = $builder->production($path);
         $stable = $runtime->get(StaticBatchStableService::class);
-        $dynamic = $runtime->make(StaticBatchDynamicConsumer::class);
+        $dynamic = testRequireInstance($runtime->make(StaticBatchDynamicConsumer::class), StaticBatchDynamicConsumer::class);
 
-        expect($dynamic)->toBeInstanceOf(StaticBatchDynamicConsumer::class)
-            ->and($dynamic->stable)->toBe($stable)
+        expect($dynamic->stable)->toBe($stable)
             ->and($runtime->get(StaticBatchStableService::class))->toBe($stable);
     } finally {
         removeStaticBatchArtifact($path);

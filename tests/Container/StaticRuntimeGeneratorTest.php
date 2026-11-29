@@ -63,17 +63,16 @@ it('generates direct transient service graphs without a runtime repository', fun
         );
         $runtime = $generated['runtime'];
 
-        $first = $runtime->get('root');
-        $second = $runtime->get('root');
+        $first = testRequireInstance($runtime->get('root'), StaticRuntimeRoot::class);
+        $second = testRequireInstance($runtime->get('root'), StaticRuntimeRoot::class);
+        testRequireInstance($first->middle, StaticRuntimeMiddle::class);
+        testRequireInstance($first->middle->leaf, StaticRuntimeLeaf::class);
 
         expect($generated['compiled'])->toContain(
             StaticRuntimeLeaf::class,
             StaticRuntimeMiddle::class,
             'root',
         )
-            ->and($first)->toBeInstanceOf(StaticRuntimeRoot::class)
-            ->and($first->middle)->toBeInstanceOf(StaticRuntimeMiddle::class)
-            ->and($first->middle->leaf)->toBeInstanceOf(StaticRuntimeLeaf::class)
             ->and($second)->not->toBe($first)
             ->and($second->middle)->not->toBe($first->middle)
             ->and($runtime->has('root'))->toBeTrue()
@@ -160,10 +159,9 @@ it('folds deterministic contextual class bindings into the static graph', functi
             DefinitionGraph::from($container->getRepository()),
             $path,
         );
-        $consumer = $generated['runtime']->get('consumer');
+        $consumer = testRequireInstance($generated['runtime']->get('consumer'), StaticRuntimeContractConsumer::class);
 
         expect($generated['compiled'])->toContain('consumer', StaticRuntimeContextService::class)
-            ->and($consumer)->toBeInstanceOf(StaticRuntimeContractConsumer::class)
             ->and($consumer->service)->toBeInstanceOf(StaticRuntimeContextService::class);
     } finally {
         removeStaticRuntimeArtifact($path);
@@ -186,10 +184,9 @@ it('folds the active environment interface binding into the static graph', funct
             DefinitionGraph::from($container->getRepository()),
             $path,
         );
-        $consumer = $generated['runtime']->get('consumer');
+        $consumer = testRequireInstance($generated['runtime']->get('consumer'), StaticRuntimeContractConsumer::class);
 
         expect($generated['compiled'])->toContain('consumer', StaticRuntimeEnvironmentService::class)
-            ->and($consumer)->toBeInstanceOf(StaticRuntimeContractConsumer::class)
             ->and($consumer->service)->toBeInstanceOf(StaticRuntimeEnvironmentService::class);
     } finally {
         removeStaticRuntimeArtifact($path);
