@@ -555,25 +555,43 @@ it('does not reset a sequential owner scope from a Fiber without its own scope',
     }
 })->with(['dynamic', 'compiled']);
 
-it('does not expose or close a sequential scope from an idle dynamic Fiber', function (): void {
-    $container = ContainerBuilder::create()
+it('does not expose or close a sequential scope from an idle Fiber', function (string $mode): void {
+    $builder = ContainerBuilder::create()
         ->autowire('leaf', ExecutionContextScopedLeaf::class, lifetime: LifetimeEnum::Scoped)
-        ->autowire('seeded', ExecutionContextScopedLeaf::class, lifetime: LifetimeEnum::Scoped)
-        ->build();
+        ->autowire('seeded', ExecutionContextScopedLeaf::class, lifetime: LifetimeEnum::Scoped);
+    $path = executionContextArtifactPath();
     $seed = new ExecutionContextScopedLeaf();
 
-    $container->withinScope('request', static function (RuntimeContainerInterface $active) use ($seed): void {
-        $leaf = testRequireInstance($active->get('leaf'), ExecutionContextScopedLeaf::class);
-        $idle = new Fiber(static function () use ($active): void {
-            expect(fn(): mixed => $active->get('leaf'))
-                ->toThrow(\Infocyph\InterMix\Exceptions\ContainerException::class)
-                ->and(fn(): mixed => $active->get('seeded'))
-                ->toThrow(\Infocyph\InterMix\Exceptions\ContainerException::class);
-            testLeaveScope($active);
-        });
-        $idle->start();
+    try {
+        if ($mode === 'compiled') {
+            $report = $builder->compile($path, strict: true);
+            $container = $builder->productionPrevalidated($path, $report['digest']);
+        } else {
+            $container = $builder->build();
+        }
 
-        expect($active->get('leaf'))->toBe($leaf)
-            ->and($active->get('seeded'))->toBe($seed);
-    }, ['seeded' => $seed]);
-});
+        $container->withinScope('request', static function (RuntimeContainerInterface $active) use ($seed): void {
+            $leaf = testRequireInstance($active->get('leaf'), ExecutionContextScopedLeaf::class);
+            $idle = new Fiber(static function () use ($active): void {
+                expect(fn(): mixed => $active->get('leaf'))
+                    ->toThrow(\Infocyph\InterMix\Exceptions\ContainerException::class)
+                    ->and(fn(): mixed => $active->get('seeded'))
+                    ->toThrow(\Infocyph\InterMix\Exceptions\ContainerException::class);
+                testLeaveScope($active);
+            });
+            $idle->start();
+
+            expect($active->get('leaf'))->toBe($leaf)
+                ->and($active->get('seeded'))->toBe($seed);
+        }, ['seeded' => $seed]);
+    } finally {
+        removeExecutionContextArtifact($path);
+        if (isset($report)) {
+            $directory = dirname($report['artifact']);
+            unlink($report['artifact']);
+            unlink($directory . '/manifest.json');
+            rmdir($directory);
+            rmdir($path . '.builds');
+        }
+    }
+})->with(['dynamic', 'compiled']);

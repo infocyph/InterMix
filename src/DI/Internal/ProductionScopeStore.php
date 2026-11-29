@@ -172,9 +172,7 @@ final class ProductionScopeStore
             return $sequentialScope;
         }
 
-        $state = $this->states[$context] ??= new ProductionExecutionScopeState();
-
-        return $state->current ??= new ScopeState('root');
+        return $this->states[$context]->current ?? new ScopeState('root');
     }
 
     /**

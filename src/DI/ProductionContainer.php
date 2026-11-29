@@ -345,11 +345,11 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      */
     final protected function compiledScope(): ScopeState
     {
-        if (!$this->contextScopesActive || !$this->productionScopes instanceof ProductionScopeStore) {
-            return $this->scope;
+        if ($this->productionScopes instanceof ProductionScopeStore) {
+            return $this->productionScopes->current($this->scope);
         }
 
-        return $this->productionScopes->current($this->scope);
+        return ExecutionContext::id() === null ? $this->scope : new ScopeState('root');
     }
 
     /**
@@ -403,7 +403,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         string $id,
         callable $resolver,
     ): mixed {
-        if (!$this->contextScopesActive) {
+        if ($scope === $this->scope || !$this->productionScopes instanceof ProductionScopeStore) {
             return $scope->resolved[$slot] = $resolver();
         }
 
@@ -459,8 +459,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
             $this->scope = new ScopeState($scope, $this->scope, $seeds, $instances);
         } else {
             $this->scopeStore()->enter($context, $scope, $seeds, $instances);
-            $this->refreshScopeActivity();
         }
+        $this->refreshScopeActivity();
 
         $this->fallback?->enterScope($scope, $fallbackInstances);
 
@@ -631,17 +631,21 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      */
     final protected function leaveScope(): static
     {
-        if (!$this->contextScopesActive || !$this->productionScopes instanceof ProductionScopeStore) {
+        $context = $this->productionScopes?->activeContext() ?? ExecutionContext::id();
+        if ($context === null) {
             $this->leaveSequentialScope(true);
 
             return $this;
         }
 
-        $this->scope = $this->productionScopes->leaveCurrent(
-            $this->scope,
-            fn(ScopeState $closing) => $this->beforeScopeClose($closing, true),
-        );
-        $this->refreshScopeActivity();
+        try {
+            $this->scope = $this->productionScopes?->leaveCurrent(
+                $this->scope,
+                fn(ScopeState $closing) => $this->beforeScopeClose($closing, true),
+            ) ?? $this->scope;
+        } finally {
+            $this->refreshScopeActivity();
+        }
 
         return $this;
     }
@@ -880,13 +884,14 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         } finally {
             $closing->close();
             $this->scope = $parent;
+            $this->refreshScopeActivity();
         }
     }
 
     private function refreshScopeActivity(): void
     {
-        $this->contextScopesActive = $this->productionScopes instanceof ProductionScopeStore
-            && !$this->productionScopes->isEmpty();
+        $this->contextScopesActive = $this->scope->name !== 'root'
+            || ($this->productionScopes instanceof ProductionScopeStore && !$this->productionScopes->isEmpty());
     }
 
     /**
