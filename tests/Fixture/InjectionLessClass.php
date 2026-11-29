@@ -6,8 +6,8 @@ namespace Infocyph\InterMix\Tests\Fixture;
 
 final class InjectionLessClass
 {
-    public string $internalProperty;
-    public static string $staticProperty;
+    public ?string $internalProperty = null;
+    public static ?string $staticProperty = null;
 
     public function __construct(private string $id)
     {

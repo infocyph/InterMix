@@ -149,7 +149,7 @@ it('retrieves all registered macros', function () {
 
 it('throws when calling an undefined macro', function () {
     $object = new MacroTestClass();
-    expect(fn (): mixed => $object->undefinedMacro())
+    expect(fn (): mixed => $object->__call('undefinedMacro', []))
         ->toThrow(Exception::class, sprintf(
             'Method %s::undefinedMacro does not exist.',
             MacroTestClass::class

@@ -208,6 +208,7 @@ test('Property Injection: ParentPropertyClass & PropertyClass', function () {
         ->toBe('assigned_value')
         ->and($obj->something)->toBe('127.0.0.1')
         ->and($obj->getDbPort())->toBe('54321')
+        ->and($obj->classA)->toBeInstanceOf(ClassA::class)
         ->and($obj->yesterday)->toBe(strtotime('last monday'))
         ->and($obj->yesterdayFromADate)->toBe(strtotime('last monday', 1678786990))
         ->and($obj->getStaticValue())->toBe('someStatic');
@@ -231,6 +232,7 @@ test('Property Injection: NotificationService -> logger', function () {
 
     /** @var NotificationService $service */
     $service = $container->get(NotificationService::class);
+    expect($service->logger)->toBeInstanceOf(FileLogger::class);
     $service->notify('Test message');
 
     expect(TestLoggerStorage::$logs[0])->toContain('Notification: Test message');

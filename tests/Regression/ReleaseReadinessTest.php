@@ -503,7 +503,8 @@ it('locks attribute resolver resolver hook and option mutation', function () {
 it('does not expose private Container methods through magic calls', function () {
     $container = releaseContainer('proxy');
 
-    expect(fn(): mixed => $container->parseClassMethodParts('strlen', '::'))->toThrow(Error::class);
+    $method = 'parseClassMethodParts';
+    expect(is_callable([$container, $method]))->toBeFalse();
 });
 
 it('enforces explicit and bounded Closure deserialization', function () {
@@ -537,7 +538,7 @@ it('keeps MacroMix construction and mutation boundaries explicit', function () {
     ReleaseMacroHost::macro('instanceOnly', function (): string {
         return 'bound';
     });
-    expect(fn(): mixed => ReleaseMacroHost::instanceOnly())->toThrow(BadMethodCallException::class, 'Cannot call non-static macro');
+    expect(fn(): mixed => ReleaseMacroHost::__callStatic('instanceOnly', []))->toThrow(BadMethodCallException::class, 'Cannot call non-static macro');
 
     $date = new DateTimeImmutable();
     ReleaseMacroHost::macro('unboundInternal', $date->format(...));

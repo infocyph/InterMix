@@ -7,6 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 use Infocyph\InterMix\DI\Attribute\Inject;
 
 /**
+ * @property-read ClassA|null $classA
  * @property-read string $nothing
  * @property-read string $something
  * @property-read int $yesterday
@@ -16,19 +17,19 @@ final class PropertyClass extends ParentPropertyClass
 {
     public static string $staticValue;
 
-    private string $nothing;
+    private string $nothing = '';
 
     #[Inject]
-    private ClassA $classA;
+    private ?ClassA $classA = null;
 
     #[Inject('db.host')]
-    private string $something;
+    private string $something = '';
 
     #[Inject(strtotime: 'last monday')]
-    private int $yesterday;
+    private int $yesterday = 0;
 
     #[Inject(strtotime: ['last monday', 1678786990])]
-    private int $yesterdayFromADate;
+    private int $yesterdayFromADate = 0;
 
     public function __get(string $key): mixed
     {

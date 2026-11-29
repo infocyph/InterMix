@@ -383,7 +383,7 @@ it('offers the same sugar directly on DefinitionManager', function () {
     $def = $c->definitions();
 
     // (1) property assignment on the manager
-    $def->fooSvc = fn(): stdClass => new stdClass();
+    $def->__set('fooSvc', fn(): stdClass => new stdClass());
 
     // (2) array assignment
     $def['barSvc'] = fn(): string => 'BAR';
@@ -393,7 +393,7 @@ it('offers the same sugar directly on DefinitionManager', function () {
         ->toBeInstanceOf(stdClass::class)
         ->and($c->get('barSvc'))->toBe('BAR')
         ->and($def('fooSvc'))->toBe($c->get('fooSvc'))
-        ->and($def->barSvc)->toBe('BAR')
+        ->and($def->__get('barSvc'))->toBe('BAR')
         ->and($def['fooSvc'])->toBeInstanceOf(stdClass::class);
 
     // ------------- resolve directly through manager -------------

@@ -101,7 +101,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(500)]
-    #[AfterMethods('verifyResult')]
+    #[AfterMethods('verifyPrivateInjectResult')]
     public function benchCompiledPrivateInject(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -307,7 +307,7 @@ final class ProductionRequestPathBench
             $container = ContainerBuilder::create($this->alias('dynamic-fiber'))
                 ->autowire('root', ProductionRequestRoot::class, lifetime: LifetimeEnum::Scoped)
                 ->build();
-            $fiber = new Fiber(static function () use ($container): never {
+            $fiber = new Fiber(static function () use ($container): void {
                 $container->withinScope(
                     'request',
                     static function (Container $active): never {
@@ -316,8 +316,6 @@ final class ProductionRequestPathBench
                         }
                     },
                 );
-
-                throw new \RuntimeException('Suspended scope returned unexpectedly.');
             });
             $this->sink = $fiber->start();
 
@@ -417,7 +415,7 @@ final class ProductionRequestPathBench
         static $fiber;
         if (!$fiber instanceof Fiber) {
             $runtime = $this->threeNodeRuntime(LifetimeEnum::Scoped, 'production-fiber');
-            $fiber = new Fiber(static function () use ($runtime): never {
+            $fiber = new Fiber(static function () use ($runtime): void {
                 $runtime->withinScope(
                     'request',
                     static function (ProductionContainer $active): never {
@@ -426,8 +424,6 @@ final class ProductionRequestPathBench
                         }
                     },
                 );
-
-                throw new \RuntimeException('Suspended scope returned unexpectedly.');
             });
             $this->sink = $fiber->start();
 
@@ -445,6 +441,15 @@ final class ProductionRequestPathBench
         static $runtime;
         $runtime ??= $this->methodRuntime(ProductionRequestRuntimeIsland::class, 'runtime-island');
         $this->sink = $runtime->get('runtime-island');
+    }
+
+    /** @throws \RuntimeException */
+    public function verifyPrivateInjectResult(): void
+    {
+        if (!$this->sink instanceof ProductionRequestPrivateInject || $this->sink->value() !== 1) {
+            throw new \RuntimeException('Compiled private property was not injected.');
+        }
+        $this->sink = null;
     }
 
     /** @throws \RuntimeException */

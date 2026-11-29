@@ -143,7 +143,7 @@ it('validates production request path benchmark subjects outside the timed runne
     $benchmark->verifyResult();
 
     $benchmark->benchCompiledPrivateInject();
-    $benchmark->verifyResult();
+    $benchmark->verifyPrivateInjectResult();
 
     $benchmark->benchCompiledPublicMethodPath();
     $benchmark->verifyResult();

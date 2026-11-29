@@ -37,6 +37,7 @@ final class GeneratedBoundaryRuntime extends ProductionContainer
         return $this->runtimeSelfOrFallbackHas($id);
     }
 
+    /** @throws \Throwable */
     public function hydrate(GeneratedBoundaryTarget $target): mixed
     {
         $this->applyCompiledRuntimePropertyAttribute($target, GeneratedBoundaryTarget::class, 'dependency');
@@ -44,6 +45,7 @@ final class GeneratedBoundaryRuntime extends ProductionContainer
         return $this->invokeCompiledRuntimeMethod($target, GeneratedBoundaryTarget::class, 'boot');
     }
 
+    /** @throws \Throwable */
     public function guardedSingleton(): mixed
     {
         return $this->resolveCompiledSingleton(function (): never {
@@ -53,11 +55,13 @@ final class GeneratedBoundaryRuntime extends ProductionContainer
         });
     }
 
+    /** @throws ContainerException */
     public function assertScopeAvailable(): void
     {
         $this->assertCompiledScopedResolution('scoped');
     }
 
+    /** @throws \Throwable */
     public function notify(string $id, mixed $value): void
     {
         $this->dispatchCompiledResolvingHooks($id);

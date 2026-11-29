@@ -11,6 +11,11 @@ class ParentPropertyClass
     #[Inject('db.port')]
     private string $dbPort;
 
+    public function __construct(string $dbPort = '')
+    {
+        $this->dbPort = $dbPort;
+    }
+
     public function getDbPort(): string
     {
         return $this->dbPort;

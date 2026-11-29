@@ -44,7 +44,7 @@ it('proxy captures property for condition', function () {
     $u = new UserStub();
     $u->active = true;
     $proxy = testRequireInstance($u->when(), ConditionalProxy::class);
-    $captured = testRequireInstance($proxy->active, ConditionalProxy::class);
+    $captured = testRequireInstance($proxy->__get('active'), ConditionalProxy::class);
     expect($captured->__call('activate', []))->toBe($u);
 });
 
@@ -52,6 +52,12 @@ it('proxy captures method for condition', function () {
     $u = new UserStub();
     $proxy = testRequireInstance($u->when(), ConditionalProxy::class);
     $captured = testRequireInstance($proxy->__call('isActive', []), ConditionalProxy::class);
-    $captured->status = 'ok';
+    $captured->__set('status', 'ok');
     expect($u->status)->toBe('');       // isActive()==false so branch skipped
+
+    $u->activate();
+    $active = testRequireInstance($u->when(), ConditionalProxy::class);
+    $active = testRequireInstance($active->__call('isActive', []), ConditionalProxy::class);
+    $active->__set('status', 'ok');
+    expect($u->status)->toBe('ok');
 });

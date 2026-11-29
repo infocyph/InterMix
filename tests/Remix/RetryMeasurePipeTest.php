@@ -21,5 +21,5 @@ it('retry() eventually succeeds', function () {
 it('measure() records elapsed time', function () {
     $elapsed = null;
     $val     = measure(fn () => 'done', $elapsed);
-    expect($val)->toBe('done')->and($elapsed)->toBeFloat()->toBeGreaterThanOrEqual(0);
+    expect($val)->toBe('done')->and($elapsed)->toBeGreaterThanOrEqual(0);
 });
