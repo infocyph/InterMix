@@ -22,17 +22,17 @@ it('distinguishes physical carrier isolation from explicit logical scope sharing
 
     $isolated = new Fiber(static function () use ($container): stdClass {
         testEnterScope($container, 'request');
-        $leaf = $container->get('leaf');
+        $leaf = testRequireInstance($container->get('leaf'), stdClass::class);
         testLeaveScope($container);
 
         return $leaf;
     });
     $isolated->start();
 
-    $attached = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+    $attached = new Fiber(static fn(): stdClass => testRequireInstance($container->withinScopeContext(
         $context,
-        static fn(Container $active): stdClass => $active->get('leaf'),
-    ));
+        static fn(Container $active): stdClass => testRequireInstance($active->get('leaf'), stdClass::class),
+    ), stdClass::class));
     $attached->start();
 
     expect($isolated->getReturn())->not->toBe($parent)
@@ -88,14 +88,14 @@ it('shares one logical scope across sibling execution carriers only when explici
     testEnterScope($container, 'request');
     $context = $container->captureScopeContext();
 
-    $fiberA = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+    $fiberA = new Fiber(static fn(): stdClass => testRequireInstance($container->withinScopeContext(
         $context,
-        static fn(Container $active): stdClass => $active->get('leaf'),
-    ));
-    $fiberB = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+        static fn(Container $active): stdClass => testRequireInstance($active->get('leaf'), stdClass::class),
+    ), stdClass::class));
+    $fiberB = new Fiber(static fn(): stdClass => testRequireInstance($container->withinScopeContext(
         $context,
-        static fn(Container $active): stdClass => $active->get('leaf'),
-    ));
+        static fn(Container $active): stdClass => testRequireInstance($active->get('leaf'), stdClass::class),
+    ), stdClass::class));
 
     $fiberA->start();
     $fiberB->start();
@@ -113,24 +113,24 @@ it('keeps overlapping sibling attachments on the same logical scope', function (
     $parent = $container->get('leaf');
     $context = $container->captureScopeContext();
 
-    $fiberA = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+    $fiberA = new Fiber(static fn(): stdClass => testRequireInstance($container->withinScopeContext(
         $context,
         static function (Container $active): stdClass {
             $leaf = $active->get('leaf');
             Fiber::suspend($leaf);
 
-            return $active->get('leaf');
+            return testRequireInstance($active->get('leaf'), stdClass::class);
         },
-    ));
-    $fiberB = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+    ), stdClass::class));
+    $fiberB = new Fiber(static fn(): stdClass => testRequireInstance($container->withinScopeContext(
         $context,
         static function (Container $active): stdClass {
             $leaf = $active->get('leaf');
             Fiber::suspend($leaf);
 
-            return $active->get('leaf');
+            return testRequireInstance($active->get('leaf'), stdClass::class);
         },
-    ));
+    ), stdClass::class));
 
     $firstA = $fiberA->start();
     $firstB = $fiberB->start();
@@ -188,10 +188,10 @@ it('propagates a logical scope captured from a parent Fiber to a child Fiber', f
         $parent = $container->get('leaf');
         $context = $container->captureScopeContext();
 
-        $childFiber = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+        $childFiber = new Fiber(static fn(): stdClass => testRequireInstance($container->withinScopeContext(
             $context,
-            static fn(Container $active): stdClass => $active->get('leaf'),
-        ));
+            static fn(Container $active): stdClass => testRequireInstance($active->get('leaf'), stdClass::class),
+        ), stdClass::class));
         $childFiber->start();
         $child = $childFiber->getReturn();
 
@@ -284,7 +284,7 @@ it('detaches an attached scope context when the child callback throws', function
         }
 
         testEnterScope($container, 'independent');
-        $fresh = $container->get('leaf');
+        $fresh = testRequireInstance($container->get('leaf'), stdClass::class);
         testLeaveScope($container);
 
         return $fresh;
@@ -328,7 +328,7 @@ it('unwinds nested child scopes before detaching an attached context after failu
         }
 
         testEnterScope($container, 'independent');
-        $fresh = $container->get('leaf');
+        $fresh = testRequireInstance($container->get('leaf'), stdClass::class);
         testLeaveScope($container);
 
         return $fresh;
@@ -372,7 +372,7 @@ it('rejects direct scope replacement after logical scope propagation starts', fu
 
     $fiber = new Fiber(static fn(): string => $container->withinScopeContext(
         $context,
-        static function (Container $active): string {
+        static function (ConfigurationContainer $active): string {
             expect(fn() => $active->getRepository()->setScope('replacement'))
                 ->toThrow(ContainerException::class, 'Cannot replace a propagated logical scope');
 

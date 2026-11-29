@@ -6,7 +6,6 @@ namespace Infocyph\InterMix\Tests\Container;
 
 use DomainException;
 use Infocyph\InterMix\DI\Attribute\Inject;
-use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Invoker\CompiledCall;
 use Infocyph\InterMix\DI\Invoker\GenericCall;
@@ -66,7 +65,7 @@ it('activates direct get, make, and call requests', function () {
     foreach (['get', 'make', 'call'] as $operation) {
         $container = new ConfigurationContainer();
         $seen = [];
-        $container->onMissing(function (string $id, Container $container) use (&$seen): void {
+        $container->onMissing(function (string $id, ConfigurationContainer $container) use (&$seen): void {
             $seen[] = $id;
             if ($id === MissingResolutionContract::class) {
                 $container->singleton(MissingResolutionContract::class, MissingResolutionService::class);
@@ -82,13 +81,13 @@ it('activates direct get, make, and call requests', function () {
 
 it('activates nested constructor and method dependencies', function () {
     $container = new ConfigurationContainer();
-    $container->onMissing(function (string $id, Container $container): void {
+    $container->onMissing(function (string $id, ConfigurationContainer $container): void {
         if ($id === MissingResolutionContract::class) {
             $container->singleton(MissingResolutionContract::class, MissingResolutionService::class);
         }
     });
 
-    $root = $container->get(MissingResolutionRoot::class);
+    $root = testRequireInstance($container->get(MissingResolutionRoot::class), MissingResolutionRoot::class);
     $fromMethod = $container->call(MissingResolutionMethodTarget::class, 'handle');
 
     expect($root->middle->service)->toBeInstanceOf(MissingResolutionService::class)
@@ -98,7 +97,7 @@ it('activates nested constructor and method dependencies', function () {
 it('activates type-based and explicitly named Inject properties', function () {
     $container = new ConfigurationContainer();
     $container->options()->setOptions(propertyAttributes: true);
-    $container->onMissing(function (string $id, Container $container): void {
+    $container->onMissing(function (string $id, ConfigurationContainer $container): void {
         if ($id === MissingResolutionContract::class) {
             $container->singleton(MissingResolutionContract::class, MissingResolutionService::class);
         }
@@ -107,8 +106,8 @@ it('activates type-based and explicitly named Inject properties', function () {
         }
     });
 
-    $typed = $container->get(MissingResolutionPropertyTarget::class);
-    $named = $container->get(MissingResolutionNamedPropertyTarget::class);
+    $typed = testRequireInstance($container->get(MissingResolutionPropertyTarget::class), MissingResolutionPropertyTarget::class);
+    $named = testRequireInstance($container->get(MissingResolutionNamedPropertyTarget::class), MissingResolutionNamedPropertyTarget::class);
 
     expect($typed->service)->toBeInstanceOf(MissingResolutionService::class)
         ->and($named->service)->toBe('activated');
@@ -138,7 +137,7 @@ it('runs hooks in order, stops after activation, and preserves lifecycle order',
     $container->onMissing(function (string $id) use (&$events): void {
         $events[] = "missing:first:$id";
     });
-    $container->onMissing(function (string $id, Container $container) use (&$events): void {
+    $container->onMissing(function (string $id, ConfigurationContainer $container) use (&$events): void {
         $events[] = "missing:second:$id";
         $container->transient($id, MissingResolutionService::class);
     });
@@ -205,7 +204,7 @@ it('propagates hook failures unchanged and releases the recursion guard', functi
 it('guards recursion per ID while allowing different missing IDs to activate', function () {
     $container = new ConfigurationContainer();
     $seen = [];
-    $container->onMissing(function (string $id, Container $container) use (&$seen): void {
+    $container->onMissing(function (string $id, ConfigurationContainer $container) use (&$seen): void {
         $seen[] = $id;
         if ($id === MissingResolutionFirst::class) {
             $container->get(MissingResolutionSecond::class);
@@ -232,18 +231,19 @@ it('guards recursion per ID while allowing different missing IDs to activate', f
 
 it('preserves singleton and scoped lifetimes registered by activation', function () {
     $singleton = new ConfigurationContainer();
-    $singleton->onMissing(function (string $id, Container $container): void {
+    $singleton->onMissing(function (string $id, ConfigurationContainer $container): void {
         $container->singleton($id, MissingResolutionService::class);
     });
 
     $scoped = new ConfigurationContainer();
-    $scoped->onMissing(function (string $id, Container $container): void {
+    $scoped->onMissing(function (string $id, ConfigurationContainer $container): void {
         $container->scoped($id, MissingResolutionService::class);
     });
     testEnterScope($scoped, 'first');
     $first = $scoped->get(MissingResolutionContract::class);
     $firstAgain = $scoped->get(MissingResolutionContract::class);
-    testLeaveScope($scoped)->enterScope('second');
+    testLeaveScope($scoped);
+    testEnterScope($scoped, 'second');
     $second = $scoped->get(MissingResolutionContract::class);
 
     expect($singleton->get(MissingResolutionContract::class))
@@ -255,7 +255,7 @@ it('preserves singleton and scoped lifetimes registered by activation', function
 it('works through generic and compiled resolvers', function () {
     $generic = new ConfigurationContainer();
     $generic->options()->setOptions(injection: false);
-    $generic->onMissing(function (string $id, Container $container): void {
+    $generic->onMissing(function (string $id, ConfigurationContainer $container): void {
         $container->singleton($id, MissingResolutionService::class);
     });
 
@@ -266,7 +266,7 @@ it('works through generic and compiled resolvers', function () {
             new ServiceReference(MissingResolutionContract::class),
         ]),
     );
-    $compiled->onMissing(function (string $id, Container $container): void {
+    $compiled->onMissing(function (string $id, ConfigurationContainer $container): void {
         $container->singleton($id, MissingResolutionService::class);
     });
     $path = sys_get_temp_dir() . '/intermix-missing-' . uniqid('', true) . '.php';
@@ -275,12 +275,12 @@ it('works through generic and compiled resolvers', function () {
     expect($generic->getCurrentResolver())->toBeInstanceOf(GenericCall::class)
         ->and($generic->get(MissingResolutionContract::class))->toBeInstanceOf(MissingResolutionService::class)
         ->and($compiled->getCurrentResolver())->toBeInstanceOf(CompiledCall::class)
-        ->and($compiled->get('compiled.root')->service)->toBeInstanceOf(MissingResolutionService::class);
+        ->and(testRequireInstance($compiled->get('compiled.root'), MissingResolutionCompiledProduct::class)->service)->toBeInstanceOf(MissingResolutionService::class);
 });
 
 it('does not weaken container locking', function () {
     $container = new ConfigurationContainer();
-    $container->onMissing(function (string $id, Container $container): void {
+    $container->onMissing(function (string $id, ConfigurationContainer $container): void {
         $container->value($id, 'late');
     });
     $container->lock();
