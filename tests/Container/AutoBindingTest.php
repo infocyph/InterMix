@@ -15,9 +15,12 @@ use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use LogicException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionMethod;
+use RuntimeException;
+use SplFileInfo;
 use TypeError;
 use WeakReference;
 
@@ -136,6 +139,7 @@ final class AutoBoundReferenceMethod
  * Load compiled modes without retaining the builder or an original source graph.
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function autoBindingRuntime(ContainerBuilder $builder, string $mode, string $path): RuntimeContainerInterface
 {
@@ -144,7 +148,14 @@ function autoBindingRuntime(ContainerBuilder $builder, string $mode, string $pat
     }
 
     $report = $builder->compile($path, strict: true);
-    $manifest = json_decode(file_get_contents(dirname($report['artifact']) . '/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+    $contents = file_get_contents(dirname($report['artifact']) . '/manifest.json');
+    if ($contents === false) {
+        throw new RuntimeException('Unable to read the compiled manifest.');
+    }
+    $manifest = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+    if (!is_array($manifest) || !is_array($manifest['fallback'] ?? null) || !array_key_exists('required', $manifest['fallback'])) {
+        throw new RuntimeException('Missing compiled fallback metadata.');
+    }
     expect($manifest['fallback']['required'])->toBeFalse();
 
     return $mode === 'compiled'
@@ -169,6 +180,9 @@ afterEach(function () {
         RecursiveIteratorIterator::CHILD_FIRST,
     );
     foreach ($entries as $entry) {
+        if (!$entry instanceof SplFileInfo) {
+            throw new RuntimeException('Expected an artifact filesystem entry.');
+        }
         $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
     }
     rmdir($root);
@@ -290,7 +304,14 @@ it('includes auto-binding policy in graph identity and requires the new compiled
     $disabled = new ContainerBuilder()->value('same', 32);
     expect(fn() => $disabled->production($this->path))->toThrow(ContainerException::class, 'graph identity');
     $manifestPath = dirname($report['artifact']) . '/manifest.json';
-    $manifest = json_decode(file_get_contents($manifestPath), true, flags: JSON_THROW_ON_ERROR);
+    $contents = file_get_contents($manifestPath);
+    if ($contents === false) {
+        throw new RuntimeException('Unable to read the compiled manifest.');
+    }
+    $manifest = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+    if (!is_array($manifest) || !array_key_exists('abi', $manifest)) {
+        throw new RuntimeException('Missing compiled ABI metadata.');
+    }
     expect($manifest['abi'])->toBe(StaticRuntimeArtifactMetadata::ABI);
     $manifest['abi'] = 2;
     file_put_contents($manifestPath, json_encode($manifest, JSON_THROW_ON_ERROR));
@@ -321,11 +342,10 @@ it('defers native conversion until runtime and validates the returned object', f
         ->autowire('consumer', AutoBoundConsumer::class), $mode, $this->path);
     try {
         $runtime->get('consumer');
-        test()->fail('Conversion must reject the missing binding.');
+        throw new LogicException('Conversion must reject the missing binding.');
     } catch (DomainException|ContainerException $exception) {
         $cause = $mode === 'dynamic' ? $exception->getPrevious() : $exception;
-        expect($cause)->toBeInstanceOf(DomainException::class)
-            ->and($cause->getMessage())->toContain('not found');
+        expect(testRequireInstance($cause, DomainException::class)->getMessage())->toContain('not found');
     }
 })->with(['dynamic', 'compiled', 'prevalidated']);
 

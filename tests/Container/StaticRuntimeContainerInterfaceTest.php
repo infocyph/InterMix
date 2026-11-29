@@ -55,7 +55,7 @@ it('compiles the intrinsic container interface as the generated production conta
     try {
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
-        $consumer = $runtime->get(StaticRuntimeContainerInterfaceConsumer::class);
+        $consumer = testRequireInstance($runtime->get(StaticRuntimeContainerInterfaceConsumer::class), StaticRuntimeContainerInterfaceConsumer::class);
 
         expect($report['skipped'])->toBe([])
             ->and($report['compiled'])->toContain(
@@ -65,7 +65,6 @@ it('compiles the intrinsic container interface as the generated production conta
             )
             ->and($runtime->get(ContainerInterface::class))->toBe($runtime)
             ->and($runtime->get(RuntimeContainerInterface::class))->toBe($runtime)
-            ->and($consumer)->toBeInstanceOf(StaticRuntimeContainerInterfaceConsumer::class)
             ->and($consumer->container)->toBe($runtime);
     } finally {
         removeStaticRuntimeContainerInterfaceArtifact($path);

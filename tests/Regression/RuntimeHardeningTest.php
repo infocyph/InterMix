@@ -14,6 +14,7 @@ use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use InvalidArgumentException;
+use RuntimeException;
 use stdClass;
 use WeakReference;
 
@@ -34,7 +35,7 @@ it('isolates definition and class construction ancestry between independent fibe
         LifetimeEnum::Transient,
     );
 
-    $resolve = static fn(): RuntimeHardeningSuspendingDependency => $container->get('service');
+    $resolve = static fn(): RuntimeHardeningSuspendingDependency => testRequireInstance($container->get('service'), RuntimeHardeningSuspendingDependency::class);
     $first = new Fiber($resolve);
     $second = new Fiber($resolve);
 
@@ -72,8 +73,8 @@ it('fails fast when another carrier is constructing the same singleton', functio
         },
     );
 
-    $first = new Fiber(static fn(): object => $container->get('singleton'));
-    $second = new Fiber(static fn(): object => $container->get('singleton'));
+    $first = new Fiber(static fn(): object => testRequireInstance($container->get('singleton'), stdClass::class));
+    $second = new Fiber(static fn(): object => testRequireInstance($container->get('singleton'), stdClass::class));
 
     expect($first->start())->toBe('singleton')
         ->and(fn(): mixed => $second->start())->toThrow(
@@ -105,8 +106,8 @@ it('does not retain the final completed fiber through the carrier fast path', fu
     ExecutionContext::id();
     gc_collect_cycles();
 
+    $payloadReference = testRequireInstance($payloadReference, WeakReference::class);
     expect($fiberReference->get())->toBeNull()
-        ->and($payloadReference)->toBeInstanceOf(WeakReference::class)
         ->and($payloadReference->get())->toBeNull();
 });
 
@@ -124,8 +125,10 @@ it('rejects cyclic cache values without changing the in-process result', functio
     $resolved = $container->get('value');
     $key = $container->getRepository()->makeDefinitionCacheKey('value');
 
-    expect($resolved)->toBeArray()
-        ->and(array_key_exists('self', $resolved))->toBeTrue()
+    if (!is_array($resolved)) {
+        throw new RuntimeException('Expected the cyclic in-process cache result.');
+    }
+    expect(array_key_exists('self', $resolved))->toBeTrue()
         ->and($cache->hasItem($key))->toBeFalse();
 });
 

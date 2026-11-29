@@ -80,10 +80,10 @@ it('compiles class-array definitions with constructor property and method recipe
         ->releaseIdentity('intermix-test');
     $builder->autowire(ArrayInvocationDependency::class, ArrayInvocationDependency::class)
         ->factory('handler', static function (Container $runtime): string {
-            $handler = new ArrayInvocationHandler($runtime->get(ArrayInvocationDependency::class));
+            $handler = new ArrayInvocationHandler(testRequireInstance($runtime->get(ArrayInvocationDependency::class), ArrayInvocationDependency::class));
             $handler->prefix = 'compiled';
 
-            return $handler->handle($runtime->get(ArrayInvocationDependency::class), 'registered');
+            return $handler->handle(testRequireInstance($runtime->get(ArrayInvocationDependency::class), ArrayInvocationDependency::class), 'registered');
         });
 
     $path = arrayInvocationArtifactPath();
@@ -105,7 +105,8 @@ it('caches null class-array invocation results for singleton definitions', funct
     $builder = ContainerBuilder::create(uniqid('array_invocation_null_'))
         ->releaseIdentity('intermix-test');
     $builder->factory('nullable.handler', static function (): mixed {
-        return (new ArrayInvocationNullHandler())->handle();
+        (new ArrayInvocationNullHandler())->handle();
+        return null;
     });
 
     $path = arrayInvocationArtifactPath();
@@ -165,10 +166,9 @@ it('compiles class-only arrays while preserving implicit method side effects', f
     try {
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
-        $instance = $runtime->get('object.handler');
+        $instance = testRequireInstance($runtime->get('object.handler'), ArrayInvocationObjectHandler::class);
 
         expect($report['compiled'])->toContain('object.handler')
-            ->and($instance)->toBeInstanceOf(ArrayInvocationObjectHandler::class)
             ->and($runtime->get('object.handler'))->toBe($instance)
             ->and(ArrayInvocationObjectHandler::$calls)->toBe(0);
         $runtime->invoke($instance);

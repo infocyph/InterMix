@@ -12,6 +12,7 @@ final class ExecutionContextScopedLeaf {}
 
 /**
  * @phpstan-param Fiber<mixed, mixed, mixed, mixed> $fiber
+ * @psalm-param Fiber $fiber
  * @return list<ExecutionContextScopedLeaf>
  * @throws \RuntimeException
  */

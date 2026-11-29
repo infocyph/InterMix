@@ -65,9 +65,12 @@ it('flattens pure transient alias chains to their final build-time target', func
         $builder->definitionGraph(),
     );
 
-    expect($planned['plans']['root']['kind'])->toBe('alias')
-        ->and($planned['plans']['root']['target'])->toBe('target')
-        ->and($planned['plans']['root']['dependencies'])->toBe(['target']);
+    $root = $planned['plans']['root'];
+    if ($root['kind'] !== 'alias') {
+        throw new RuntimeException('Expected a compiled alias plan.');
+    }
+    expect($root['target'])->toBe('target')
+        ->and($root['dependencies'])->toBe(['target']);
 });
 
 it('rejects alias cycles before artifact publication', function () {
@@ -96,12 +99,10 @@ it('makes fresh compiled classes while retaining compiled dependency lifetimes',
         $builder->compile($path);
         $runtime = $builder->production($path);
         $shared = $runtime->get(InvocationAliasRoot::class);
-        $fresh = $runtime->make(InvocationAliasRoot::class);
-        $secondFresh = $runtime->make(InvocationAliasRoot::class);
+        $fresh = testRequireInstance($runtime->make(InvocationAliasRoot::class), InvocationAliasRoot::class);
+        $secondFresh = testRequireInstance($runtime->make(InvocationAliasRoot::class), InvocationAliasRoot::class);
 
-        expect($fresh)->toBeInstanceOf(InvocationAliasRoot::class)
-            ->and($fresh)->not->toBe($shared)
-            ->and($secondFresh)->toBeInstanceOf(InvocationAliasRoot::class)
+        expect($fresh)->not->toBe($shared)
             ->and($secondFresh)->not->toBe($shared)
             ->and($fresh->leaf)->toBe($runtime->get(InvocationAliasLeaf::class))
             ->and($secondFresh->leaf)->toBe($runtime->get(InvocationAliasLeaf::class));
@@ -158,7 +159,7 @@ it('applies property metadata before finalization and freezes later mutation', f
 
     $runtime = $builder->build();
 
-    expect($runtime->get('target')->value)->toBe('registered')
+    expect(testRequireInstance($runtime->get('target'), InvocationAliasPropertyTarget::class)->value)->toBe('registered')
         ->and(fn() => $builder->value('late', true))->toThrow(ContainerException::class, 'ContainerBuilder is finalized')
-        ->and($runtime->get('target')->value)->toBe('registered');
+        ->and(testRequireInstance($runtime->get('target'), InvocationAliasPropertyTarget::class)->value)->toBe('registered');
 });

@@ -39,7 +39,7 @@ it('keeps non-exportable registered property values in a targeted runtime island
         $report = $builder->compile($path);
         $source = file_get_contents($path);
         $runtime = $builder->productionPrevalidated($path, $report['digest']);
-        $consumer = $runtime->get(RuntimePropertyIslandConsumer::class);
+        $consumer = testRequireInstance($runtime->get(RuntimePropertyIslandConsumer::class), RuntimePropertyIslandConsumer::class);
 
         expect($report['compiled'])->toContain(RuntimePropertyIslandConsumer::class)
                         ->and($consumer->payload)->toBe($payload);
