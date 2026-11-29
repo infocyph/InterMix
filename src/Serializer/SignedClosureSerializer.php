@@ -17,6 +17,10 @@ final readonly class SignedClosureSerializer
 
     private const string PREFIX = 'imxcs2.';
 
+    private const int SIGNATURE_BASE64_BYTES = 44;
+
+    private const int SIGNATURE_BYTES = 32;
+
     /**
      * Require a non-empty signing key and a positive envelope-size limit in bytes.
      * @throws \InvalidArgumentException
@@ -35,13 +39,19 @@ final readonly class SignedClosureSerializer
     }
 
     /**
-     * Encode a closure with an HMAC signature covering its serialized body.
+     * Encode a size-bounded closure with an HMAC signature covering its serialized body.
+     * @throws \InvalidArgumentException
      * @throws \Infocyph\InterMix\Exceptions\RequirementException
      */
     public function serialize(Closure $closure): string
     {
         self::requireOpis();
         $serialized = opis_serialize($closure);
+        $encodedBodyBudget = $this->maxPayloadSize - strlen(self::PREFIX) - self::SIGNATURE_BASE64_BYTES - 1;
+        if ($encodedBodyBudget < 0 || strlen($serialized) > intdiv($encodedBodyBudget, 4) * 3) {
+            throw new InvalidArgumentException('Signed Closure payload exceeds the configured size limit.');
+        }
+
         $signature = hash_hmac(self::HMAC_ALGORITHM, $serialized, $this->key, true);
 
         return self::PREFIX . base64_encode($signature) . '.' . base64_encode($serialized);
@@ -69,7 +79,7 @@ final readonly class SignedClosureSerializer
 
         $signature = base64_decode(substr($envelope, 0, $separator), true);
         $serialized = base64_decode(substr($envelope, $separator + 1), true);
-        if ($signature === false || strlen($signature) !== 32 || $serialized === false || $serialized === '') {
+        if ($signature === false || strlen($signature) !== self::SIGNATURE_BYTES || $serialized === false || $serialized === '') {
             throw new InvalidArgumentException('Invalid signed Closure payload encoding.');
         }
 

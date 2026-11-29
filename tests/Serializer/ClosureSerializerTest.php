@@ -52,6 +52,26 @@ it('round-trips a signed Closure', function () {
         ->and($closure(6))->toBe(12);
 });
 
+it('enforces the complete signed envelope size in both directions', function () {
+    $captured = str_repeat('x', 1024);
+    $closure = static fn(): string => $captured;
+    $payload = ClosureSerializer::signed('size-key')->serialize($closure);
+    $limit = strlen($payload);
+    $exact = ClosureSerializer::signed('size-key', $limit);
+    $encoded = $exact->serialize($closure);
+
+    expect(strlen($encoded))->toBe($limit)
+        ->and(($exact->unserialize($encoded))())->toBe($captured);
+
+    $tooSmall = ClosureSerializer::signed('size-key', $limit - 1);
+    expect(fn(): string => $tooSmall->serialize($closure))
+        ->toThrow(InvalidArgumentException::class, 'exceeds the configured size limit')
+        ->and(fn(): Closure => $tooSmall->unserialize($payload))
+        ->toThrow(InvalidArgumentException::class, 'exceeds the configured size limit')
+        ->and(fn(): string => ClosureSerializer::signed('size-key', 1)->serialize($closure))
+        ->toThrow(InvalidArgumentException::class, 'exceeds the configured size limit');
+});
+
 it('rejects an empty signing key', function () {
     expect(fn() => ClosureSerializer::signed(''))
         ->toThrow(InvalidArgumentException::class);

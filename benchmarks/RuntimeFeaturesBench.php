@@ -261,6 +261,7 @@ final class RuntimeFeaturesBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
      */
     #[BeforeMethods('setUp')]
     public function benchSignedClosureSerialize(): void
