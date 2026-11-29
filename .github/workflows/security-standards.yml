@@ -56,6 +56,106 @@ jobs:
     secrets:
       COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
 
+  artifact-publication:
+    if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
+    name: Concurrent artifact publication
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          tools: composer:v2
+          coverage: none
+
+      - name: Install production dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress --classmap-authoritative
+
+      - name: Qualify competing staged builds in separate PHP processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=$(mktemp -d)
+          trap 'rm -rf "$root"' EXIT
+
+          build=$(php -r '
+              require "vendor/autoload.php";
+              $report = \Infocyph\InterMix\DI\ContainerBuilder::create()->value("mode", "shared")->compile($argv[1]);
+              echo $report["build"];
+          ' "$root/probe.php")
+          [[ "$build" =~ ^[a-f0-9]{32}$ ]]
+
+          path="$root/current.php"
+          mkdir -p "$path.builds"
+          for worker in a b; do
+            stage="$path.builds/.staging-$worker"
+            mkdir "$stage"
+            cp "$root/probe.php.builds/$build/runtime.php" "$stage/runtime.php"
+            cp "$root/probe.php.builds/$build/manifest.json" "$stage/manifest.json"
+          done
+
+          publish() {
+            local worker="$1"
+            timeout 20s php -r '
+                require "vendor/autoload.php";
+                [$path, $build, $worker, $barrier] = array_slice($argv, 1);
+                $staging = $path . ".builds/.staging-" . $worker;
+                $published = $path . ".builds/" . $build;
+                if (!touch($barrier . "." . $worker)) {
+                    throw new RuntimeException("Unable to signal readiness");
+                }
+                while (!is_file($barrier)) {
+                    clearstatcache(true, $barrier);
+                    usleep(10000);
+                }
+                new ReflectionMethod(\Infocyph\InterMix\DI\Build\StaticRuntimeGenerator::class, "publishStagedBuild")
+                    ->invoke(new \Infocyph\InterMix\DI\Build\StaticRuntimeGenerator(), $staging, $published, $build);
+                $builder = \Infocyph\InterMix\DI\ContainerBuilder::create()->value("mode", "shared");
+                $report = $builder->compile($path);
+                if ($report["build"] !== $build
+                    || $builder->productionPrevalidated($path, $report["digest"])->get("mode") !== "shared"
+                    || hash_file("xxh128", $report["artifact"]) !== $report["digest"]
+                ) {
+                    throw new RuntimeException("Published build does not match the expected runtime");
+                }
+                echo json_encode([$report["build"], $report["digest"], $report["graph"]], JSON_THROW_ON_ERROR), PHP_EOL;
+            ' "$path" "$build" "$worker" "$root/start" > "$root/$worker.json"
+          }
+
+          publish a &
+          first=$!
+          publish b &
+          second=$!
+          for attempt in {1..500}; do
+            if [[ -f "$root/start.a" && -f "$root/start.b" ]]; then
+              break
+            fi
+            sleep 0.02
+          done
+          ready=0
+          if [[ -f "$root/start.a" && -f "$root/start.b" ]]; then
+            ready=1
+          fi
+          touch "$root/start"
+
+          failed=0
+          wait "$first" || failed=1
+          wait "$second" || failed=1
+          [[ "$ready" == 1 && "$failed" == 0 ]]
+          cmp "$root/a.json" "$root/b.json"
+          [[ "$(realpath "$path")" == "$path.builds/$build/runtime.php" ]]
+          [[ -f "$path.builds/$build/manifest.json" ]]
+          if [[ -d "$path.builds/.staging-a" ]]; then
+            [[ ! -d "$path.builds/.staging-b" ]]
+          else
+            [[ -d "$path.builds/.staging-b" ]]
+          fi
+          cat "$root/a.json"
+
   release-regression:
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
     name: ${{ matrix.baseline == '10.1.1' && format('Release regression - PHP {0}', matrix.php-version) || format('Release regression vs 11.2.1 - PHP {0}', matrix.php-version) }}
