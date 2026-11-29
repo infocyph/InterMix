@@ -17,7 +17,7 @@ trait ResolvesNumericAndVariadicParameters
      * @param array<int|string, mixed> $processed
      * @param array<int|string, mixed> $variadic
      * @param array<string, int> $sort
-     * @return array<int<0, max>|string, mixed>
+     * @return array<int|string, mixed>
      */
     private function processVariadic(
         array $processed,
@@ -65,7 +65,7 @@ trait ResolvesNumericAndVariadicParameters
      * @param array<int, ReflectionParameter> $availableParams
      * @param array<int|string, mixed> $suppliedParameters
      * @return array{
-     *   processed: array<string, mixed>,
+     *   processed: array<int|string, mixed>,
      *   variadic: array<int|string, mixed>|null
      * }
      *
