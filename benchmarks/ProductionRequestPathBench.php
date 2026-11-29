@@ -49,7 +49,6 @@ final class ProductionRequestPathBench
         /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->controllerRuntime();
-        /** @var ProductionRequestController $controller */
         $controller = $runtime->make(ProductionRequestController::class);
         $this->sink = $runtime->invoke([$controller, 'handle']);
     }
@@ -68,7 +67,6 @@ final class ProductionRequestPathBench
         /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->controllerRuntime();
-        /** @var ProductionRequestController $controller */
         $controller = $runtime->make(ProductionRequestController::class);
         $this->sink = $runtime->invoke(
             [$controller, 'handle'],
@@ -530,6 +528,7 @@ final class ProductionRequestPathBench
      * @throws \ReflectionException
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
+     * @param class-string $class
      */
     private function methodRuntime(string $class, string $id): ProductionContainer
     {

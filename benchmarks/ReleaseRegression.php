@@ -169,15 +169,15 @@ final class ReleaseRegression
 
         try {
             $builder = ContainerBuilder::create('__release_regression_' . bin2hex(random_bytes(4)));
-            if (method_exists($builder, 'autowire')) {
+            if (new \ReflectionClass($builder)->hasMethod('autowire')) {
                 $builder->autowire('leaf', ReleaseRegressionLeaf::class, lifetime: LifetimeEnum::Scoped);
             } else {
-                $builder->scoped('leaf', ReleaseRegressionLeaf::class);
+                new \ReflectionMethod($builder, 'scoped')->invoke($builder, 'leaf', ReleaseRegressionLeaf::class);
             }
             $builder->compile($artifact);
             $production = $builder->production($artifact);
 
-            if (method_exists($builder, 'build')) {
+            if (new \ReflectionClass($builder)->hasMethod('build')) {
                 $dynamic = ContainerBuilder::create(
                     '__release_regression_fiber_' . bin2hex(random_bytes(4)),
                 )
@@ -185,7 +185,7 @@ final class ReleaseRegression
                     ->build();
             } else {
                 $dynamic = new Container('__release_regression_fiber_' . bin2hex(random_bytes(4)));
-                $dynamic->scoped('leaf', ReleaseRegressionLeaf::class);
+                new \ReflectionMethod($dynamic, 'scoped')->invoke($dynamic, 'leaf', ReleaseRegressionLeaf::class);
             }
 
             self::warmSequential($production);
@@ -216,9 +216,9 @@ final class ReleaseRegression
             $started = hrtime(true);
             for ($iteration = 0; $iteration < self::FIBER_ITERATIONS; ++$iteration) {
                 $fiber = new Fiber(
-                    static fn(): object => $container->withinScope(
+                    static fn(): mixed => $container->withinScope(
                         'request',
-                        static fn(Container $active): object => $active->get('leaf'),
+                        static fn(Container $active): mixed => $active->get('leaf'),
                     ),
                 );
                 $fiber->start();
@@ -350,6 +350,16 @@ final class ReleaseRegression
     }
 }
 
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    ReleaseRegression::main($argv);
+$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
+if (is_string($script) && realpath($script) === __FILE__) {
+    $arguments = $_SERVER['argv'] ?? [];
+    if (!is_array($arguments) || !array_is_list($arguments)) {
+        throw new RuntimeException('Expected CLI arguments.');
+    }
+    foreach ($arguments as $argument) {
+        if (!is_string($argument)) {
+            throw new RuntimeException('Expected a string CLI argument.');
+        }
+    }
+    ReleaseRegression::main($arguments);
 }

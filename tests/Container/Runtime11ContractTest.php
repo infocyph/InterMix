@@ -64,7 +64,9 @@ test('dynamic runtime exposes the canonical execution vocabulary', function () {
 test('declared failures are container errors while absent requested IDs are not found', function () {
     $runtime = ContainerBuilder::create()
         ->factory('broken', static fn(RuntimeContainerInterface $runtime): mixed => $runtime->get('missing'))
-        ->factory('user-not-found', static fn(): mixed => throw new NotFoundException('factory'))
+        ->factory('user-not-found', static function (): void {
+            throw new NotFoundException('factory');
+        })
         ->build();
 
     try {
@@ -172,7 +174,9 @@ test('scope cleanup runs every hook and reports bounded compound failure data', 
     $work = new LogicException('work');
 
     try {
-        $runtime->withinScope('request', static fn() => throw $work);
+        $runtime->withinScope('request', static function () use ($work): void {
+            throw $work;
+        });
         test()->fail('Expected compound cleanup failure.');
     } catch (ScopeCleanupException $exception) {
         expect($exception->cleanupFailureCount)->toBe(35)

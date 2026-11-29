@@ -15,7 +15,7 @@ final class FreshInvocationHandler
         return $this->prefix . ':' . $suffix . ':' .
             ($methodDependency === $this->constructorDependency ? 'same' : 'different');
     }
-    public function nullable(): ?string { return null; }
+    public function nullable(): null { return null; }
 }
 final class FreshImplicitInvocation
 {

@@ -28,6 +28,7 @@ final class ReflectionResource
      *   functions: array<string, ReflectionFunction>,
      *   methods: array<string, ReflectionMethod>
      * }
+     * @psalm-var array{classes: array<string, ReflectionClass<object>>, enums: array<string, ReflectionEnum>, functions: array<string, ReflectionFunction>, methods: array<string, ReflectionMethod>}
      */
     private static array $reflectionCache = [
         'classes' => [],
@@ -101,11 +102,7 @@ final class ReflectionResource
             return self::resolveArrayCallable($callable[0], $callable[1]);
         }
 
-        if (is_object($callable)) {
-            return self::resolveObjectCallable($callable);
-        }
-
-        throw new InvalidArgumentException('Invalid callable provided.');
+        return self::resolveObjectCallable($callable);
     }
 
     /**
@@ -137,6 +134,7 @@ final class ReflectionResource
      * Reuse bounded reflection metadata for a named enum.
      *
      * @return ReflectionEnum<UnitEnum>
+     * @psalm-return ReflectionEnum
      * @throws \ReflectionException
      */
     public static function getEnumReflection(string $enumName): ReflectionEnum
@@ -183,6 +181,7 @@ final class ReflectionResource
      *
      * @param string|object|callable|array{0: object|string, 1: string} $subject
      * @return ReflectionClass<object>|ReflectionEnum<UnitEnum>|ReflectionFunction|ReflectionMethod
+     * @psalm-return ReflectionClass<object>|ReflectionEnum|ReflectionFunction|ReflectionMethod
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
      */

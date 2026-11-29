@@ -99,7 +99,7 @@ final class HostAcceptance
     private static function artifactPath(string $mode): string
     {
         return sys_get_temp_dir()
-            . '/intermix-host-' . $mode . '-' . getmypid() . '-' . bin2hex(random_bytes(6)) . '.php';
+            . '/intermix-host-' . $mode . '-' . (string) getmypid() . '-' . bin2hex(random_bytes(6)) . '.php';
     }
 
     /**
@@ -269,7 +269,7 @@ final class HostAcceptance
 
         gc_collect_cycles();
         $ended = hrtime(true);
-        $elapsed = ($ended - $started) / 1_000_000_000;
+        $elapsed = (float) ($ended - $started) / 1_000_000_000.0;
         $usageEnd = self::resourceUsage();
         $rssEnd = self::rssBytes();
         $rssSamples[] = $rssEnd;
@@ -397,9 +397,14 @@ final class HostAcceptance
     /** @return array<string, int> */
     private static function resourceUsage(): array
     {
-        $usage = getrusage();
+        $usage = [];
+        foreach (getrusage() as $key => $value) {
+            if (is_string($key) && is_int($value)) {
+                $usage[$key] = $value;
+            }
+        }
 
-        return is_array($usage) ? $usage : [];
+        return $usage;
     }
 
     private static function rssBytes(): int
@@ -504,7 +509,7 @@ final class HostAcceptance
     private static function runtime(string $mode): object
     {
         $builder = ContainerBuilder::create('__host_acceptance_' . bin2hex(random_bytes(6)));
-        $newApi = method_exists($builder, 'autowire');
+        $newApi = new \ReflectionClass($builder)->hasMethod('autowire');
 
         if ($newApi) {
             $builder
@@ -599,10 +604,6 @@ final class HostAcceptance
             }
         }
         $dispatch = new ReflectionMethod($runtime, $dispatchName)->getClosure($runtime);
-
-        if (!$scope instanceof \Closure || !$get instanceof \Closure || !$dispatch instanceof \Closure) {
-            throw new RuntimeException('Unable to bind runtime acceptance adapters.');
-        }
 
         return [
             'scope' => $scope,

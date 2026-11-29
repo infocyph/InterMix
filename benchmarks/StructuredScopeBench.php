@@ -233,6 +233,7 @@ final class StructuredScopeBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function sequentialCompiled(): ProductionContainer
     {

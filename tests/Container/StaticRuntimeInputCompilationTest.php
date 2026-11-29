@@ -356,10 +356,12 @@ it('isolates sequential requests jobs and scheduler executions including excepti
     foreach (['request', 'job', 'scheduler'] as $scope) {
         $input = new CompiledExecutionInput($scope);
         $references[] = WeakReference::create($input);
-        expect(fn(): mixed => $runtime->withinScope($scope, function (RuntimeContainerInterface $active) use ($input): never {
-            expect(testRequireInstance($active->get(CompiledInputConsumer::class), CompiledInputConsumer::class)->input)->toBe($input);
-            throw new RuntimeException('execution failed');
-        }, [CompiledExecutionInput::class => $input]))->toThrow(RuntimeException::class, 'execution failed');
+        expect(function () use ($runtime, $scope, $input): void {
+            $runtime->withinScope($scope, function (RuntimeContainerInterface $active) use ($input): void {
+                expect(testRequireInstance($active->get(CompiledInputConsumer::class), CompiledInputConsumer::class)->input)->toBe($input);
+                throw new RuntimeException('execution failed');
+            }, [CompiledExecutionInput::class => $input]);
+        })->toThrow(RuntimeException::class, 'execution failed');
         unset($input);
         expect(fn(): mixed => $runtime->get(CompiledExecutionInput::class))->toThrow(ContainerException::class, 'active scope');
         expect(fn(): mixed => $runtime->withinScope($scope, fn(RuntimeContainerInterface $active): mixed => $active->get(CompiledExecutionInput::class)))

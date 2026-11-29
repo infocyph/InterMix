@@ -14,10 +14,10 @@ final readonly class StaticRuntimeContainerInterfaceConsumer
 
 final class StaticRuntimeUserContainer implements ContainerInterface
 {
-    #[\Override]
     /**
      * @throws \RuntimeException
      */
+    #[\Override]
     public function get(string $id): mixed
     {
         throw new RuntimeException("Unknown service: {$id}");

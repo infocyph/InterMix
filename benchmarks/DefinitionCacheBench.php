@@ -379,6 +379,9 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         );
     }
 
+    /**
+     * @return iterable<string, CacheItemInterface>
+     */
     #[\Override]
     public function getItems(array $keys = []): iterable
     {

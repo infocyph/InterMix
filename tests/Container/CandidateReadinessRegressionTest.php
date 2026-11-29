@@ -203,10 +203,10 @@ function candidateReadinessAssertReleasedPayload(bool $production): void
         unset($seed);
         gc_collect_cycles();
 
-        if (!is_iterable($iterator)) {
-            throw new RuntimeException('Expected a tagged iterable.');
-        }
         expect($weak->get())->toBeNull();
+        expect(iterator_to_array((static function () use ($iterator): \Generator {
+            yield from $iterator;
+        })()))->toBe([]);
 
         $seed = new stdClass();
         $weak = WeakReference::create($seed);

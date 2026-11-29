@@ -86,7 +86,6 @@ final class RequestPathBench
     {
         $container = $this->graphBuilder($this->alias('first-closure'))->build();
         $handler = static fn(RequestBenchRoot $root): int => $root->handle();
-        /** @var Closure(RequestBenchLeaf): int $handler */
         $this->sink = $container->invoke($handler);
     }
 
@@ -119,7 +118,7 @@ final class RequestPathBench
         )->build();
         $this->sink = $container->withinScope(
             'request',
-            static fn(Container $active): object => $active->get('root'),
+            static fn(Container $active): mixed => $active->get('root'),
         );
     }
 
@@ -152,8 +151,9 @@ final class RequestPathBench
     {
         /** @var Container|null $container */
         static $container;
+        /** @var Closure(RequestBenchLeaf): int|null $handler */
         static $handler;
-        if (!$container instanceof Container) {
+        if (!$container instanceof Container || $handler === null) {
             $container = $this->hotContainer();
             $handler = static fn(RequestBenchLeaf $leaf): int => $leaf->value();
             $container->invoke($handler);
@@ -176,12 +176,12 @@ final class RequestPathBench
             )->build();
             $container->withinScope(
                 'request',
-                static fn(Container $active): object => $active->get('root'),
+                static fn(Container $active): mixed => $active->get('root'),
             );
         }
         $this->sink = $container->withinScope(
             'request',
-            static fn(Container $active): object => $active->get('root'),
+            static fn(Container $active): mixed => $active->get('root'),
         );
     }
 

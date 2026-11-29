@@ -32,6 +32,7 @@ final class ReleaseReadinessPlannerProbe
 /**
  * @param list<float> $samples
  * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function releaseReadinessRecordSample(
     array &$samples,

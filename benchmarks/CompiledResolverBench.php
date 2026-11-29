@@ -30,7 +30,7 @@ final class CompiledResolverBench
 
     private Container $hotRuntime;
 
-    private mixed $sink;
+    private mixed $sink = null;
 
     private string $validatedDigest;
 
@@ -42,7 +42,7 @@ final class CompiledResolverBench
      */
     public function setUp(): void
     {
-        $this->artifact = sys_get_temp_dir() . '/intermix-compiled-resolver-bench-' . getmypid() . '.php';
+        $this->artifact = sys_get_temp_dir() . '/intermix-compiled-resolver-bench-' . (string) getmypid() . '.php';
         $source = $this->builder('source', 100);
         $report = $source->compile($this->artifact);
         $this->validatedDigest = $report['digest'];
@@ -66,6 +66,10 @@ final class CompiledResolverBench
 
     public function tearDown(): void
     {
+        // Release retained service graphs before removing their build artifacts.
+        if (is_object($this->sink) || is_array($this->sink)) {
+            $this->sink = null;
+        }
         foreach ([
             $this->artifact,
             $this->artifact . '.meta.json',
@@ -202,7 +206,7 @@ final class CompiledResolverBench
     {
         $this->sink = $this->hotRuntime->withinScope(
             'benchmark-' . (++$this->containerCounter),
-            static fn(Container $active): object => $active->get('hot.scoped'),
+            static fn(Container $active): mixed => $active->get('hot.scoped'),
         );
     }
 
