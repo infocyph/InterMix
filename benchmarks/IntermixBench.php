@@ -33,6 +33,7 @@ final class IntermixBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
     public function benchClosureCallWithDi(): void
@@ -75,6 +76,7 @@ final class IntermixBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
     public function benchInvokerMethodInvoke(): void
@@ -89,6 +91,7 @@ final class IntermixBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
     public function benchInvokerStaticMethodInvoke(): void
@@ -102,6 +105,7 @@ final class IntermixBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
     public function benchInvokerZeroArgumentClosure(): void
@@ -120,6 +124,7 @@ final class IntermixBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
     public function benchMethodWiringViaRegisterMethod(): void
@@ -168,6 +173,7 @@ final class IntermixBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
     public function benchResolveNowMethod(): void

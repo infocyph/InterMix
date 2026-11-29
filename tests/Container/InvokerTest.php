@@ -75,7 +75,8 @@ test('invoke preserves exact values and never caches results', function () {
 test('instance methods require an explicit receiver', function () {
     $runtime = runtimeInvokeContainer();
 
-    expect(fn(): mixed => $runtime->invoke([RuntimeInvokeTarget::class, 'run'], ['value' => 'x']))
+    $invoke = new ReflectionMethod($runtime, 'invoke');
+    expect(fn(): mixed => $invoke->invoke($runtime, [RuntimeInvokeTarget::class, 'run'], ['value' => 'x']))
         ->toThrow(TypeError::class);
 });
 
@@ -83,7 +84,8 @@ test('serialized closures require explicit bounded deserialization', function ()
     $runtime = runtimeInvokeContainer();
     $payload = ClosureSerializer::serialize(static fn(): string => 'packed');
 
-    expect(fn(): mixed => $runtime->invoke($payload))->toThrow(TypeError::class)
+    $invoke = new ReflectionMethod($runtime, 'invoke');
+    expect(fn(): mixed => $invoke->invoke($runtime, $payload))->toThrow(TypeError::class)
         ->and($runtime->invoke(ClosureSerializer::unserialize($payload)))->toBe('packed');
 });
 
@@ -99,10 +101,9 @@ test('make constructs fresh roots with named and positional arguments', function
 
 test('make constructs invokable classes without invoking them', function () {
     $runtime = runtimeInvokeContainer();
-    $target = $runtime->make(RuntimeInvokableTarget::class);
+    $target = testRequireInstance($runtime->make(RuntimeInvokableTarget::class), RuntimeInvokableTarget::class);
 
-    expect($target)->toBeInstanceOf(RuntimeInvokableTarget::class)
-        ->and($target->calls)->toBe(0);
+    expect($target->calls)->toBe(0);
 });
 
 test('invoke autowires missing concrete parameters and honors explicit arguments', function () {

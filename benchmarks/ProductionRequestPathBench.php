@@ -241,6 +241,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     #[Revs(1000)]
     public function benchCompiledWarmSingleton(): void
@@ -381,6 +382,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     #[Revs(500)]
     public function benchProductionScopedFiber(): void
@@ -461,6 +463,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function controllerRuntime(): ProductionContainer
     {
@@ -506,6 +509,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function hybridRuntime(): ProductionContainer
     {
@@ -520,6 +524,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function methodRuntime(string $class, string $id): ProductionContainer
     {
@@ -551,6 +556,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function propertyInjectRuntime(): ProductionContainer
     {
@@ -575,6 +581,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function staticMethodRuntime(): ProductionContainer
     {
@@ -589,6 +596,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function taggedRuntime(): ProductionContainer
     {
@@ -604,6 +612,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function tenNodeRuntime(LifetimeEnum $lifetime, string $purpose): ProductionContainer
     {
@@ -630,6 +639,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function threeNodeRuntime(LifetimeEnum $lifetime, string $purpose): ProductionContainer
     {

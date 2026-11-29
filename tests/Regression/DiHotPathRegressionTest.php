@@ -47,20 +47,21 @@ it('preserves lifetimes registered by missing-service activation', function () {
     $scoped = new ConfigurationContainer(uniqid('hot_path_scoped_', true));
     $scoped->onMissing(function (string $id, Container $container): void {
         if ($id === DiHotPathActivatedContract::class) {
-            $container->scoped($id, DiHotPathActivatedService::class);
+            testRequireInstance($container, ConfigurationContainer::class)->scoped($id, DiHotPathActivatedService::class);
         }
     });
     testEnterScope($scoped, 'one');
     $first = $scoped->get(DiHotPathActivatedContract::class);
     $firstAgain = $scoped->get(DiHotPathActivatedContract::class);
-    testLeaveScope($scoped)->enterScope('two');
+    testLeaveScope($scoped);
+    testEnterScope($scoped, 'two');
     $second = $scoped->get(DiHotPathActivatedContract::class);
     testLeaveScope($scoped);
 
     $transient = new ConfigurationContainer(uniqid('hot_path_transient_', true));
     $transient->onMissing(function (string $id, Container $container): void {
         if ($id === DiHotPathActivatedContract::class) {
-            $container->transient($id, DiHotPathActivatedService::class);
+            testRequireInstance($container, ConfigurationContainer::class)->transient($id, DiHotPathActivatedService::class);
         }
     });
 

@@ -403,6 +403,7 @@ final class ConfigurationContainer extends Container
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function resolveNow(string|Closure|callable|array|null $spec, array $parameters = []): mixed
     {

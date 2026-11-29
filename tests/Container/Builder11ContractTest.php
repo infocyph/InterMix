@@ -129,7 +129,9 @@ it('applies explicit autowire constructor and property overrides', function (): 
     $configured = testRequireInstance($configured, Builder11Configured::class);
 
     expect($configured->port)->toBe(443)
-        ->and($configured->label)->toBe('secure');
+        ->and($configured->label)->toBe('secure')
+        ->and($configured->port)->not->toBe($port)
+        ->and($configured->label)->not->toBe($label);
 });
 
 it('imports supplied providers through the builder contract', function (): void {
@@ -479,7 +481,7 @@ it('snapshots declarative factory argument arrays without writable references', 
         throw new RuntimeException('Expected the snapshotted argument array.');
     }
 
-    expect($argument['port'])->toBe(443);
+    expect($argument['port'])->toBe(443)->not->toBe($port);
 });
 
 
@@ -512,8 +514,10 @@ it('keeps configuration ownership on the builder without manager escape hatches'
     $constructor = new ReflectionMethod(ContainerBuilder::class, '__construct');
     $parameter = $constructor->getParameters()[0] ?? null;
 
-    expect($parameter)->not->toBeNull()
-        ->and((string) $parameter?->getType())->toBe('string');
+    if ($parameter === null) {
+        throw new RuntimeException('Expected the builder constructor parameter.');
+    }
+    expect((string) $parameter->getType())->toBe('string');
 
     foreach (['bind', 'bindFactory', 'singleton', 'scoped', 'transient', 'definitions', 'registration', 'options', 'development'] as $method) {
         expect(method_exists(ContainerBuilder::class, $method))->toBeFalse();

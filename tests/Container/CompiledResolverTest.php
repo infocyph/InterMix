@@ -19,6 +19,7 @@ use Infocyph\InterMix\Internal\AtomicFileWriter;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttr;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttrResolver;
 use InvalidArgumentException;
+use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;
 use stdClass;
@@ -190,25 +191,31 @@ it('resolves declarative constructors and static factories dynamically and when 
 
 it('rejects non-declarative factory inputs at their registration boundary', function () {
     $resource = fopen('php://memory', 'rb');
+    if ($resource === false) {
+        throw new RuntimeException('Unable to open the resource fixture.');
+    }
 
-    expect(fn() => FactoryDefinition::construct(CompiledResolverProduct::class, ['named' => 'value']))
-        ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => FactoryDefinition::construct(CompiledResolverProduct::class, [static fn() => null]))
-        ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => FactoryDefinition::construct(CompiledResolverProduct::class, [$resource]))
-        ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => new ServiceReference(''))
-        ->toThrow(InvalidArgumentException::class);
-
-    if (is_resource($resource)) {
+    // Invalid external values intentionally cross the runtime registration boundary.
+    $construct = new ReflectionMethod(FactoryDefinition::class, 'construct');
+    try {
+        expect(fn() => $construct->invoke(null, CompiledResolverProduct::class, ['named' => 'value']))
+            ->toThrow(InvalidArgumentException::class)
+            ->and(fn() => $construct->invoke(null, CompiledResolverProduct::class, [static fn() => null]))
+            ->toThrow(InvalidArgumentException::class)
+            ->and(fn() => $construct->invoke(null, CompiledResolverProduct::class, [$resource]))
+            ->toThrow(InvalidArgumentException::class)
+            ->and(fn() => new ServiceReference(''))
+            ->toThrow(InvalidArgumentException::class);
+    } finally {
         fclose($resource);
     }
 });
 
 it('rejects invalid declarative targets during configuration', function () {
+    $construct = new ReflectionMethod(FactoryDefinition::class, 'construct');
     expect(fn() => FactoryDefinition::staticFactory(CompiledResolverProduct::class, 'nonStatic'))
         ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => FactoryDefinition::construct('Missing\\DeclarativeFactoryTarget'))
+        ->and(fn() => $construct->invoke(null, 'Missing\\DeclarativeFactoryTarget'))
         ->toThrow(InvalidArgumentException::class);
 });
 

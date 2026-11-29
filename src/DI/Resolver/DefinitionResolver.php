@@ -224,6 +224,7 @@ class DefinitionResolver
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveArrayDefinitionTracked(string $name, array $definition): mixed
     {

@@ -113,6 +113,7 @@ final class RuntimeFeaturesBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUp')]
     public function benchInvokerClassDynamic(): void
@@ -126,6 +127,7 @@ final class RuntimeFeaturesBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUp')]
     public function benchInvokerClosure(): void
@@ -139,6 +141,7 @@ final class RuntimeFeaturesBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUp')]
     public function benchInvokerFunction(): void
@@ -152,6 +155,7 @@ final class RuntimeFeaturesBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUp')]
     public function benchInvokerInvokableObject(): void
@@ -165,6 +169,7 @@ final class RuntimeFeaturesBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUp')]
     public function benchInvokerStaticMethodString(): void

@@ -78,6 +78,7 @@ final class RequestPathBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[Revs(100)]
     public function benchFirstDiClosure(): void
