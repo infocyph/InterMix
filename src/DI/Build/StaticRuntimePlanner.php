@@ -128,6 +128,17 @@ final class StaticRuntimePlanner
     }
 
     /**
+     * @param array<int|string, mixed> $definition
+     * @return class-string|null
+     */
+    private function callableArrayClass(array $definition): ?string
+    {
+        $class = $definition[0] ?? null;
+
+        return is_string($class) && class_exists($class) ? $class : null;
+    }
+
+    /**
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $constructorParameters
      * @param array<string, mixed> $propertyParameters
@@ -385,17 +396,6 @@ final class StaticRuntimePlanner
                 ...$invocation['dependencies'],
             ])),
         ];
-    }
-
-    /**
-     * @param array<int|string, mixed> $definition
-     * @return class-string|null
-     */
-    private function callableArrayClass(array $definition): ?string
-    {
-        $class = $definition[0] ?? null;
-
-        return is_string($class) && class_exists($class) ? $class : null;
     }
 
     /**
