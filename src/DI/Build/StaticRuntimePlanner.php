@@ -12,6 +12,7 @@ use Infocyph\InterMix\DI\Support\AutowireDefinition;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\InputDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use Infocyph\InterMix\DI\Support\ServiceReference;
 use Infocyph\InterMix\DI\Support\ValueDefinition;
 use Infocyph\InterMix\Internal\ReflectionResource;
 use Psr\Container\ContainerInterface;
@@ -147,7 +148,7 @@ final class StaticRuntimePlanner
             return $this->genericClassPlan($graph, $id, $class);
         }
 
-        $dynamicReason = new StaticFeatureClassifier()->dynamicReason($graph, $class);
+        $dynamicReason = $this->dynamicReason($graph, $class);
         if ($dynamicReason !== null) {
             return $dynamicReason;
         }
@@ -201,6 +202,32 @@ final class StaticRuntimePlanner
     }
 
     /**
+     * Explain class features requiring runtime resolution, or return null when native planning is
+     * permitted.
+     *
+     * @param ReflectionClass<object> $class
+     */
+    private function dynamicReason(DefinitionGraph $graph, ReflectionClass $class): ?string
+    {
+        if (!$graph->injectionEnabled()) {
+            return 'injection-off class requires generic runtime';
+        }
+
+        $resources = $graph->classResourcesFor($class->getName());
+        if ($resources === []) {
+            return null;
+        }
+
+        foreach (array_keys($resources) as $resource) {
+            if (!in_array($resource, ['constructor', 'method', 'property'], true)) {
+                return 'class has registered runtime resources';
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, string> $skipped
      * @return array<int|string, ServicePlan>
@@ -230,6 +257,43 @@ final class StaticRuntimePlanner
         }
 
         return $plans;
+    }
+
+    /**
+     * Translate an exportable constructor or static factory into literal and service-slot
+     * arguments.
+     *
+     * @return array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
+     */
+    private function factoryPlan(DefinitionGraph $graph, string $id, FactoryDefinition $definition): array
+    {
+        $arguments = [];
+        $dependencies = [];
+        $seenDependencies = [];
+
+        foreach ($definition->arguments as $argument) {
+            if (!$argument instanceof ServiceReference) {
+                $arguments[] = ['kind' => 'value', 'code' => var_export($argument, true)];
+
+                continue;
+            }
+
+            $arguments[] = ['kind' => 'service', 'id' => $argument->id];
+            if (!isset($seenDependencies[$argument->id])) {
+                $seenDependencies[$argument->id] = true;
+                $dependencies[] = $argument->id;
+            }
+        }
+
+        return [
+            'kind' => 'factory',
+            'class' => $definition->class,
+            'method' => $definition->method,
+            'lifetime' => $graph->definitionMetaFor($id)['lifetime'],
+            'arguments' => $arguments,
+            'properties' => [],
+            'dependencies' => $dependencies,
+        ];
     }
 
     /**
@@ -294,6 +358,49 @@ final class StaticRuntimePlanner
             $dependency,
             ReflectionResource::getClassReflection($dependency),
         );
+    }
+
+    /**
+     * Plan a callable definition's construction and invocation, retaining unsupported reasons.
+     *
+     * @param ReflectionClass<object> $class
+     * @return array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}|string
+     * @throws \ReflectionException
+     */
+    private function invocationPlan(DefinitionGraph $graph, string $id, ReflectionClass $class, string $methodName): array|string
+    {
+        if (!$class->isInstantiable()) {
+            return 'invocation class is not instantiable';
+        }
+
+        $dynamicReason = $this->dynamicReason($graph, $class);
+        if ($dynamicReason !== null) {
+            return $dynamicReason;
+        }
+
+        $constructor = new StaticParameterPlanner()->constructorPlan($graph, $class);
+        if (is_string($constructor)) {
+            return $constructor;
+        }
+        $property = new StaticPropertyPlanner()->plan($graph, $class);
+        $invocation = new StaticMethodPlanner()->explicitPlan($graph, $class, $methodName);
+        if (is_string($invocation)) {
+            return $invocation;
+        }
+
+        return [
+            'kind' => 'invocation',
+            'class' => $class->getName(),
+            'lifetime' => $graph->definitionMetaFor($id)['lifetime'],
+            'arguments' => $constructor['arguments'],
+            'properties' => $property['properties'],
+            'invocation' => $invocation,
+            'dependencies' => array_values(array_unique([
+                ...$constructor['dependencies'],
+                ...$property['dependencies'],
+                ...$invocation['dependencies'],
+            ])),
+        ];
     }
 
     /** @param array<int|string, mixed> $definition */
@@ -362,7 +469,7 @@ final class StaticRuntimePlanner
             );
         }
 
-        return new StaticInvocationPlanner()->plan($graph, $id, $className, $methodName);
+        return $this->invocationPlan($graph, $id, ReflectionResource::getClassReflection($className), $methodName);
     }
 
     /**
@@ -397,7 +504,7 @@ final class StaticRuntimePlanner
             );
         }
         if ($definition instanceof FactoryDefinition) {
-            return new StaticFactoryPlanner()->plan($graph, $id, $definition);
+            return $this->factoryPlan($graph, $id, $definition);
         }
         if ($definition instanceof ValueDefinition) {
             return $this->valuePlan($graph, $id, $definition->value, true)
