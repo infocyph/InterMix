@@ -167,6 +167,7 @@ class Container implements RuntimeContainerInterface
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     #[\Override]
     public function make(string $class, array $arguments = []): object

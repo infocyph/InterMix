@@ -2,9 +2,18 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use FilesystemIterator;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ReflectionMethod;
+use RuntimeException;
+use SplFileInfo;
+use stdClass;
 
 final class StaticArtifact11Service {}
 
@@ -13,6 +22,9 @@ function staticArtifact11Path(): string
     return sys_get_temp_dir() . '/intermix-static-artifact11-' . bin2hex(random_bytes(8)) . '.php';
 }
 
+/**
+ * @throws \RuntimeException
+ */
 function removeStaticArtifact11Tree(string $path): void
 {
     foreach ([$path, $path . '.meta.json'] as $link) {

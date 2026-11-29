@@ -280,6 +280,7 @@ class DefinitionResolver
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveClosure(Closure $definition): mixed
     {

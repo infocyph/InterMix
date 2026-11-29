@@ -367,6 +367,7 @@ final class StaticRuntimeGenerator
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function attachFallback(
         ProductionContainer $runtime,

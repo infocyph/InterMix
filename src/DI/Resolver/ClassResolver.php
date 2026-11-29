@@ -226,6 +226,7 @@ class ClassResolver
      * @throws \ReflectionException
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
      */
     private function invokeResolvedMethod(
         string $className,
@@ -289,6 +290,7 @@ class ClassResolver
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveClassResources(
         ReflectionClass $class,
@@ -338,6 +340,7 @@ class ClassResolver
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveConstructor(ReflectionClass $class, array $supplied = []): object
     {
@@ -406,6 +409,7 @@ class ClassResolver
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveInjectFromFunction(string $type, array $data): mixed
     {
@@ -428,6 +432,7 @@ class ClassResolver
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveMake(
         ReflectionClass $class,
@@ -485,6 +490,7 @@ class ClassResolver
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveMethodArguments(
         string $className,

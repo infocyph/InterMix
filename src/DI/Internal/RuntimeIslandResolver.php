@@ -67,6 +67,7 @@ final readonly class RuntimeIslandResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function invokeMethod(object $instance, string $className, string $methodName): mixed
     {

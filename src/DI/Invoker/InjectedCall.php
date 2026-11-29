@@ -93,6 +93,7 @@ final readonly class InjectedCall
      * @throws ReflectionException|ContainerException|InvalidArgumentException
      * @throws \InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function closureSettler(callable $closure, array $params = []): mixed
     {

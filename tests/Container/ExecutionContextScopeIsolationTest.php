@@ -11,8 +11,9 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 final class ExecutionContextScopedLeaf {}
 
 /**
- * @param Fiber<mixed, mixed, mixed, mixed> $fiber
+ * @phpstan-param Fiber<mixed, mixed, mixed, mixed> $fiber
  * @return list<ExecutionContextScopedLeaf>
+ * @throws \RuntimeException
  */
 function executionContextFiberLeaves(Fiber $fiber): array
 {
@@ -32,6 +33,7 @@ function executionContextFiberLeaves(Fiber $fiber): array
  *   a: array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf},
  *   b: array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf}
  * }
+ * @throws \RuntimeException
  */
 function interleaveExecutionContextScopes(RuntimeContainerInterface $container): array
 {
@@ -84,6 +86,7 @@ function interleaveExecutionContextScopes(RuntimeContainerInterface $container):
  *   a: array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf},
  *   b: array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf}
  * }
+ * @throws \RuntimeException
  */
 function interleaveNestedExecutionContextScopes(RuntimeContainerInterface $container): array
 {
@@ -169,7 +172,10 @@ function interleaveNullableExecutionContextSeeds(RuntimeContainerInterface $cont
     return [$fiberA->getReturn(), $fiberB->getReturn()];
 }
 
-/** @return array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf} */
+/**
+ * @return array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf}
+ * @throws \RuntimeException
+ */
 function executionContextThrowableCleanup(RuntimeContainerInterface $container): array
 {
     $fiber = new Fiber(static function () use ($container): array {
@@ -203,7 +209,10 @@ function executionContextThrowableCleanup(RuntimeContainerInterface $container):
     return [$result[0], $result[1]];
 }
 
-/** @return array<int, ExecutionContextScopedLeaf> */
+/**
+ * @return array<int, ExecutionContextScopedLeaf>
+ * @throws \RuntimeException
+ */
 function repeatedExecutionContextScopeRoots(RuntimeContainerInterface $container, int $iterations = 32): array
 {
     $resolved = [];

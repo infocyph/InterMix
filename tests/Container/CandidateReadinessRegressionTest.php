@@ -55,6 +55,7 @@ function candidateReadinessRemoveArtifact(?string $path): void
  * @return array{RuntimeContainerInterface, string|null}
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function candidateReadinessRuntime(ContainerBuilder $builder, bool $production): array
 {
@@ -70,6 +71,8 @@ function candidateReadinessRuntime(ContainerBuilder $builder, bool $production):
 
 /**
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function candidateReadinessAssertFullRecovery(bool $production, bool $fiber): void
 {
@@ -122,6 +125,11 @@ function candidateReadinessAssertFullRecovery(bool $production, bool $fiber): vo
     }
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
+ */
 function candidateReadinessAssertDrainingAdmission(bool $production): void
 {
     $builder = ContainerBuilder::create(uniqid('candidate-draining-', true));
@@ -170,6 +178,7 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
 
 /**
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
  */
 function candidateReadinessAssertReleasedPayload(bool $production): void
 {

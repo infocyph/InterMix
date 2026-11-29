@@ -253,6 +253,7 @@ class DefinitionManager implements ArrayAccess
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function resolveWarmupDefinitions(CompiledCall|InjectedCall $resolver, array $ids): void
     {

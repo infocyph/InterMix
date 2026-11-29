@@ -24,6 +24,7 @@ final readonly class PendingFactoryBinding
      *
      * @param array<int, string> $tags
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     public function register(array $tags = []): ConfigurationContainer
     {

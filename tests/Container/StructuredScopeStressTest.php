@@ -2,11 +2,19 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use Fiber;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use ReflectionClass;
+use ReflectionProperty;
+use RuntimeException;
+use stdClass;
+use WeakReference;
 
 final class StructuredStressScopedLeaf {}
 
@@ -155,14 +163,16 @@ it('cleans nested attached frames after repeated child exceptions', function ():
         testEnterScope($container, 'request');
         $parent = $container->get('leaf');
         $context = $container->captureScopeContext();
-        $fiber = new Fiber(static fn(): mixed => $container->withinScopeContext(
-            $context,
-            static function (Container $active): never {
-                testEnterScope($active, 'nested');
-                $active->get('leaf');
-                throw new RuntimeException('expected-child-failure');
-            },
-        ));
+        $fiber = new Fiber(static function () use ($container, $context): void {
+            $container->withinScopeContext(
+                $context,
+                static function (Container $active): never {
+                    testEnterScope($active, 'nested');
+                    $active->get('leaf');
+                    throw new RuntimeException('expected-child-failure');
+                },
+            );
+        });
 
         expect(fn(): mixed => $fiber->start())->toThrow(RuntimeException::class, 'expected-child-failure')
             ->and($container->get('leaf'))->toBe($parent);
