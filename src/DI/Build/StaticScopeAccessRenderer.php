@@ -71,7 +71,7 @@ final class StaticScopeAccessRenderer
                 . "        }\n\n";
         }
 
-        return "        if (\$this->requiresCarrierLookup || (\$this->scope->hasSeeds && \\Fiber::getCurrent() !== null)) {\n"
+        return "        if (\$this->requiresCarrierLookup) {\n"
             . "            \$scope = \$this->compiledScope();\n"
             . "            if (\$scope->hasSeeds && array_key_exists({$slot}, \$scope->seeds)) {\n"
             . "                return \$scope->seeds[{$slot}];\n"

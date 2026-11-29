@@ -72,7 +72,8 @@ it('specializes scoped identity and scope seeds in production', function () {
         $builder->compile($path);
         $source = file_get_contents($path);
         expect($source)->toBeString()
-            ->toContain('$scope = $this->contextScopesActive ? $this->compiledScope() : $this->scope;')
+            ->toContain('$scope = ($this->requiresCarrierLookup || \\Fiber::getCurrent() !== null) ? $this->compiledScope() : $this->scope;')
+            ->toContain('!$this->requiresCarrierLookup && !$this->compiledSingletonResolutionActive && \\Fiber::getCurrent() === null')
             ->toContain('$scope->hasSeeds && array_key_exists(');
 
         $runtime = $builder->production($path);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\DI;
 
-use Fiber;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\ExecutionContext;
 use Infocyph\InterMix\DI\Internal\ProductionFallbackState;
@@ -21,6 +20,8 @@ use Throwable;
 
 abstract class ProductionContainer implements RuntimeContainerInterface
 {
+    private readonly bool $nativeCoroutinesAvailable;
+
     protected bool $compiledSingletonResolutionActive = false;
 
     protected bool $contextScopesActive = false;
@@ -28,8 +29,6 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     protected bool $requiresCarrierLookup;
 
     protected ScopeState $scope;
-
-    private readonly bool $nativeCoroutinesAvailable;
 
     /** @var array<int|string, int> */
     private array $compiledSingletonResolutionOwners = [];
@@ -58,8 +57,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     public function __construct(private ?ConfigurationContainer $fallback = null)
     {
         $this->scope = new ScopeState('root');
-        $this->nativeCoroutinesAvailable = class_exists('Swoole\\Coroutine', false)
-            || class_exists('OpenSwoole\\Coroutine', false);
+        $this->nativeCoroutinesAvailable = ExecutionContext::nativeCoroutinesAvailable();
         $this->requiresCarrierLookup = $this->nativeCoroutinesAvailable;
         if ($fallback instanceof ConfigurationContainer) {
             $this->captureFallbackDefinitions($fallback);
@@ -353,14 +351,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      */
     final protected function compiledScope(): ScopeState
     {
-        if (!$this->requiresCarrierLookup && Fiber::getCurrent() === null) {
-            return $this->scope;
-        }
-        if ($this->productionScopes instanceof ProductionScopeStore) {
-            return $this->productionScopes->current($this->scope);
-        }
-
-        return ExecutionContext::id() === null ? $this->scope : new ScopeState('root');
+        return $this->productionScopes?->current($this->scope)
+            ?? (ExecutionContext::id() === null ? $this->scope : new ScopeState('root'));
     }
 
     /**
@@ -903,7 +895,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     {
         $carrierScopesActive = $this->productionScopes instanceof ProductionScopeStore
             && !$this->productionScopes->isEmpty();
-        $this->requiresCarrierLookup = $this->nativeCoroutinesAvailable || $carrierScopesActive;
+        $this->requiresCarrierLookup = $this->nativeCoroutinesAvailable || $carrierScopesActive || $this->scope->hasSeeds;
         $this->contextScopesActive = $this->scope->name !== 'root' || $carrierScopesActive;
     }
 
