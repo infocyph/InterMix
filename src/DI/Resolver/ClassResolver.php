@@ -64,7 +64,8 @@ final class ClassResolver
         array $propertyParameters = [],
     ): ClassResolution {
         $requestedClassName = $class->getName();
-        $activated = $class->isInterface()
+        $isInterface = $class->isInterface();
+        $activated = $isInterface
             && $this->repository->getEnvConcrete($requestedClassName) === null
             && $this->repository->hasMissingHooks()
                 ? $this->resolveMissingInterface($requestedClassName)
@@ -86,7 +87,7 @@ final class ClassResolver
             );
         }
 
-        $class = $this->getConcreteClassForInterface($class, $supplied);
+        $class = $isInterface ? $this->getConcreteClassForInterface($class, $supplied) : $class;
         $className = $class->getName();
         $traceOwner = $this->beginTrace($className);
 
@@ -107,7 +108,9 @@ final class ClassResolver
                     $methodParameters,
                     $propertyParameters,
                 );
-            $this->repository->markResolved($requestedClassName);
+            if ($requestedClassName !== $className) {
+                $this->repository->markResolved($requestedClassName);
+            }
             $this->repository->markResolved($className);
 
             return $resolved;
@@ -204,10 +207,6 @@ final class ClassResolver
      */
     private function getConcreteClassForInterface(ReflectionClass $class, mixed $supplied): ReflectionClass
     {
-        if (!$class->isInterface()) {
-            return $class;
-        }
-
         $className = $class->getName();
         $envConcrete = $this->repository->getEnvConcrete($className);
         if ($envConcrete !== null) {
