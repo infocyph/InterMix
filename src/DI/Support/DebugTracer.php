@@ -9,6 +9,12 @@ use DateTimeImmutable;
 
 final class DebugTracer
 {
+    private const int ACTIVE_SPAN_LIMIT = 256;
+
+    private const int EDGE_LIMIT = 4096;
+
+    private const int ENTRY_LIMIT = 4096;
+
     /**
      * @var array<string, array{
      *   startNs: int,
@@ -20,6 +26,12 @@ final class DebugTracer
      * }>
      */
     private array $activeSpans = [];
+
+    private int $droppedEdges = 0;
+
+    private int $droppedEntries = 0;
+
+    private int $droppedSpans = 0;
 
     private bool $enabled;
 
@@ -56,7 +68,12 @@ final class DebugTracer
         array $context = [],
     ): Closure {
         if (!$this->enabled || $lvl->value > $this->level->value) {
-            return fn() => null;
+            return static fn(): null => null;
+        }
+        if (count($this->activeSpans) >= self::ACTIVE_SPAN_LIMIT) {
+            ++$this->droppedSpans;
+
+            return static fn(): null => null;
         }
         $id = 's' . dechex(++$this->seq);
         $depth = \count($this->activeSpans);
@@ -72,22 +89,22 @@ final class DebugTracer
 
         $this->push("▶ start: {$name}", $lvl, ['span_id' => $id, 'depth' => $depth] + $context);
 
-        return function () use ($id, $context): void {
-            $this->endSpan($id, $context);
+        return function () use ($id): void {
+            $this->endSpan($id, $this->activeSpans[$id]['context'] ?? []);
         };
     }
 
     /**
-     * Clear all data (open spans are auto-closed first).
+     * Discard all retained data and invalidate outstanding completion callbacks.
      */
     public function clear(): self
     {
-        foreach ($this->activeSpans as $openId => $_) {
-            $this->endSpan($openId, ['auto_close' => true]);
-        }
         $this->entries = [];
         $this->activeSpans = [];
         $this->graphEdges = [];
+        $this->droppedEntries = 0;
+        $this->droppedSpans = 0;
+        $this->droppedEdges = 0;
 
         return $this;
     }
@@ -118,6 +135,7 @@ final class DebugTracer
 
         if ($clear) {
             $this->graphEdges = [];
+            $this->droppedEdges = 0;
         }
 
         return $graph;
@@ -224,6 +242,12 @@ final class DebugTracer
             return;
         }
 
+        if (count($this->entries) >= self::ENTRY_LIMIT) {
+            ++$this->droppedEntries;
+
+            return;
+        }
+
         [$file, $line] = $this->captureLocation
             ? (function (): array {
                 $bt = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1] ?? [];
@@ -255,15 +279,41 @@ final class DebugTracer
             return;
         }
 
-        $edgeKey = $type . '|' . $from . '|' . $to;
-        $this->graphEdges[$edgeKey] ??= [
+        $edgeKey = strlen($type) . ':' . $type . strlen($from) . ':' . $from . $to;
+        if (isset($this->graphEdges[$edgeKey])) {
+            ++$this->graphEdges[$edgeKey]['count'];
+
+            return;
+        }
+        if (count($this->graphEdges) >= self::EDGE_LIMIT) {
+            ++$this->droppedEdges;
+
+            return;
+        }
+
+        $this->graphEdges[$edgeKey] = [
             'from' => $from,
             'to' => $to,
             'type' => $type,
-            'count' => 0,
+            'count' => 1,
         ];
+    }
 
-        $this->graphEdges[$edgeKey]['count']++;
+    /**
+     * Inspect retention and dropped-event counts without closing spans or clearing the trace.
+     *
+     * @return array{entries: int, edges: int, active_spans: int, dropped_entries: int, dropped_edges: int, dropped_spans: int}
+     */
+    public function retentionStats(): array
+    {
+        return [
+            'entries' => count($this->entries),
+            'edges' => count($this->graphEdges),
+            'active_spans' => count($this->activeSpans),
+            'dropped_entries' => $this->droppedEntries,
+            'dropped_edges' => $this->droppedEdges,
+            'dropped_spans' => $this->droppedSpans,
+        ];
     }
 
     /**
