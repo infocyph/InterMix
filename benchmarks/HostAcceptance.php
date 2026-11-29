@@ -326,6 +326,23 @@ final class HostAcceptance
         ];
     }
 
+    /** @return array<string, int> */
+    private static function normalizeUsage(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $usage = [];
+        foreach ($raw as $key => $value) {
+            if (is_string($key) && is_int($value)) {
+                $usage[$key] = $value;
+            }
+        }
+
+        return $usage;
+    }
+
     /** @param list<string> $arguments */
     private static function option(array $arguments, string $name): ?string
     {
@@ -351,7 +368,8 @@ final class HostAcceptance
 
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
-     * @return array{list<Fiber>, list<string>}
+     * @phpstan-return array{list<Fiber<mixed, mixed, mixed, mixed>>, list<string>}
+     * @psalm-return array{list<Fiber>, list<string>}
      */
     private static function prepareBatch(array $calls, int $concurrency, int &$sequence): array
     {
@@ -361,8 +379,8 @@ final class HostAcceptance
         for ($index = 0; $index < $concurrency; ++$index) {
             $request = new HostAcceptanceRequest();
             $request->id = 'request-' . ++$sequence;
-            $expected[$index] = $request->id . ':leaf';
-            $fibers[$index] = new Fiber(
+            $expected[] = $request->id . ':leaf';
+            $fibers[] = new Fiber(
                 static function () use ($calls, $request): mixed {
                     return ($calls['scope'])(
                         'request',
@@ -437,14 +455,7 @@ final class HostAcceptance
     /** @return array<string, int> */
     private static function resourceUsage(): array
     {
-        $usage = [];
-        foreach ((array) getrusage() as $key => $value) {
-            if (is_string($key) && is_int($value)) {
-                $usage[$key] = $value;
-            }
-        }
-
-        return $usage;
+        return self::normalizeUsage(getrusage());
     }
 
     private static function rssBytes(): int

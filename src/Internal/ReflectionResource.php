@@ -78,7 +78,7 @@ final class ReflectionResource
     /**
      * Normalize supported callable forms into cached function or method reflection metadata.
      *
-     * @param callable|array<array-key, mixed>|string|object $callable
+     * @param array<array-key, mixed>|string|object $callable
      * @throws InvalidArgumentException|ReflectionException
      */
     public static function getCallableReflection(
@@ -102,11 +102,7 @@ final class ReflectionResource
             return self::resolveArrayCallable($callable[0], $callable[1]);
         }
 
-        if (is_object($callable)) {
-            return self::resolveObjectCallable($callable);
-        }
-
-        throw new InvalidArgumentException('Invalid callable provided.');
+        return self::resolveObjectCallable($callable);
     }
 
     /**

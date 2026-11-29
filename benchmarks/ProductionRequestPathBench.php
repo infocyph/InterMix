@@ -15,7 +15,6 @@ use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
 
-#[AfterMethods('verifyResult')]
 #[Iterations(5)]
 #[Warmup(1)]
 final class ProductionRequestPathBench
@@ -31,6 +30,7 @@ final class ProductionRequestPathBench
      * @throws \InvalidArgumentException
      */
     #[Revs(100)]
+    #[AfterMethods('verifyResult')]
     public function benchArtifactLoad(): void
     {
         [$path, , $builder] = $this->bootFixture();
@@ -46,6 +46,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledControllerInvocation(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -64,6 +65,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledControllerRuntimeParameter(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -80,6 +82,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledDeclaredInput(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -98,6 +101,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledPrivateInject(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -107,6 +111,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledPublicMethodPath(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -119,6 +124,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledScopedGraph(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -139,6 +145,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledScopedSeed(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -162,6 +169,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledScopeEnterResolveLeave(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -187,6 +195,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(500)]
+    #[AfterMethods('verifyStaticMethodResult')]
     public function benchCompiledStaticMethodPath(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -199,6 +208,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledTaggedLazyPipeline(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -215,6 +225,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledTaggedPipeline(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -224,6 +235,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledTransientGraph(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -233,6 +245,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledTransientGraph10(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -248,6 +261,7 @@ final class ProductionRequestPathBench
      * @throws \InvalidArgumentException
      */
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchCompiledWarmSingleton(): void
     {
         static $runtime;
@@ -262,6 +276,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchDynamicDeclaredInput(): void
     {
         /** @var Container|null $runtime */
@@ -284,6 +299,7 @@ final class ProductionRequestPathBench
      * @throws \ReflectionException
      */
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchDynamicScopedFiber(): void
     {
         static $fiber;
@@ -316,6 +332,7 @@ final class ProductionRequestPathBench
      * @throws \Throwable
      */
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchDynamicScopeEnterResolveLeave(): void
     {
         static $container;
@@ -336,6 +353,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchFiberResumeBaseline(): void
     {
         static $fiber;
@@ -354,6 +372,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchHybridFallbackGet(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -363,6 +382,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(1000)]
+    #[AfterMethods('verifyResult')]
     public function benchNativeTransientGraph(): void
     {
         $this->sink = new ProductionRequestRoot(
@@ -377,6 +397,7 @@ final class ProductionRequestPathBench
      * @throws \InvalidArgumentException
      */
     #[Revs(100)]
+    #[AfterMethods('verifyResult')]
     public function benchPrevalidatedArtifactLoad(): void
     {
         [$path, $digest, $builder] = $this->bootFixture();
@@ -390,6 +411,7 @@ final class ProductionRequestPathBench
      * @throws \InvalidArgumentException
      */
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchProductionScopedFiber(): void
     {
         static $fiber;
@@ -416,6 +438,7 @@ final class ProductionRequestPathBench
     }
 
     #[Revs(500)]
+    #[AfterMethods('verifyResult')]
     public function benchRuntimeIslandMethodPath(): void
     {
         /** @var ProductionContainer|null $runtime */
@@ -431,6 +454,14 @@ final class ProductionRequestPathBench
             throw new \RuntimeException('Benchmark did not produce the expected result.');
         }
         $this->sink = null;
+    }
+
+    /** @throws \RuntimeException */
+    public function verifyStaticMethodResult(): void
+    {
+        if ($this->sink !== null || ProductionRequestStaticMethod::$value !== 1) {
+            throw new \RuntimeException('Compiled static method did not execute as expected.');
+        }
     }
 
     private function alias(string $purpose): string

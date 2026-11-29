@@ -34,13 +34,13 @@ final class RuntimeFeaturesBench
 
     private int $macroSequence = 0;
 
-    private ?int $sink = null;
-
     private string $serializedClosure;
 
     private string $signedSerializedClosure;
 
     private SignedClosureSerializer $signedSerializer;
+
+    private ?int $sink = null;
 
     /**
      * @throws \Exception

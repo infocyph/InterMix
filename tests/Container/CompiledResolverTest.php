@@ -48,7 +48,13 @@ final class CompiledResolverAlternative {}
 
 final class CompiledResolverVariadic
 {
-    public function __construct(CompiledResolverDependency ...$dependencies) {}
+    /** @var array<int|string, CompiledResolverDependency> */
+    public readonly array $dependencies;
+
+    public function __construct(CompiledResolverDependency ...$dependencies)
+    {
+        $this->dependencies = $dependencies;
+    }
 }
 
 final class CompiledResolverContextConsumer
@@ -371,9 +377,10 @@ it('keeps reflection resolvers lazy for compiled-only resolution', function () {
         ->and($container->get('compiled'))->toBeInstanceOf(CompiledResolverDependency::class)
         ->and($dynamicResolver->getValue($resolver))->toBeNull();
 
-    $container->get('dynamic');
+    $dynamic = testRequireInstance($container->get('dynamic'), CompiledResolverVariadic::class);
 
-    expect($dynamicResolver->getValue($resolver))->toBeInstanceOf(InjectedCall::class);
+    expect($dynamic->dependencies)->toBeArray()
+        ->and($dynamicResolver->getValue($resolver))->toBeInstanceOf(InjectedCall::class);
 });
 
 it('preserves singleton transient and scoped lifetimes around compiled recipes', function () {

@@ -9,8 +9,5 @@ namespace Infocyph\InterMix\Tests\Fixture;
  */
 final class ServiceA
 {
-    public function __construct(ServiceB $b)
-    {
-        // cycle if b also depends on a
-    }
+    public function __construct(public readonly ServiceB $b) {}
 }

@@ -9,8 +9,5 @@ namespace Infocyph\InterMix\Tests\Fixture;
  */
 final class ServiceB
 {
-    public function __construct(ServiceA $a)
-    {
-        // cycle
-    }
+    public function __construct(public readonly ServiceA $a) {}
 }
