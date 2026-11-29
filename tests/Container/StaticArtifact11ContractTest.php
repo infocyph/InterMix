@@ -31,6 +31,9 @@ function removeStaticArtifact11Tree(string $path): void
         RecursiveIteratorIterator::CHILD_FIRST,
     );
     foreach ($entries as $entry) {
+        if (!$entry instanceof SplFileInfo) {
+            throw new RuntimeException('Expected an artifact filesystem entry.');
+        }
         $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
     }
     rmdir($root);
@@ -187,6 +190,37 @@ it('rejects corrupted reusable builds without replacing the active artifact', fu
             ->toThrow(ContainerException::class, 'hash')
             ->and(realpath($path))->toBe($second['artifact'])
             ->and(ContainerBuilder::loadProductionArtifact($path, $second['graph'])->get('mode'))->toBe('second');
+    } finally {
+        removeStaticArtifact11Tree($path);
+    }
+});
+
+it('retains the complete winner when a competing staged build reaches publication late', function (): void {
+    $path = staticArtifact11Path();
+
+    try {
+        $builder = ContainerBuilder::create()->value('mode', 'shared');
+        $report = $builder->compile($path);
+        $published = dirname($report['artifact']);
+        $staging = $path . '.builds/.staging-competitor';
+        mkdir($staging);
+        copy($report['artifact'], $staging . '/runtime.php');
+        copy($published . '/manifest.json', $staging . '/manifest.json');
+
+        $publish = new ReflectionMethod(StaticRuntimeGenerator::class, 'publishStagedBuild');
+        $publish->invoke(new StaticRuntimeGenerator(), $staging, $published, $report['build']);
+
+        expect(realpath($path))->toBe($report['artifact'])
+            ->and(hash_file('xxh128', $report['artifact']))->toBe($report['digest'])
+            ->and(is_dir($staging))->toBeTrue()
+            ->and($builder->productionPrevalidated($path, $report['digest'])->get('mode'))->toBe('shared');
+
+        $incomplete = $path . '.builds/incomplete-competitor';
+        mkdir($incomplete);
+        file_put_contents($incomplete . '/unexpected', 'incomplete');
+        expect(fn(): mixed => $publish->invoke(new StaticRuntimeGenerator(), $staging, $incomplete, 'incomplete-competitor'))
+            ->toThrow(ContainerException::class, 'incomplete');
+        expect(realpath($path))->toBe($report['artifact']);
     } finally {
         removeStaticArtifact11Tree($path);
     }

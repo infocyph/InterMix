@@ -467,8 +467,11 @@ final class StaticRuntimeGenerator
         }
 
         $root = $this->buildRoot($filePath);
-        if (!is_dir($root) && !mkdir($root, 0755, true) && !is_dir($root)) {
-            throw new ContainerException("Unable to create static runtime build root '$root'.");
+        if (!is_dir($root) && !@mkdir($root, 0755, true)) {
+            clearstatcache(true, $root);
+            if (!is_dir($root)) {
+                throw new ContainerException("Unable to create static runtime build root '$root'.");
+            }
         }
 
         return $root;
@@ -482,11 +485,20 @@ final class StaticRuntimeGenerator
         string $buildDirectory,
         string $build,
     ): void {
-        if (!rename($staging, $buildDirectory)) {
-            throw new ContainerException(
-                "Unable to atomically publish static runtime build '$build'.",
-            );
+        // A concurrent compiler may have published the same immutable build while we staged ours.
+        if (@rename($staging, $buildDirectory)) {
+            return;
         }
+
+        clearstatcache(true, $buildDirectory);
+        if ($this->existingBuildDirectory($buildDirectory, $build) !== null) {
+            // The caller validates the published manifest, expected build and runtime digest before activation.
+            return;
+        }
+
+        throw new ContainerException(
+            "Unable to atomically publish static runtime build '$build'.",
+        );
     }
 
     /**
