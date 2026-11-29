@@ -108,18 +108,21 @@ final class ReleaseRegression
         );
         $fiber = self::regression($baseline['fiber_isolated_ns'], $current['fiber_isolated_ns']);
 
-        printf(
-            "PHP %s release regression comparison (%d paired process samples)\nsequential production: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\nisolated Fiber: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\n",
-            $current['php'],
-            min($baseline['samples'], $current['samples']),
-            $baseline['sequential_production_ns'],
-            $current['sequential_production_ns'],
-            $sequential,
-            $maxSequential,
-            $baseline['fiber_isolated_ns'],
-            $current['fiber_isolated_ns'],
-            $fiber,
-            $maxFiber,
+        fwrite(
+            STDOUT,
+            sprintf(
+                "PHP %s release regression comparison (%d paired process samples)\nsequential production: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\nisolated Fiber: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\n",
+                $current['php'],
+                min($baseline['samples'], $current['samples']),
+                $baseline['sequential_production_ns'],
+                $current['sequential_production_ns'],
+                $sequential,
+                $maxSequential,
+                $baseline['fiber_isolated_ns'],
+                $current['fiber_isolated_ns'],
+                $fiber,
+                $maxFiber,
+            ),
         );
 
         if ($sequential > $maxSequential || $fiber > $maxFiber) {
@@ -278,7 +281,6 @@ final class ReleaseRegression
     {
         if (!is_array($decoded)
             || !isset($decoded['php'], $decoded['sequential_production_ns'], $decoded['fiber_isolated_ns'])
-            || !is_string($decoded['php'])
             || !is_numeric($decoded['sequential_production_ns'])
             || !is_numeric($decoded['fiber_isolated_ns'])
         ) {
@@ -286,7 +288,7 @@ final class ReleaseRegression
         }
 
         return [
-            'php' => $decoded['php'],
+            'php' => BenchmarkInput::phpVersion($decoded['php']),
             'sequential_production_ns' => (float) $decoded['sequential_production_ns'],
             'fiber_isolated_ns' => (float) $decoded['fiber_isolated_ns'],
         ];

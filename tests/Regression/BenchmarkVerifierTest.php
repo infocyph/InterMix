@@ -227,3 +227,11 @@ it('accepts bounded comparison data but rejects malformed JSON and groups', func
         ->and(fn() => BenchmarkInput::decode('[]'))->toThrow(RuntimeException::class)
         ->and(fn() => BenchmarkInput::decode(str_repeat(' ', 1_048_577)))->toThrow(RuntimeException::class);
 });
+
+it('rejects unsafe benchmark identity fields', function (): void {
+    expect(BenchmarkInput::phpVersion('8.6.0RC1'))->toBe('8.6.0RC1')
+        ->and(BenchmarkInput::mode('production'))->toBe('production')
+        ->and(fn() => BenchmarkInput::phpVersion("8.6.0\x1b[31m"))->toThrow(RuntimeException::class)
+        ->and(fn() => BenchmarkInput::phpVersion('8.6.0<script>'))->toThrow(RuntimeException::class)
+        ->and(fn() => BenchmarkInput::mode('unknown'))->toThrow(RuntimeException::class);
+});

@@ -46,7 +46,7 @@ The release comparison uses seven alternating baseline/candidate process pairs p
 A component microbenchmark is diagnostic evidence, not proof of application-level performance.
 
 Benchmark process input and output
----------------------------------
+----------------------------------
 
 The repository-only acceptance commands preload the chosen Composer autoloader
 with PHP's ``auto_prepend_file`` setting. Measurement JSON is emitted on stdout;

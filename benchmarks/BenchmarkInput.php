@@ -49,6 +49,27 @@ final class BenchmarkInput
         return $samples;
     }
 
+    /** @throws \RuntimeException */
+    public static function mode(mixed $mode): string
+    {
+        return match ($mode) {
+            'dynamic' => 'dynamic',
+            'production' => 'production',
+            'hybrid' => 'hybrid',
+            default => throw new RuntimeException('Invalid benchmark execution mode.'),
+        };
+    }
+
+    /** @throws \RuntimeException */
+    public static function phpVersion(mixed $version): string
+    {
+        if (!is_string($version) || preg_match('/^[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+~-]*$/D', $version) !== 1) {
+            throw new RuntimeException('Invalid benchmark PHP version.');
+        }
+
+        return $version;
+    }
+
     /**
      * @return array<array-key, mixed>
      * @throws \RuntimeException

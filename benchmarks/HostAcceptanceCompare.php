@@ -74,33 +74,36 @@ final class HostAcceptanceCompare
         $rssCeiling = $baselineRss + max(8 * 1024 * 1024, (int) ((float) $baselineRss * 0.15));
         $phpCeiling = $baselinePhp + max(4 * 1024 * 1024, (int) ((float) $baselinePhp * 0.15));
 
-        printf(
-            "PHP %s host acceptance [%s], concurrency %d\n"
-            . "median successful RPM: %.2f -> %.2f (paired median %+.2f%% regression, max %.2f%%)\n"
-            . "five-minute paired median RPM: %.2f -> %.2f (%+.2f%% regression, max %.2f%%)\n"
-            . "long-run worst p99: %.6f ms -> %.6f ms (candidate ceiling %.6f ms)\n"
-            . "long-run peak RSS: %d -> %d bytes (candidate ceiling %d)\n"
-            . "long-run PHP peak: %d -> %d bytes (candidate ceiling %d)\n",
-            $currentLong[0]['php'],
-            $currentLong[0]['mode'],
-            $currentLong[0]['concurrency'],
-            $baselineRps * 60.0,
-            $currentRps * 60.0,
-            $regression,
-            $maxRegression,
-            $baselineLongRps * 60.0,
-            $currentLongRps * 60.0,
-            $longRegression,
-            $maxRegression,
-            $baselineP99,
-            $currentP99,
-            $p99Ceiling,
-            $baselineRss,
-            $currentRss,
-            $rssCeiling,
-            $baselinePhp,
-            $currentPhp,
-            $phpCeiling,
+        fwrite(
+            STDOUT,
+            sprintf(
+                "PHP %s host acceptance [%s], concurrency %d\n"
+                . "median successful RPM: %.2f -> %.2f (paired median %+.2f%% regression, max %.2f%%)\n"
+                . "five-minute paired median RPM: %.2f -> %.2f (%+.2f%% regression, max %.2f%%)\n"
+                . "long-run worst p99: %.6f ms -> %.6f ms (candidate ceiling %.6f ms)\n"
+                . "long-run peak RSS: %d -> %d bytes (candidate ceiling %d)\n"
+                . "long-run PHP peak: %d -> %d bytes (candidate ceiling %d)\n",
+                $currentLong[0]['php'],
+                $currentLong[0]['mode'],
+                $currentLong[0]['concurrency'],
+                $baselineRps * 60.0,
+                $currentRps * 60.0,
+                $regression,
+                $maxRegression,
+                $baselineLongRps * 60.0,
+                $currentLongRps * 60.0,
+                $longRegression,
+                $maxRegression,
+                $baselineP99,
+                $currentP99,
+                $p99Ceiling,
+                $baselineRss,
+                $currentRss,
+                $rssCeiling,
+                $baselinePhp,
+                $currentPhp,
+                $phpCeiling,
+            ),
         );
 
         if ($regression > $maxRegression) {
@@ -216,18 +219,21 @@ final class HostAcceptanceCompare
         $rssGrowth = max(0, $result['rss_growth_bytes']);
         $phpGrowth = max(0, $result['php_memory_growth_bytes']);
 
-        printf(
-            "PHP %s soak: successful RPM %.2f, p99 %.6f ms, RSS growth %d/%d, PHP growth %d/%d, failures %d, cancellations %d, idle windows %d\n",
-            $result['php'],
-            $result['rpm'],
-            $result['p99_ms'],
-            $rssGrowth,
-            $rssLimit,
-            $phpGrowth,
-            $phpLimit,
-            $result['expected_failures'],
-            $result['expected_cancellations'],
-            $result['idle_windows'],
+        fwrite(
+            STDOUT,
+            sprintf(
+                "PHP %s soak: successful RPM %.2f, p99 %.6f ms, RSS growth %d/%d, PHP growth %d/%d, failures %d, cancellations %d, idle windows %d\n",
+                $result['php'],
+                $result['rpm'],
+                $result['p99_ms'],
+                $rssGrowth,
+                $rssLimit,
+                $phpGrowth,
+                $phpLimit,
+                $result['expected_failures'],
+                $result['expected_cancellations'],
+                $result['idle_windows'],
+            ),
         );
 
         if ($rssGrowth > $rssLimit) {
@@ -315,8 +321,8 @@ final class HostAcceptanceCompare
         }
 
         return [
-            'php' => self::readString($decoded['php'] ?? null, 'php', $path),
-            'mode' => self::readString($decoded['mode'] ?? null, 'mode', $path),
+            'php' => BenchmarkInput::phpVersion($decoded['php']),
+            'mode' => BenchmarkInput::mode($decoded['mode']),
             'concurrency' => self::readInt($decoded['concurrency'] ?? null, 'concurrency', $path),
             'duration_seconds' => self::readFloat($decoded['duration_seconds'] ?? null, 'duration_seconds', $path),
             'successful' => self::readInt($decoded['successful'] ?? null, 'successful', $path),
@@ -375,17 +381,6 @@ final class HostAcceptanceCompare
         return $results;
     }
 
-    /**
-     * @throws \RuntimeException
-     */
-    private static function readString(mixed $value, string $key, string $path): string
-    {
-        if (!is_string($value)) {
-            throw new RuntimeException("Acceptance result contains invalid metric '{$key}': {$path}");
-        }
-
-        return $value;
-    }
 }
 
 $script = $_SERVER['SCRIPT_FILENAME'] ?? null;
