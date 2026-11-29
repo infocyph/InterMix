@@ -7,8 +7,8 @@ namespace Infocyph\InterMix\Benchmarks;
 use RuntimeException;
 
 /**
- * @phpstan-type HostAcceptanceResult array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: mixed, expected_failures: mixed, expected_cancellations: mixed, idle_windows: mixed, rss_growth_bytes: mixed, php_memory_growth_bytes: mixed}
- * @psalm-type HostAcceptanceResult = array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: mixed, expected_failures: mixed, expected_cancellations: mixed, idle_windows: mixed, rss_growth_bytes: mixed, php_memory_growth_bytes: mixed}
+ * @phpstan-type HostAcceptanceResult array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: bool, expected_failures: int, expected_cancellations: int, idle_windows: int, rss_growth_bytes: int, php_memory_growth_bytes: int}
+ * @psalm-type HostAcceptanceResult = array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: bool, expected_failures: int, expected_cancellations: int, idle_windows: int, rss_growth_bytes: int, php_memory_growth_bytes: int}
  */
 final class HostAcceptanceCompare
 {
@@ -69,8 +69,8 @@ final class HostAcceptanceCompare
         $currentPhp = max(array_column($currentLong, 'php_memory_peak_bytes'));
 
         $p99Ceiling = max(0.001, $baselineP99 * 1.15);
-        $rssCeiling = $baselineRss + max(8 * 1024 * 1024, (int) ($baselineRss * 0.15));
-        $phpCeiling = $baselinePhp + max(4 * 1024 * 1024, (int) ($baselinePhp * 0.15));
+        $rssCeiling = $baselineRss + max(8 * 1024 * 1024, (int) ((float) $baselineRss * 0.15));
+        $phpCeiling = $baselinePhp + max(4 * 1024 * 1024, (int) ((float) $baselinePhp * 0.15));
 
         printf(
             "PHP %s host acceptance [%s], concurrency %d\n"
@@ -82,12 +82,12 @@ final class HostAcceptanceCompare
             $currentLong[0]['php'],
             $currentLong[0]['mode'],
             $currentLong[0]['concurrency'],
-            $baselineRps * 60,
-            $currentRps * 60,
+            $baselineRps * 60.0,
+            $currentRps * 60.0,
             $regression,
             $maxRegression,
-            $baselineLongRps * 60,
-            $currentLongRps * 60,
+            $baselineLongRps * 60.0,
+            $currentLongRps * 60.0,
             $longRegression,
             $maxRegression,
             $baselineP99,
@@ -197,22 +197,22 @@ final class HostAcceptanceCompare
     {
         self::assertCorrect([$result]);
 
-        if (($result['soak'] ?? false) !== true) {
+        if ($result['soak'] !== true) {
             throw new RuntimeException('Soak assertion requires a soak result.');
         }
-        if ((int) ($result['expected_failures'] ?? 0) < 1
-            || (int) ($result['expected_cancellations'] ?? 0) < 1
+        if ($result['expected_failures'] < 1
+            || $result['expected_cancellations'] < 1
         ) {
             throw new RuntimeException('Soak did not exercise expected failure and cancellation paths.');
         }
-        if ((int) ($result['idle_windows'] ?? 0) < 1) {
+        if ($result['idle_windows'] < 1) {
             throw new RuntimeException('Soak did not exercise an idle/GC window.');
         }
 
-        $rssLimit = (int) round($maxRssGrowthMb * 1024 * 1024);
-        $phpLimit = (int) round($maxPhpGrowthMb * 1024 * 1024);
-        $rssGrowth = max(0, (int) ($result['rss_growth_bytes'] ?? PHP_INT_MAX));
-        $phpGrowth = max(0, (int) ($result['php_memory_growth_bytes'] ?? PHP_INT_MAX));
+        $rssLimit = (int) round($maxRssGrowthMb * 1024.0 * 1024.0);
+        $phpLimit = (int) round($maxPhpGrowthMb * 1024.0 * 1024.0);
+        $rssGrowth = max(0, $result['rss_growth_bytes']);
+        $phpGrowth = max(0, $result['php_memory_growth_bytes']);
 
         printf(
             "PHP %s soak: successful RPM %.2f, p99 %.6f ms, RSS growth %d/%d, PHP growth %d/%d, failures %d, cancellations %d, idle windows %d\n",
@@ -223,9 +223,9 @@ final class HostAcceptanceCompare
             $rssLimit,
             $phpGrowth,
             $phpLimit,
-            (int) ($result['expected_failures'] ?? 0),
-            (int) ($result['expected_cancellations'] ?? 0),
-            (int) ($result['idle_windows'] ?? 0),
+            $result['expected_failures'],
+            $result['expected_cancellations'],
+            $result['idle_windows'],
         );
 
         if ($rssGrowth > $rssLimit) {
@@ -236,6 +236,7 @@ final class HostAcceptanceCompare
         }
     }
 
+    /** @param list<string> $arguments */
     private static function floatOption(array $arguments, string $name, float $default): float
     {
         $value = self::option($arguments, $name);
@@ -261,9 +262,10 @@ final class HostAcceptanceCompare
             return $normalized[$middle];
         }
 
-        return ($normalized[$middle - 1] + $normalized[$middle]) / 2;
+        return ($normalized[$middle - 1] + $normalized[$middle]) / 2.0;
     }
 
+    /** @param list<string> $arguments */
     private static function option(array $arguments, string $name): ?string
     {
         $prefix = '--' . $name . '=';
@@ -315,16 +317,32 @@ final class HostAcceptanceCompare
             }
         }
 
-        if (!is_string($decoded['php']) || !is_string($decoded['mode'])
-            || !is_int($decoded['concurrency']) || !is_int($decoded['successful'])
-            || !is_int($decoded['unexpected_failures']) || !is_int($decoded['wrong_outputs'])
-            || !is_int($decoded['rss_peak_bytes']) || !is_int($decoded['php_memory_peak_bytes'])
-            || !(is_int($decoded['duration_seconds']) || is_float($decoded['duration_seconds']))
-            || !(is_int($decoded['rps']) || is_float($decoded['rps']))
-            || !(is_int($decoded['rpm']) || is_float($decoded['rpm']))
-            || !(is_int($decoded['p99_ms']) || is_float($decoded['p99_ms']))
+        if (!is_string($decoded['php'] ?? null) || !is_string($decoded['mode'] ?? null)
+            || !is_int($decoded['concurrency'] ?? null) || !is_int($decoded['successful'] ?? null)
+            || !is_int($decoded['unexpected_failures'] ?? null) || !is_int($decoded['wrong_outputs'] ?? null)
+            || !is_int($decoded['rss_peak_bytes'] ?? null) || !is_int($decoded['php_memory_peak_bytes'] ?? null)
+            || !(is_int($decoded['duration_seconds'] ?? null) || is_float($decoded['duration_seconds'] ?? null))
+            || !(is_int($decoded['rps'] ?? null) || is_float($decoded['rps'] ?? null))
+            || !(is_int($decoded['rpm'] ?? null) || is_float($decoded['rpm'] ?? null))
+            || !(is_int($decoded['p99_ms'] ?? null) || is_float($decoded['p99_ms'] ?? null))
         ) {
             throw new RuntimeException("Acceptance result contains invalid metric types: {$path}");
+        }
+
+        $soak = $decoded['soak'] ?? false;
+        $expectedFailures = $decoded['expected_failures'] ?? 0;
+        $expectedCancellations = $decoded['expected_cancellations'] ?? 0;
+        $idleWindows = $decoded['idle_windows'] ?? 0;
+        $rssGrowth = $decoded['rss_growth_bytes'] ?? PHP_INT_MAX;
+        $phpGrowth = $decoded['php_memory_growth_bytes'] ?? PHP_INT_MAX;
+        if (!is_bool($soak)
+            || !is_int($expectedFailures)
+            || !is_int($expectedCancellations)
+            || !is_int($idleWindows)
+            || !is_int($rssGrowth)
+            || !is_int($phpGrowth)
+        ) {
+            throw new RuntimeException("Acceptance result contains invalid soak metric types: {$path}");
         }
 
         return [
@@ -340,12 +358,12 @@ final class HostAcceptanceCompare
             'p99_ms' => (float) $decoded['p99_ms'],
             'rss_peak_bytes' => $decoded['rss_peak_bytes'],
             'php_memory_peak_bytes' => $decoded['php_memory_peak_bytes'],
-            'soak' => $decoded['soak'] ?? false,
-            'expected_failures' => $decoded['expected_failures'] ?? 0,
-            'expected_cancellations' => $decoded['expected_cancellations'] ?? 0,
-            'idle_windows' => $decoded['idle_windows'] ?? 0,
-            'rss_growth_bytes' => $decoded['rss_growth_bytes'] ?? PHP_INT_MAX,
-            'php_memory_growth_bytes' => $decoded['php_memory_growth_bytes'] ?? PHP_INT_MAX,
+            'soak' => $soak,
+            'expected_failures' => $expectedFailures,
+            'expected_cancellations' => $expectedCancellations,
+            'idle_windows' => $idleWindows,
+            'rss_growth_bytes' => $rssGrowth,
+            'php_memory_growth_bytes' => $phpGrowth,
         ];
     }
 
@@ -368,6 +386,7 @@ final class HostAcceptanceCompare
     }
 
     /**
+     * @param list<string> $arguments
      * @throws \RuntimeException
      */
     private static function requiredOption(array $arguments, string $name): string
@@ -381,6 +400,7 @@ final class HostAcceptanceCompare
     }
 }
 
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    HostAcceptanceCompare::main($argv);
+$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
+if (is_string($script) && realpath($script) === __FILE__) {
+    HostAcceptanceCompare::main($argv ?? []);
 }

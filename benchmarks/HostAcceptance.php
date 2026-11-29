@@ -204,7 +204,7 @@ final class HostAcceptance
     private static function measure(array $calls, float $duration, int $concurrency, bool $soak): array
     {
         $started = hrtime(true);
-        $deadline = $started + (int) ($duration * 1_000_000_000);
+        $deadline = $started + (int) ($duration * 1_000_000_000.0);
         $usageStart = self::resourceUsage();
         $rssStart = self::rssBytes();
         $phpStart = memory_get_usage(true);
@@ -273,7 +273,7 @@ final class HostAcceptance
         $rssSamples[] = $rssEnd;
         $phpEnd = memory_get_usage(true);
 
-        $rps = $successful / $elapsed;
+        $rps = (float) $successful / $elapsed;
         $cpuSeconds = self::usageSeconds($usageEnd) - self::usageSeconds($usageStart);
 
         sort($requestLatencies, SORT_NUMERIC);
@@ -295,14 +295,14 @@ final class HostAcceptance
             'expected_failures' => $expectedFailures,
             'expected_cancellations' => $expectedCancellations,
             'rps' => $rps,
-            'rpm' => $rps * 60,
+            'rpm' => $rps * 60.0,
             'p50_ms' => self::percentile($requestLatencies, 0.50),
             'p95_ms' => self::percentile($requestLatencies, 0.95),
             'p99_ms' => self::percentile($requestLatencies, 0.99),
             'batch_p50_ms' => self::percentile($batchLatencies, 0.50),
             'batch_p95_ms' => self::percentile($batchLatencies, 0.95),
             'batch_p99_ms' => self::percentile($batchLatencies, 0.99),
-            'cpu_percent' => $elapsed > 0.0 ? ($cpuSeconds / $elapsed) * 100 : 0.0,
+            'cpu_percent' => $elapsed > 0.0 ? ($cpuSeconds / $elapsed) * 100.0 : 0.0,
             'rss_start_bytes' => $rssStart,
             'rss_end_bytes' => $rssEnd,
             'rss_peak_bytes' => max($rssSamples),
@@ -344,7 +344,7 @@ final class HostAcceptance
             return 0.0;
         }
 
-        return $values[(int) floor((count($values) - 1) * $quantile)];
+        return $values[(int) floor((float) (count($values) - 1) * $quantile)];
     }
 
     /**
@@ -620,8 +620,8 @@ final class HostAcceptance
     /** @param array<string, int> $usage */
     private static function usageSeconds(array $usage): float
     {
-        return (($usage['ru_utime.tv_sec'] ?? 0) + ($usage['ru_stime.tv_sec'] ?? 0))
-            + (($usage['ru_utime.tv_usec'] ?? 0) + ($usage['ru_stime.tv_usec'] ?? 0)) / 1_000_000;
+        return (float) (($usage['ru_utime.tv_sec'] ?? 0) + ($usage['ru_stime.tv_sec'] ?? 0))
+            + (float) (($usage['ru_utime.tv_usec'] ?? 0) + ($usage['ru_stime.tv_usec'] ?? 0)) / 1_000_000.0;
     }
 
     /**
@@ -646,6 +646,7 @@ final class HostAcceptance
     }
 }
 
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    HostAcceptance::main($argv);
+$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
+if (is_string($script) && realpath($script) === __FILE__) {
+    HostAcceptance::main($argv ?? []);
 }
