@@ -50,3 +50,20 @@ function testLeaveScope(RuntimeContainerInterface $runtime): RuntimeContainerInt
 
     return $runtime;
 }
+
+/**
+ * Require the concrete result type before inspecting a dynamically resolved test value.
+ *
+ * @template T of object
+ * @param class-string<T> $class
+ * @return T
+ * @throws \RuntimeException
+ */
+function testRequireInstance(mixed $value, string $class): object
+{
+    if (!$value instanceof $class) {
+        throw new RuntimeException('Expected ' . $class . ', got ' . get_debug_type($value));
+    }
+
+    return $value;
+}

@@ -178,14 +178,14 @@ it('converts named literal bindings only after auto-binding is enabled', functio
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind()->value('logger', 32)
         ->autowire('consumer', AutoBoundConsumer::class), $mode, $this->path);
 
-    expect($runtime->get('consumer')->logger->value)->toBe(32);
+    expect(testRequireInstance($runtime->get('consumer'), AutoBoundConsumer::class)->logger->value)->toBe(32);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
 it('keeps ordinary autowiring when auto-binding is disabled', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()
         ->value('logger', 32)->autowire('consumer', AutoBoundConsumer::class), $mode, $this->path);
 
-    expect($runtime->get('consumer')->logger->value)->toBe('autowired')
+    expect(testRequireInstance($runtime->get('consumer'), AutoBoundConsumer::class)->logger->value)->toBe('autowired')
         ->and(fn(): mixed => $runtime->invoke(static fn(AutoBoundLogger $logger) => $logger, ['logger' => 32]))
         ->toThrow(TypeError::class);
 })->with(['dynamic', 'compiled', 'prevalidated']);
@@ -195,10 +195,10 @@ it('converts explicit named and positional arguments and preserves compatible ob
     $callback = static fn(AutoBoundLogger $logger): AutoBoundLogger => $logger;
     $object = new AutoBoundLogger(64);
 
-    expect($runtime->invoke($callback, ['logger' => 32])->value)->toBe(32)
-        ->and($runtime->invoke($callback, [0])->value)->toBe(0)
+    expect(testRequireInstance($runtime->invoke($callback, ['logger' => 32]), AutoBoundLogger::class)->value)->toBe(32)
+        ->and(testRequireInstance($runtime->invoke($callback, [0]), AutoBoundLogger::class)->value)->toBe(0)
         ->and($runtime->invoke($callback, ['logger' => $object]))->toBe($object)
-        ->and($runtime->make(AutoBoundConsumer::class, ['logger' => 17])->logger->value)->toBe(17);
+        ->and(testRequireInstance($runtime->make(AutoBoundConsumer::class, ['logger' => 17]), AutoBoundConsumer::class)->logger->value)->toBe(17);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
 it('preserves explicit and seeded nullable null values', function (string $mode) {
@@ -207,23 +207,23 @@ it('preserves explicit and seeded nullable null values', function (string $mode)
 
     expect($runtime->invoke(static fn(?AutoBoundLogger $logger) => $logger, ['logger' => null]))->toBeNull();
     $runtime->withinScope('null', function (RuntimeContainerInterface $active): void {
-        expect($active->get('consumer')->logger)->toBeNull();
+        expect(testRequireInstance($active->get('consumer'), AutoBoundNullableConsumer::class)->logger)->toBeNull();
     }, ['logger' => null]);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
 it('converts scoped inputs without leaking between sequential or concurrent executions', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind()->input('logger')
         ->autowire('consumer', AutoBoundConsumer::class, lifetime: LifetimeEnum::Scoped), $mode, $this->path);
-    $first = $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer'), ['logger' => 32]);
-    $second = $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer'), ['logger' => 64]);
+    $first = testRequireInstance($runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer'), ['logger' => 32]), AutoBoundConsumer::class);
+    $second = testRequireInstance($runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer'), ['logger' => 64]), AutoBoundConsumer::class);
     expect($first->logger->value)->toBe(32)->and($second->logger->value)->toBe(64)
         ->and($first->logger)->not->toBe($second->logger);
 
     $one = new Fiber(fn(): mixed => $runtime->withinScope('request', function (RuntimeContainerInterface $active): mixed {
-        Fiber::suspend($active->get('consumer')->logger->value);
-        return $active->get('consumer')->logger->value;
+        Fiber::suspend(testRequireInstance($active->get('consumer'), AutoBoundConsumer::class)->logger->value);
+        return testRequireInstance($active->get('consumer'), AutoBoundConsumer::class)->logger->value;
     }, ['logger' => 1]));
-    $two = new Fiber(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get('consumer')->logger->value, ['logger' => 2]));
+    $two = new Fiber(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => testRequireInstance($active->get('consumer'), AutoBoundConsumer::class)->logger->value, ['logger' => 2]));
     expect($one->start())->toBe(1);
     $two->start();
     $one->resume();
@@ -267,7 +267,7 @@ it('rejects invalid conversion method contracts', function (string $class) {
 it('passes compatible named primitive bindings without enabling auto-binding', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->value('logger', 32)
         ->autowire('consumer', AutoBoundScalarConsumer::class), $mode, $this->path);
-    expect($runtime->get('consumer')->logger)->toBe(32)
+    expect(testRequireInstance($runtime->get('consumer'), AutoBoundScalarConsumer::class)->logger)->toBe(32)
         ->and($runtime->invoke(static fn(int $logger) => $logger))->toBe(32)
         ->and($runtime->invoke(static fn(int|string $logger) => $logger))->toBe(32);
 })->with(['dynamic', 'compiled', 'prevalidated']);
@@ -275,7 +275,7 @@ it('passes compatible named primitive bindings without enabling auto-binding', f
 it('supports the legacy options facade and rejects changes after locking', function () {
     $configuration = new ConfigurationContainer();
     $configuration->options()->enableAutoBind()->definitions()->bind('logger', 32);
-    expect($configuration->invoke(static fn(AutoBoundLogger $logger) => $logger)->value)->toBe(32);
+    expect(testRequireInstance($configuration->invoke(static fn(AutoBoundLogger $logger) => $logger), AutoBoundLogger::class)->value)->toBe(32);
     $configuration->lock();
     expect(fn() => $configuration->options()->enableAutoBind(false))->toThrow(ContainerException::class, 'locked');
     $builder = new ContainerBuilder()->enableAutoBind();
@@ -302,16 +302,16 @@ it('includes auto-binding policy in graph identity and requires the new compiled
 it('converts explicit method invocation with registered native bindings', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind()->value('logger', 32)
         ->autowire('handler', AutoBoundMethodConsumer::class), $mode, $this->path);
-    $handler = $runtime->get('handler');
-    expect($runtime->invoke([$handler, 'run'])->value)->toBe(32)
-        ->and($runtime->invoke([$handler, 'run'], ['logger' => 64])->value)->toBe(64)
-        ->and($runtime->invoke([$handler, 'run'], [0])->value)->toBe(0)
-        ->and($runtime->invoke([$runtime->make(AutoBoundMethodConsumer::class), 'run'])->value)->toBe(32);
+    $handler = testRequireInstance($runtime->get('handler'), AutoBoundMethodConsumer::class);
+    expect(testRequireInstance($runtime->invoke([$handler, 'run']), AutoBoundLogger::class)->value)->toBe(32)
+        ->and(testRequireInstance($runtime->invoke([$handler, 'run'], ['logger' => 64]), AutoBoundLogger::class)->value)->toBe(64)
+        ->and(testRequireInstance($runtime->invoke([$handler, 'run'], [0]), AutoBoundLogger::class)->value)->toBe(0)
+        ->and(testRequireInstance($runtime->invoke([testRequireInstance($runtime->make(AutoBoundMethodConsumer::class), AutoBoundMethodConsumer::class), 'run']), AutoBoundLogger::class)->value)->toBe(32);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
 it('preserves classes without converters when enabled', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind()->value('logger', 32), $mode, $this->path);
-    expect($runtime->invoke(static fn(AutoBoundWithoutConverter $logger) => $logger)->value)->toBe('autowired');
+    expect(testRequireInstance($runtime->invoke(static fn(AutoBoundWithoutConverter $logger) => $logger), AutoBoundWithoutConverter::class)->value)->toBe('autowired');
     expect(fn(): mixed => $runtime->invoke(static fn(AutoBoundWithoutConverter $logger) => $logger, ['logger' => 32]))
         ->toThrow(TypeError::class);
 })->with(['dynamic', 'compiled', 'prevalidated']);
@@ -352,27 +352,27 @@ it('applies native conversion to legacy invocation recipes without requiring fal
     $generator = new StaticRuntimeGenerator();
     $report = $generator->generate($graph, $this->path);
     $runtime = $generator->loadCompiled($this->path, $report['graph'], null);
-    expect($runtime->get('handler')->value)->toBe(32);
+    expect(testRequireInstance($runtime->get('handler'), AutoBoundLogger::class)->value)->toBe(32);
 
     $fresh = new ReflectionMethod($runtime, 'freshCompiledInvocationWithParameters');
     $result = null;
     $arguments = [AutoBoundMethodConsumer::class, 'run', ['logger' => 64], &$result];
-    expect($fresh->invokeArgs($runtime, $arguments))->toBeTrue()->and($result->value)->toBe(64);
+    expect($fresh->invokeArgs($runtime, $arguments))->toBeTrue()->and(testRequireInstance($result, AutoBoundLogger::class)->value)->toBe(64);
     $arguments = [AutoBoundMethodConsumer::class, 'run', [0], &$result];
-    expect($fresh->invokeArgs($runtime, $arguments))->toBeTrue()->and($result->value)->toBe(0);
+    expect($fresh->invokeArgs($runtime, $arguments))->toBeTrue()->and(testRequireInstance($result, AutoBoundLogger::class)->value)->toBe(0);
 });
 
 it('converts contextual literal bindings consistently across runtimes', function (string $mode) {
     $builder = new ContainerBuilder()->enableAutoBind()->autowire('consumer', AutoBoundConsumer::class);
     $builder->when(AutoBoundConsumer::class)->needs(AutoBoundLogger::class)->giveValue(32);
     $runtime = autoBindingRuntime($builder, $mode, $this->path);
-    expect($runtime->get('consumer')->logger->value)->toBe(32);
+    expect(testRequireInstance($runtime->get('consumer'), AutoBoundConsumer::class)->logger->value)->toBe(32);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
 it('converts method argument attribute targets in runtime invocations', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->enableAutoBind()->enableMethodAttributes()->value('identifier', 32)
         ->autowire('handler', AutoBoundMethodConsumer::class), $mode, $this->path);
-    expect($runtime->invoke([$runtime->get('handler'), 'attributed'])->value)->toBe(32);
+    expect(testRequireInstance($runtime->invoke([testRequireInstance($runtime->get('handler'), AutoBoundMethodConsumer::class), 'attributed']), AutoBoundLogger::class)->value)->toBe(32);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
 it('converts class-named inputs and releases converted objects when their scope closes', function (string $mode) {
@@ -381,9 +381,9 @@ it('converts class-named inputs and releases converted objects when their scope 
         ->autowire('consumer', AutoBoundConsumer::class, lifetime: LifetimeEnum::Scoped), $mode, $this->path);
     foreach (['request', 'job', 'scheduler'] as $scope) {
         $reference = $runtime->withinScope($scope, function (RuntimeContainerInterface $active): WeakReference {
-            $logger = $active->get('consumer')->logger;
+            $logger = testRequireInstance($active->get('consumer'), AutoBoundConsumer::class)->logger;
             expect($logger->value)->toBe(32)
-                ->and($active->invoke([$active->get('handler'), 'run']))->toBe(32);
+                ->and($active->invoke([testRequireInstance($active->get('handler'), AutoBoundPureMethodConsumer::class), 'run']))->toBe(32);
             return WeakReference::create($logger);
         }, [AutoBoundLogger::class => 32]);
         expect($reference->get())->toBeNull();
@@ -396,13 +396,13 @@ it('preserves compatible named bindings when a typed native dependency also exis
         ->autowire(AutoBoundLogger::class, AutoBoundLogger::class, ['value' => 64])
         ->autowire('logger', AutoBoundLogger::class, ['value' => 32])
         ->autowire('handler', AutoBoundPureMethodConsumer::class), $mode, $this->path);
-    expect($runtime->get(AutoBoundLogger::class)->value)->toBe(64)
-        ->and($runtime->invoke([$runtime->get('handler'), 'run']))->toBe(32);
+    expect(testRequireInstance($runtime->get(AutoBoundLogger::class), AutoBoundLogger::class)->value)->toBe(64)
+        ->and($runtime->invoke([testRequireInstance($runtime->get('handler'), AutoBoundPureMethodConsumer::class), 'run']))->toBe(32);
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
 
 it('keeps default primitive resolution consistent when a named literal is incompatible', function (string $mode) {
     $runtime = autoBindingRuntime(new ContainerBuilder()->value('logger', 'invalid')
         ->autowire('consumer', AutoBoundDefaultScalarConsumer::class), $mode, $this->path);
-    expect($runtime->get('consumer')->logger)->toBe(1);
+    expect(testRequireInstance($runtime->get('consumer'), AutoBoundDefaultScalarConsumer::class)->logger)->toBe(1);
 })->with(['dynamic', 'compiled', 'prevalidated']);
