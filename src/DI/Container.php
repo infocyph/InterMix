@@ -150,6 +150,7 @@ class Container implements RuntimeContainerInterface
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Exception
      */
     #[\Override]
     public function invoke(callable $callable, array $arguments = []): mixed

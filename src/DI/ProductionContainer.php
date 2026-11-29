@@ -109,6 +109,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     #[\Override]
     final public function make(string $class, array $arguments = []): object
@@ -574,6 +575,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     final protected function invokeCompiledRuntimeMethod(
         object $instance,

@@ -196,6 +196,7 @@ final class StructuredScopeBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function newCompiled(string $purpose): ProductionContainer
     {

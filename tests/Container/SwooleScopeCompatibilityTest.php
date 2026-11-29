@@ -15,8 +15,9 @@ function swooleCompatibilityRuntime(): ?array
     if (class_exists('Swoole\\Coroutine', false)) {
         return ['Swoole\\Coroutine', 'Swoole'];
     }
-    if (class_exists('OpenSwoole\\Coroutine', false)) {
-        return ['OpenSwoole\\Coroutine', 'OpenSwoole'];
+    $openSwoole = 'OpenSwoole\\Coroutine';
+    if (class_exists($openSwoole, false)) {
+        return [$openSwoole, 'OpenSwoole'];
     }
 
     return null;
@@ -61,8 +62,10 @@ it('keeps Swoole family carriers stable and distinct when the optional extension
         $coroutineClass,
         $namespace,
         static function () use ($coroutineClass, &$fiberIds, &$pairs): void {
-            /** @var callable(callable(): void): int|false $create */
             $create = [$coroutineClass, 'create'];
+            if (!is_callable($create)) {
+                throw new RuntimeException('Coroutine creation is unavailable.');
+            }
 
             for ($iteration = 0; $iteration < 32; ++$iteration) {
                 $created = $create(static function () use (&$fiberIds, &$pairs): void {
@@ -81,8 +84,10 @@ it('keeps Swoole family carriers stable and distinct when the optional extension
 
     $coroutineIds = [];
     foreach ($pairs as [$first, $second]) {
-        expect($first)->toBeString()
-            ->and($second)->toBe($first)
+        if (!is_string($first)) {
+            throw new RuntimeException('Expected a coroutine carrier identifier.');
+        }
+        expect($second)->toBe($first)
             ->and(str_starts_with($first, 'fiber:'))->toBeFalse();
         $coroutineIds[] = $first;
     }
@@ -92,15 +97,17 @@ it('keeps Swoole family carriers stable and distinct when the optional extension
         ->and($fiberIds)->toHaveCount(32);
 
     foreach ($fiberIds as $fiberId) {
-        expect($fiberId)->toBeString()
-            ->and(str_starts_with($fiberId, 'fiber:'))->toBeTrue();
+        if (!is_string($fiberId)) {
+            throw new RuntimeException('Expected a Fiber carrier identifier.');
+        }
+        expect(str_starts_with($fiberId, 'fiber:'))->toBeTrue();
     }
 });
 
 it('shares a logical scope explicitly across a Swoole family child without changing default isolation', function (): void {
     $runtime = swooleCompatibilityRuntime();
     if ($runtime === null) {
-        expect(true)->toBeTrue();
+        expect(ExecutionContext::id())->toBeNull();
 
         return;
     }
@@ -116,8 +123,10 @@ it('shares a logical scope explicitly across a Swoole family child without chang
         $coroutineClass,
         $namespace,
         static function () use ($container, $coroutineClass, &$isolated, &$shared): void {
-            /** @var callable(callable(): void): int|false $create */
             $create = [$coroutineClass, 'create'];
+            if (!is_callable($create)) {
+                throw new RuntimeException('Coroutine creation is unavailable.');
+            }
             /** @var callable(float): mixed $sleep */
             $sleep = [$coroutineClass, 'sleep'];
 
@@ -130,7 +139,7 @@ it('shares a logical scope explicitly across a Swoole family child without chang
                 try {
                     $shared = $container->withinScopeContext(
                         $context,
-                        static fn(Container $active): object => $active->get('leaf'),
+                        static fn(Container $active): SwooleCompatibilityScopedLeaf => testRequireInstance($active->get('leaf'), SwooleCompatibilityScopedLeaf::class),
                     );
                 } finally {
                     --$remaining;

@@ -424,6 +424,7 @@ final class ProductionRequestPathBench
      * @return array{string, string, ContainerBuilder}
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function bootFixture(): array
     {
@@ -476,6 +477,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function declaredInputRuntime(): ProductionContainer
     {
@@ -519,6 +521,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function production(ContainerBuilder $builder): ProductionContainer
     {

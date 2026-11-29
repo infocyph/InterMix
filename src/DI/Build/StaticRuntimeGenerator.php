@@ -30,6 +30,7 @@ final class StaticRuntimeGenerator
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function generate(
         DefinitionGraph $graph,
@@ -108,6 +109,7 @@ final class StaticRuntimeGenerator
      * loading.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function load(
         string $filePath,
@@ -158,6 +160,7 @@ final class StaticRuntimeGenerator
      * the digest from trusted immutable deployment metadata.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function loadPrevalidated(
         string $filePath,

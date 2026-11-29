@@ -72,6 +72,7 @@ final class CompiledCall
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function closureSettler(callable $closure, array $params = []): mixed
     {

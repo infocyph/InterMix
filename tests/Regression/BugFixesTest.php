@@ -72,7 +72,10 @@ it('generates a syntactically valid preload file', function () {
 
 it('supports pure PSR-6 pools when resolving definitions', function () {
     $pool = new class () implements CacheItemPoolInterface {
+        /** @var array<string, CacheItemInterface> */
         private array $deferred = [];
+
+        /** @var array<string, mixed> */
         private array $store = [];
 
         #[\Override]
@@ -133,6 +136,7 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
         };
         }
 
+        /** @return iterable<string, CacheItemInterface> */
         #[\Override]
         public function getItems(array $keys = []): iterable
         {
@@ -230,8 +234,10 @@ it('does not reuse closure parameter resolution across different closures', func
     $noArgResult = $c->call(static fn (): string => 'ok');
     $token = $c->call(static fn (RegressionTokenSource $tokenSource): string => $tokenSource->token());
 
+    if (!is_string($token)) {
+        throw new \RuntimeException('Expected a string token.');
+    }
     expect($noArgResult)->toBe('ok')
-        ->and($token)->toBeString()
         ->and(strlen($token))->toBeGreaterThan(0);
 });
 
@@ -240,8 +246,8 @@ it('distinguishes namespaced method closures on PHP 8.4', function () {
 
     [$withoutArguments, $withArgument] = NamespacedClosureFactory::invoke($container);
 
-    expect($withoutArguments)->toBe('ok')
-        ->and($withArgument)->toBeInstanceOf(stdClass::class);
+    testRequireInstance($withArgument, stdClass::class);
+    expect($withoutArguments)->toBe('ok');
 });
 
 it('dispatches interface reflection and rejects malformed callable arrays', function () {

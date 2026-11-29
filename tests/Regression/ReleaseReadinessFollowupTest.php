@@ -36,6 +36,7 @@ function releaseReadinessRecordSample(
     static $record = null;
 
     $record ??= Closure::bind(
+        /** @param list<float> $boundSamples */
         static function (
             array &$boundSamples,
             int &$boundObservations,
@@ -52,6 +53,10 @@ function releaseReadinessRecordSample(
         null,
         HostAcceptance::class,
     );
+
+    if (!$record instanceof Closure) {
+        throw new RuntimeException('Unable to bind the reservoir sampler.');
+    }
 
     $record($samples, $observations, $samplerState, $value);
 }
@@ -134,6 +139,9 @@ it('does not memoize high-cardinality missing definition lifetimes', function ()
     $repository = ContainerAccess::repository($runtime);
     $cacheProperty = new ReflectionProperty(Repository::class, 'definitionLifetimeCache');
     $initial = $cacheProperty->getValue($repository);
+    if (!is_array($initial)) {
+        throw new RuntimeException('Expected a definition lifetime cache array.');
+    }
 
     for ($index = 0; $index < 10_000; ++$index) {
         try {
@@ -162,17 +170,26 @@ it('canonicalizes and bounds production invocation plans without retaining recei
         $target = new ReleaseReadinessPlannerProbe();
 
         for ($index = 0; $index < 10_000; ++$index) {
-            if ($runtime->invoke([$target, releaseReadinessMethodVariant($index)]) !== 1) {
+            $callable = [$target, releaseReadinessMethodVariant($index)];
+            if (!is_callable($callable) || $runtime->invoke($callable) !== 1) {
                 throw new RuntimeException('Case-insensitive production invocation returned an unexpected value.');
             }
         }
 
         $plannerProperty = new ReflectionProperty(ProductionContainer::class, 'productionInvocationPlanner');
         $planner = $plannerProperty->getValue($runtime);
-        expect($planner)->not->toBeNull();
+        if (!is_object($planner)) {
+            throw new RuntimeException('Expected an initialized invocation planner.');
+        }
 
         $plansProperty = new ReflectionProperty($planner, 'plans');
         $plans = $plansProperty->getValue($planner);
+        if (!is_array($plans)) {
+            throw new RuntimeException('Expected an invocation plan array.');
+        }
+        if (!is_array($plans)) {
+            throw new RuntimeException('Expected an invocation plan array.');
+        }
         expect($plans)->toHaveCount(1);
 
         $synthetic = [];

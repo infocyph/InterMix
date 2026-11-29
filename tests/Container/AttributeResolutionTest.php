@@ -60,7 +60,7 @@ it('resolves built-in and custom attributes', function () {
     );
 
     $c->definitions()->bind('name', 'hello');
-    $instance = $c->get(MixedAttributeExample::class);
+    $instance = testRequireInstance($c->get(MixedAttributeExample::class), MixedAttributeExample::class);
 
     expect($instance->name)
         ->toBe('hello')
@@ -98,7 +98,7 @@ it('supports method parameter attribute injection', function () {
     );
 
     /* 5️⃣  Resolve — constructor + send() are executed */
-    $target = $c->get(MethodTarget::class);
+    $target = testRequireInstance($c->get(MethodTarget::class), MethodTarget::class);
 
     /* 6️⃣  Assert the merged result from:
             - user arg  ('override' => 'FOO')
@@ -140,7 +140,7 @@ it('treats null as a resolved custom attribute value', function () {
     );
     $this->container->options()->setOptions(propertyAttributes: true);
 
-    $target = $this->container->get(NullableAttributeTarget::class);
+    $target = testRequireInstance($this->container->get(NullableAttributeTarget::class), NullableAttributeTarget::class);
 
     expect($target->value)->toBeNull();
 });

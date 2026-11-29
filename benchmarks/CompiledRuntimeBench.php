@@ -283,6 +283,7 @@ final class CompiledBenchArrayMapContainer extends ProductionContainer
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     #[\Override]
     public function has(string $id): bool

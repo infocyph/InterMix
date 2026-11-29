@@ -60,6 +60,7 @@ final class IntermixBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     #[BeforeMethods('setUpContainer')]
     public function benchEnvConditionalBindingPath(): void
@@ -148,6 +149,7 @@ final class IntermixBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     #[BeforeMethods('setUpContainer')]
     public function benchResolveNowClass(): void
@@ -244,6 +246,7 @@ final class IntermixBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
      */
     #[BeforeMethods('setUpContainer')]
     public function benchTransientMake(): void

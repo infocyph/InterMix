@@ -81,6 +81,7 @@ final class CompiledResolverBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     #[Revs(5)]
     public function benchCacheGeneration(): void
