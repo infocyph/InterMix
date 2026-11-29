@@ -76,9 +76,29 @@ final class CompiledResolverBench
             $this->artifact . '.runtime',
             $this->artifact . '.runtime.meta.json',
         ] as $file) {
-            if (is_file($file)) {
+            if (is_link($file) || is_file($file)) {
                 unlink($file);
             }
+        }
+        foreach ([$this->artifact, $this->artifact . '.runtime'] as $path) {
+            $root = $path . '.builds';
+            if (!is_dir($root) || is_link($root)) {
+                continue;
+            }
+            $builds = glob($root . '/*', GLOB_ONLYDIR);
+            foreach ($builds === false ? [] : $builds as $build) {
+                if (is_link($build)) {
+                    continue;
+                }
+                foreach (['runtime.php', 'manifest.json'] as $name) {
+                    $file = $build . DIRECTORY_SEPARATOR . $name;
+                    if (is_file($file)) {
+                        unlink($file);
+                    }
+                }
+                rmdir($build);
+            }
+            rmdir($root);
         }
     }
 
