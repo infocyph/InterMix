@@ -819,6 +819,14 @@ final class ProductionRequestPrivateInject
     #[Inject]
     private ?ProductionRequestLeaf $leaf = null;
 
+    public static function manuallyWired(ProductionRequestLeaf $leaf): self
+    {
+        $fixture = new self();
+        $fixture->leaf = $leaf;
+
+        return $fixture;
+    }
+
     /** @throws \RuntimeException */
     public function value(): int
     {

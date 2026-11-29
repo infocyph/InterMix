@@ -240,7 +240,13 @@ it('rejects an uninjected private-property benchmark fixture before accepting in
     $fixture = new ProductionRequestPrivateInject();
     expect($fixture->value(...))->toThrow(RuntimeException::class, 'has not been injected');
 
+    $manual = ProductionRequestPrivateInject::manuallyWired(new ProductionRequestLeaf());
     $benchmark = new ProductionRequestPathBench();
     $benchmark->benchCompiledPrivateInject();
+    $compiled = testRequireInstance(
+        new \ReflectionProperty($benchmark, 'sink')->getValue($benchmark),
+        ProductionRequestPrivateInject::class,
+    );
+    expect($compiled->value())->toBe($manual->value());
     $benchmark->verifyPrivateInjectResult();
 });

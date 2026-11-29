@@ -379,12 +379,7 @@ final class ConcurrentRepository extends Repository
 
     private function activeExecutionContext(): ?string
     {
-        $context = ExecutionContext::id();
-        if ($context !== null) {
-            return $context;
-        }
-
-        return $this->rootContextActive ? self::ROOT_CONTEXT : null;
+        return ExecutionContext::id() ?? ($this->rootContextActive ? self::ROOT_CONTEXT : null);
     }
 
     private function finishExecutionContext(ExecutionScopeStore $store, string $context): void

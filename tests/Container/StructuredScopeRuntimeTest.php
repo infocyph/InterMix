@@ -136,7 +136,7 @@ it('rejects hook-free owner and attached-carrier closure while the shared scope 
     $child->resume();
     expect($child->getReturn())->toBe($parent);
     testLeaveScope($container);
-    expect(fn() => $container->get('leaf'))->toThrow(ContainerException::class);
+    expect(fn(): mixed => $container->get('leaf'))->toThrow(ContainerException::class);
 });
 
 it('fails deterministically when sibling carriers cold-resolve the same scoped service', function () {

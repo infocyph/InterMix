@@ -10,7 +10,15 @@ final class StaticPrivateInjectDependency {}
 final class StaticPrivateInjectConsumer
 {
     #[Inject]
-    private ?StaticPrivateInjectDependency $dependency = null;
+    private ?StaticPrivateInjectDependency $dependency;
+
+    public readonly ?StaticPrivateInjectDependency $initial;
+
+    public function __construct(bool $preinitialize = false)
+    {
+        $this->initial = $preinitialize ? new StaticPrivateInjectDependency() : null;
+        $this->dependency = $this->initial;
+    }
 
     /** @throws \RuntimeException */
     public function dependency(): StaticPrivateInjectDependency
@@ -46,15 +54,17 @@ function removeStaticPropertyInjectArtifact(string $path): void
 
 it('keeps compile-known private Inject dependencies out of attribute resolution islands', function () {
     $unbound = new StaticPrivateInjectConsumer();
+    $manual = new StaticPrivateInjectConsumer(true);
     $uninitialized = new StaticReadonlyInjectConsumer();
     expect($unbound->dependency(...))->toThrow(RuntimeException::class, 'has not been injected')
+        ->and($manual->dependency())->toBe($manual->initial)
         ->and(new ReflectionProperty($uninitialized, 'dependency')->isInitialized($uninitialized))->toBeFalse();
-
 
     $builder = ContainerBuilder::create(uniqid('private_property_inject_'));
     $builder->enablePropertyAttributes();
     $builder->autowire(StaticPrivateInjectDependency::class, StaticPrivateInjectDependency::class)
         ->autowire(StaticPrivateInjectConsumer::class, StaticPrivateInjectConsumer::class)
+        ->autowire('preinitialized', StaticPrivateInjectConsumer::class, arguments: ['preinitialize' => true])
         ->autowire(StaticReadonlyInjectConsumer::class, StaticReadonlyInjectConsumer::class);
     $path = staticPropertyInjectArtifactPath();
 
@@ -65,6 +75,7 @@ it('keeps compile-known private Inject dependencies out of attribute resolution 
         $dependency = $runtime->get(StaticPrivateInjectDependency::class);
         $private = testRequireInstance($runtime->get(StaticPrivateInjectConsumer::class), StaticPrivateInjectConsumer::class);
         $readonly = testRequireInstance($runtime->get(StaticReadonlyInjectConsumer::class), StaticReadonlyInjectConsumer::class);
+        $preinitialized = testRequireInstance($runtime->get('preinitialized'), StaticPrivateInjectConsumer::class);
 
         expect($report['compiled'])->toContain(
             StaticPrivateInjectDependency::class,
@@ -75,6 +86,10 @@ it('keeps compile-known private Inject dependencies out of attribute resolution 
             ->toContain('assignCompiledRuntimeProperty(')
             ->not->toContain('applyCompiledRuntimePropertyAttribute(')
             ->and($private->dependency())->toBe($dependency)
+            ->and($private->initial)->toBeNull()
+            ->and($preinitialized->initial)->toBeInstanceOf(StaticPrivateInjectDependency::class)
+            ->and($preinitialized->initial)->not->toBe($dependency)
+            ->and($preinitialized->dependency())->toBe($dependency)
             ->and($readonly->dependency())->toBe($dependency);
     } finally {
         removeStaticPropertyInjectArtifact($path);
