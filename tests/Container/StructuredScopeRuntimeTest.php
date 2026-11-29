@@ -109,6 +109,36 @@ it('rejects owner close while a child attachment is live without firing the owne
     expect($leaves)->toBe(['request']);
 });
 
+it('rejects hook-free owner and attached-carrier closure while the shared scope is live', function (): void {
+    $container = ContainerBuilder::create(uniqid('structured_hook_free_'))
+        ->autowire('leaf', StructuredScopeLeaf::class, lifetime: LifetimeEnum::Scoped)
+        ->build();
+    testEnterScope($container, 'request');
+    $parent = $container->get('leaf');
+    $context = $container->captureScopeContext();
+
+    $child = new Fiber(static fn(): mixed => $container->withinScopeContext(
+        $context,
+        static function (Container $active): mixed {
+            expect(fn() => testLeaveScope($active))
+                ->toThrow(ContainerException::class, 'Cannot leave an attached scope context');
+            expect(Fiber::suspend())->toBeNull();
+
+            return $active->get('leaf');
+        },
+    ));
+    $child->start();
+
+    expect(fn() => testLeaveScope($container))
+        ->toThrow(ContainerException::class, 'child execution carriers are still attached')
+        ->and($container->get('leaf'))->toBe($parent);
+
+    $child->resume();
+    expect($child->getReturn())->toBe($parent);
+    testLeaveScope($container);
+    expect(fn() => $container->get('leaf'))->toThrow(ContainerException::class);
+});
+
 it('fails deterministically when sibling carriers cold-resolve the same scoped service', function () {
     $calls = 0;
     $container = ContainerBuilder::create(uniqid('structured_construct_'))

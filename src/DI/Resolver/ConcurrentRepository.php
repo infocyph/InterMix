@@ -403,8 +403,9 @@ final class ConcurrentRepository extends Repository
      */
     private function leaveExecutionScope(ExecutionScopeStore $store, string $context): void
     {
-        $scope = $store->scopeForLeave($context);
-        if (!isset($this->onScopeLeaveHooks[$scope])) {
+        if ($this->onScopeLeaveHooks === []
+            || !isset($this->onScopeLeaveHooks[$scope = $store->scopeForLeave($context)])
+        ) {
             $store->leaveScope($context);
             $this->finishExecutionContext($store, $context);
 
