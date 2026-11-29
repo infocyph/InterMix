@@ -41,6 +41,7 @@ final class StaticMethodPlanner
 
         return $this->planMethod(
             $graph,
+            $class,
             $class->getMethod($methodName),
             $supplied + $this->resourceParameters($resource),
         );
@@ -63,6 +64,7 @@ final class StaticMethodPlanner
 
         return $this->planMethod(
             $graph,
+            $class,
             $class->getMethod($methodName),
             $this->resourceParameters($resource),
         );
@@ -94,10 +96,11 @@ final class StaticMethodPlanner
     }
 
     /**
+     * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $supplied
      * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}
      */
-    private function planMethod(DefinitionGraph $graph, ReflectionMethod $method, array $supplied): array
+    private function planMethod(DefinitionGraph $graph, ReflectionClass $class, ReflectionMethod $method, array $supplied): array
     {
         if (!$method->isPublic()) {
             return $this->runtimePlan($method);
@@ -121,7 +124,7 @@ final class StaticMethodPlanner
 
         $parameters = new StaticParameterPlanner()->callablePlan(
             $graph,
-            $method->getDeclaringClass(),
+            $class,
             $method,
             $supplied,
             'method',

@@ -137,7 +137,7 @@ final class StaticParameterPlanner
             return $argument;
         }
 
-        $class = $this->normalizedDependencyType($consumer, $type->getName());
+        $class = $this->normalizedDependencyType($parameter->getDeclaringClass() ?? $consumer, $type->getName());
         if ($class !== null && (class_exists($class) || interface_exists($class))
             && ParameterResolver::supportsAutoBinding($class)
         ) {
@@ -304,7 +304,7 @@ final class StaticParameterPlanner
         ReflectionNamedType $type,
         string $label,
     ): array|string {
-        $dependency = $this->normalizedDependencyType($consumer, $type->getName());
+        $dependency = $this->normalizedDependencyType($parameter->getDeclaringClass() ?? $consumer, $type->getName());
         if ($dependency === null) {
             return "{$label} parameter '{$parameter->getName()}' has an unsupported relative type";
         }

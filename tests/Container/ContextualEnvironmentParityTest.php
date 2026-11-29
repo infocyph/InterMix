@@ -114,3 +114,40 @@ test('discovers environment-only property dependencies for strict compiled and d
         rmdir($path . '.builds');
     }
 });
+
+class BatchBRelativeRoot {}
+
+final class BatchBRelativeAlternative {}
+
+class BatchBRelativeBase extends BatchBRelativeRoot
+{
+    public function __construct(
+        public parent $root,
+        public parent|BatchBRelativeAlternative $choice,
+    ) {}
+}
+
+final class BatchBRelativeConsumer extends BatchBRelativeBase {}
+
+test('resolves inherited relative named and compound types against their declaring class', function (): void {
+    $path = sys_get_temp_dir() . '/intermix-batch-b-relative-' . bin2hex(random_bytes(8)) . '.php';
+    $builder = ContainerBuilder::create()
+        ->autowire(BatchBRelativeRoot::class, BatchBRelativeRoot::class)
+        ->autowire(BatchBRelativeConsumer::class, BatchBRelativeConsumer::class);
+    $report = $builder->compile($path, strict: true);
+    try {
+        foreach ([$builder->build(), $builder->production($path)] as $runtime) {
+            $consumer = testRequireInstance($runtime->get(BatchBRelativeConsumer::class), BatchBRelativeConsumer::class);
+            $root = $runtime->get(BatchBRelativeRoot::class);
+            expect($consumer->root)->toBe($root)
+                ->and($consumer->choice)->toBe($root);
+        }
+    } finally {
+        unlink($path);
+        $directory = dirname($report['artifact']);
+        unlink($report['artifact']);
+        unlink($directory . '/manifest.json');
+        rmdir($directory);
+        rmdir($path . '.builds');
+    }
+});

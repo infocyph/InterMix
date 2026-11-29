@@ -39,14 +39,15 @@ final class StaticCompoundTypePlanner
         string $label,
     ): array|string|null {
         $groups = $this->typeGroups($type);
-        $contextual = $this->contextualPlan($graph, $consumer, $groups, $label);
+        $declaring = $parameter->getDeclaringClass() ?? $consumer;
+        $contextual = $this->contextualPlan($graph, $declaring, $groups, $label, $consumer->getName());
         if ($contextual !== null) {
             return $contextual;
         }
 
         $namedDefinition = $this->definitionPlan(
             $graph,
-            $consumer,
+            $declaring,
             $groups,
             $parameter->getName(),
             $label,
@@ -59,18 +60,18 @@ final class StaticCompoundTypePlanner
             if ($named->isBuiltin()) {
                 continue;
             }
-            $dependency = $this->normalizeType($consumer, $named->getName());
+            $dependency = $this->normalizeType($declaring, $named->getName());
             if ($dependency === null || !$graph->hasDefinition($dependency)) {
                 continue;
             }
 
-            $definition = $this->definitionPlan($graph, $consumer, $groups, $dependency, $label);
+            $definition = $this->definitionPlan($graph, $declaring, $groups, $dependency, $label);
             if ($definition !== null) {
                 return $definition;
             }
         }
 
-        return $this->autowirePlan($graph, $consumer, $groups);
+        return $this->autowirePlan($graph, $declaring, $groups);
     }
 
     /**
@@ -195,9 +196,9 @@ final class StaticCompoundTypePlanner
      * @param list<list<ReflectionNamedType>> $groups
      * @return ServiceReference|string|null
      */
-    private function contextualBindingPlan(DefinitionGraph $graph, ReflectionClass $consumer, array $groups, string $dependency, string $label): array|string|null
+    private function contextualBindingPlan(DefinitionGraph $graph, ReflectionClass $consumer, array $groups, string $dependency, string $label, string $consumerId): array|string|null
     {
-        $binding = $graph->contextualBinding($consumer->getName(), $dependency);
+        $binding = $graph->contextualBinding($consumerId, $dependency);
         if ($binding instanceof ContextualServiceReference) {
             $binding = $binding->id;
         }
@@ -249,14 +250,15 @@ final class StaticCompoundTypePlanner
         ReflectionClass $consumer,
         array $groups,
         string $label,
+        string $consumerId,
     ): array|string|null {
         foreach (array_merge(...$groups) as $named) {
             $dependency = $this->normalizeType($consumer, $named->getName());
-            if ($named->isBuiltin() || $dependency === null || !$graph->hasContextualBinding($consumer->getName(), $dependency)) {
+            if ($named->isBuiltin() || $dependency === null || !$graph->hasContextualBinding($consumerId, $dependency)) {
                 continue;
             }
 
-            $plan = $this->contextualBindingPlan($graph, $consumer, $groups, $dependency, $label);
+            $plan = $this->contextualBindingPlan($graph, $consumer, $groups, $dependency, $label, $consumerId);
             if ($plan !== null) {
                 return $plan;
             }
