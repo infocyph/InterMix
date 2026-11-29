@@ -7,6 +7,7 @@ namespace Infocyph\InterMix\Tests\Container;
 use Fiber;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Internal\ExecutionContext;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
@@ -225,4 +226,34 @@ it('keeps dynamic singleton factories behind the runtime captive-dependency guar
         static fn(RuntimeContainerInterface $active): mixed => $active->get('dynamic.singleton'),
         [RuntimeAlignmentScopedInput::class => new RuntimeAlignmentScopedInput()],
     ))->toThrow(ContainerException::class, 'cannot capture scoped entry');
+});
+
+it('isolates legacy repository scope mutation from a sequential owner', function (): void {
+    $container = ContainerBuilder::create()
+        ->autowire('leaf', RuntimeAlignmentCompiledLeaf::class, lifetime: LifetimeEnum::Scoped)
+        ->build();
+    $repository = ContainerAccess::repository($container);
+
+    $container->withinScope('request', static function (RuntimeContainerInterface $active) use ($repository): void {
+        $owner = testRequireInstance($active->get('leaf'), RuntimeAlignmentCompiledLeaf::class);
+        $fiber = new Fiber(static function () use ($active, $repository): void {
+            $repository->resetScope();
+            expect($repository->getScope())->toBe('root');
+
+            $local = new RuntimeAlignmentCompiledLeaf();
+            $repository->setResolvedScoped('request', 'leaf', $local);
+            $repository->setScope('request');
+            expect($active->get('leaf'))->toBe($local);
+            $repository->resetScope();
+
+            $repository->setScope('independent');
+            expect($repository->getScope())->toBe('independent');
+            $repository->resetScope();
+            expect($repository->getScope())->toBe('root');
+        });
+        $fiber->start();
+
+        expect($repository->getScope())->toBe('request')
+            ->and($active->get('leaf'))->toBe($owner);
+    });
 });

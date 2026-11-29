@@ -281,20 +281,15 @@ final class ConcurrentRepository extends Repository
     #[\Override]
     public function resetScope(): void
     {
-        $store = $this->executionScopes;
-        if ($store instanceof ExecutionScopeStore) {
-            $context = $this->activeExecutionContext();
-            if ($context !== null) {
+        $context = $this->activeExecutionContext();
+        if ($context !== null) {
+            $store = $this->executionScopes;
+            if ($store instanceof ExecutionScopeStore) {
                 $store->resetScope($context);
-                if ($context === self::ROOT_CONTEXT) {
-                    $this->rootContextActive = false;
-                }
-                if ($store->isEmpty()) {
-                    $this->executionScopes = null;
-                }
-
-                return;
+                $this->finishExecutionContext($store, $context);
             }
+
+            return;
         }
 
         $this->resolvedScoped = [];
@@ -331,14 +326,11 @@ final class ConcurrentRepository extends Repository
     #[\Override]
     public function setResolvedScoped(string $scope, string $id, mixed $value): void
     {
-        $store = $this->executionScopes;
-        if ($store instanceof ExecutionScopeStore) {
-            $context = $this->activeExecutionContext();
-            if ($context !== null) {
-                $store->setResolvedScoped($context, $scope, $id, $value);
+        $context = $this->activeExecutionContext();
+        if ($context !== null) {
+            ($this->executionScopes ??= new ExecutionScopeStore())->setResolvedScoped($context, $scope, $id, $value);
 
-                return;
-            }
+            return;
         }
 
         $this->resolvedScoped[$scope][$id] = $value;
@@ -351,17 +343,13 @@ final class ConcurrentRepository extends Repository
     #[\Override]
     public function setScope(string $scope): void
     {
-        $store = $this->executionScopes;
-        if ($store instanceof ExecutionScopeStore) {
-            $context = $this->activeExecutionContext();
-            if ($context !== null) {
-                $store->setScope($context, $scope);
-                if ($context === self::ROOT_CONTEXT && $scope === 'root') {
-                    $this->rootContextActive = false;
-                }
+        $context = $this->activeExecutionContext();
+        if ($context !== null) {
+            $store = $this->executionScopes ??= new ExecutionScopeStore();
+            $store->setScope($context, $scope);
+            $this->finishExecutionContext($store, $context);
 
-                return;
-            }
+            return;
         }
 
         $this->currentScope = $scope;
