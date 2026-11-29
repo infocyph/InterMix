@@ -20,7 +20,7 @@ final class ProductionRequestPathBench
 {
     private int $sequence = 0;
 
-    private mixed $sink;
+    private mixed $sink = null;
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
@@ -42,9 +42,12 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchCompiledControllerInvocation(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->controllerRuntime();
-        $this->sink = $runtime->invoke([$runtime->make(ProductionRequestController::class), 'handle']);
+        /** @var ProductionRequestController $controller */
+        $controller = $runtime->make(ProductionRequestController::class);
+        $this->sink = $runtime->invoke([$controller, 'handle']);
     }
 
     /**
@@ -56,10 +59,13 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchCompiledControllerRuntimeParameter(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->controllerRuntime();
+        /** @var ProductionRequestController $controller */
+        $controller = $runtime->make(ProductionRequestController::class);
         $this->sink = $runtime->invoke(
-            [$runtime->make(ProductionRequestController::class), 'handle'],
+            [$controller, 'handle'],
             ['routeId' => 7],
         );
     }
@@ -70,11 +76,17 @@ final class ProductionRequestPathBench
     #[Revs(1000)]
     public function benchCompiledDeclaredInput(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->declaredInputRuntime();
         $this->sink = $runtime->withinScope(
             'request',
-            static fn(ProductionContainer $active): object => $active->get(ProductionRequestMiddle::class),
+            static function (ProductionContainer $active): object {
+                /** @var ProductionRequestMiddle $result */
+                $result = $active->get(ProductionRequestMiddle::class);
+
+                return $result;
+            },
             [ProductionRequestLeaf::class => new ProductionRequestLeaf()],
         );
     }
@@ -82,6 +94,7 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchCompiledPrivateInject(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->propertyInjectRuntime();
         $this->sink = $runtime->get(ProductionRequestPrivateInject::class);
@@ -90,6 +103,7 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchCompiledPublicMethodPath(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->methodRuntime(ProductionRequestCompiledMethod::class, 'compiled-method');
         $this->sink = $runtime->get('compiled-method');
@@ -101,11 +115,17 @@ final class ProductionRequestPathBench
     #[Revs(1000)]
     public function benchCompiledScopedGraph(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->threeNodeRuntime(LifetimeEnum::Scoped, 'scoped');
         $this->sink = $runtime->withinScope(
             'request',
-            static fn(ProductionContainer $active): object => $active->get('root'),
+            static function (ProductionContainer $active): object {
+                /** @var ProductionRequestRoot $result */
+                $result = $active->get('root');
+
+                return $result;
+            },
         );
     }
 
@@ -115,11 +135,17 @@ final class ProductionRequestPathBench
     #[Revs(1000)]
     public function benchCompiledScopedSeed(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->threeNodeRuntime(LifetimeEnum::Scoped, 'scoped-seed');
         $this->sink = $runtime->withinScope(
             'request',
-            static fn(ProductionContainer $active): object => $active->get('root'),
+            static function (ProductionContainer $active): object {
+                /** @var ProductionRequestRoot $result */
+                $result = $active->get('root');
+
+                return $result;
+            },
             ['root' => new ProductionRequestRoot(
                 new ProductionRequestMiddle(new ProductionRequestLeaf()),
             )],
@@ -132,11 +158,17 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchCompiledScopeEnterResolveLeave(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->threeNodeRuntime(LifetimeEnum::Scoped, 'scope-cycle');
         $this->sink = $runtime->withinScope(
             'request',
-            static fn(ProductionContainer $active): object => $active->get('root'),
+            static function (ProductionContainer $active): object {
+                /** @var ProductionRequestRoot $result */
+                $result = $active->get('root');
+
+                return $result;
+            },
         );
     }
 
@@ -149,6 +181,7 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchCompiledStaticMethodPath(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->staticMethodRuntime();
         $this->sink = $runtime->invoke([ProductionRequestStaticMethod::class, 'boot']);
@@ -160,6 +193,7 @@ final class ProductionRequestPathBench
     #[Revs(1000)]
     public function benchCompiledTaggedLazyPipeline(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->taggedRuntime();
         $resolved = [];
@@ -175,6 +209,7 @@ final class ProductionRequestPathBench
     #[Revs(1000)]
     public function benchCompiledTaggedPipeline(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->taggedRuntime();
         $this->sink = iterator_to_array($runtime->tagged('middleware'));
@@ -183,6 +218,7 @@ final class ProductionRequestPathBench
     #[Revs(1000)]
     public function benchCompiledTransientGraph(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->threeNodeRuntime(LifetimeEnum::Transient, 'transient');
         $this->sink = $runtime->get('root');
@@ -191,6 +227,7 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchCompiledTransientGraph10(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->tenNodeRuntime(LifetimeEnum::Transient, 'transient-10');
         $this->sink = $runtime->get(ProductionRequestNode1::class);
@@ -216,11 +253,17 @@ final class ProductionRequestPathBench
     #[Revs(1000)]
     public function benchDynamicDeclaredInput(): void
     {
+        /** @var Container|null $runtime */
         static $runtime;
         $runtime ??= $this->declaredInputBuilder('dynamic-input')->build();
         $this->sink = $runtime->withinScope(
             'request',
-            static fn(Container $active): object => $active->get(ProductionRequestMiddle::class),
+            static function (Container $active): object {
+                /** @var ProductionRequestMiddle $result */
+                $result = $active->get(ProductionRequestMiddle::class);
+
+                return $result;
+            },
             [ProductionRequestLeaf::class => new ProductionRequestLeaf()],
         );
     }
@@ -237,14 +280,18 @@ final class ProductionRequestPathBench
             $container = ContainerBuilder::create($this->alias('dynamic-fiber'))
                 ->autowire('root', ProductionRequestRoot::class, lifetime: LifetimeEnum::Scoped)
                 ->build();
-            $fiber = new Fiber(static fn(): never => $container->withinScope(
-                'request',
-                static function (Container $active): never {
-                    while (true) {
-                        Fiber::suspend($active->get('root'));
-                    }
-                },
-            ));
+            $fiber = new Fiber(static function () use ($container): never {
+                $container->withinScope(
+                    'request',
+                    static function (Container $active): never {
+                        for (;;) {
+                            Fiber::suspend($active->get('root'));
+                        }
+                    },
+                );
+
+                throw new \RuntimeException('Suspended scope returned unexpectedly.');
+            });
             $this->sink = $fiber->start();
 
             return;
@@ -268,7 +315,12 @@ final class ProductionRequestPathBench
         }
         $this->sink = $container->withinScope(
             'request',
-            static fn(Container $active): object => $active->get('root'),
+            static function (Container $active): object {
+                /** @var ProductionRequestRoot $result */
+                $result = $active->get('root');
+
+                return $result;
+            },
         );
     }
 
@@ -278,7 +330,7 @@ final class ProductionRequestPathBench
         static $fiber;
         if (!$fiber instanceof Fiber) {
             $fiber = new Fiber(static function (): never {
-                while (true) {
+                for (;;) {
                     Fiber::suspend(1);
                 }
             });
@@ -293,6 +345,7 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchHybridFallbackGet(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->hybridRuntime();
         $this->sink = $runtime->get('dynamic');
@@ -326,14 +379,18 @@ final class ProductionRequestPathBench
         static $fiber;
         if (!$fiber instanceof Fiber) {
             $runtime = $this->threeNodeRuntime(LifetimeEnum::Scoped, 'production-fiber');
-            $fiber = new Fiber(static fn(): never => $runtime->withinScope(
-                'request',
-                static function (ProductionContainer $active): never {
-                    while (true) {
-                        Fiber::suspend($active->get('root'));
-                    }
-                },
-            ));
+            $fiber = new Fiber(static function () use ($runtime): never {
+                $runtime->withinScope(
+                    'request',
+                    static function (ProductionContainer $active): never {
+                        for (;;) {
+                            Fiber::suspend($active->get('root'));
+                        }
+                    },
+                );
+
+                throw new \RuntimeException('Suspended scope returned unexpectedly.');
+            });
             $this->sink = $fiber->start();
 
             return;
@@ -345,6 +402,7 @@ final class ProductionRequestPathBench
     #[Revs(500)]
     public function benchRuntimeIslandMethodPath(): void
     {
+        /** @var ProductionContainer|null $runtime */
         static $runtime;
         $runtime ??= $this->methodRuntime(ProductionRequestRuntimeIsland::class, 'runtime-island');
         $this->sink = $runtime->get('runtime-island');
@@ -367,6 +425,7 @@ final class ProductionRequestPathBench
      */
     private function bootFixture(): array
     {
+        /** @var array{string, string, ContainerBuilder}|null $fixture */
         static $fixture;
         if (is_array($fixture)) {
             return $fixture;
@@ -389,6 +448,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function controllerRuntime(): ProductionContainer
     {
@@ -430,6 +490,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function hybridRuntime(): ProductionContainer
     {
@@ -442,6 +503,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function methodRuntime(string $class, string $id): ProductionContainer
     {
@@ -469,6 +531,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function propertyInjectRuntime(): ProductionContainer
     {
@@ -491,6 +554,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function staticMethodRuntime(): ProductionContainer
     {
@@ -503,6 +567,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function taggedRuntime(): ProductionContainer
     {
@@ -516,6 +581,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function tenNodeRuntime(LifetimeEnum $lifetime, string $purpose): ProductionContainer
     {
@@ -540,6 +606,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function threeNodeRuntime(LifetimeEnum $lifetime, string $purpose): ProductionContainer
     {
