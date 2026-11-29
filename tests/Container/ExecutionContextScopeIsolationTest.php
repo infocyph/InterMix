@@ -10,7 +10,10 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
 final class ExecutionContextScopedLeaf {}
 
-/** @return list<ExecutionContextScopedLeaf> */
+/**
+ * @param Fiber<mixed, mixed, mixed, mixed> $fiber
+ * @return list<ExecutionContextScopedLeaf>
+ */
 function executionContextFiberLeaves(Fiber $fiber): array
 {
     $result = $fiber->getReturn();

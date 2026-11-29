@@ -50,7 +50,7 @@ it('captures an opaque scope context only from an active logical scope', functio
     testEnterScope($container, 'request');
     $context = $container->captureScopeContext();
 
-    expect($context)->toBeInstanceOf(ScopeContext::class);
+    testRequireInstance($context, ScopeContext::class);
 
     testLeaveScope($container);
 });
@@ -73,7 +73,11 @@ it('preserves materialized scoped identity and seeds when sequential state is pr
         ],
     ));
     $child->start();
-    [$childLeaf, $childNull] = $child->getReturn();
+    $result = $child->getReturn();
+    if (!is_array($result) || !array_is_list($result) || count($result) !== 2) {
+        throw new RuntimeException('Expected scoped leaf and nullable seed.');
+    }
+    [$childLeaf, $childNull] = $result;
 
     expect($afterCapture)->toBe($beforeCapture)
         ->and($childLeaf)->toBe($beforeCapture)
@@ -200,7 +204,11 @@ it('propagates a logical scope captured from a parent Fiber to a child Fiber', f
         return [$parent, $child];
     });
     $parentFiber->start();
-    [$parent, $child] = $parentFiber->getReturn();
+    $result = $parentFiber->getReturn();
+    if (!is_array($result) || !array_is_list($result) || count($result) !== 2) {
+        throw new RuntimeException('Expected parent and child scope values.');
+    }
+    [$parent, $child] = $result;
 
     expect($child)->toBe($parent);
 });

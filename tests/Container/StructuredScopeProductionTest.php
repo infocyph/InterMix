@@ -98,8 +98,15 @@ it('shares a compiled logical scope while keeping sibling nested frames carrier-
         $fiberA->resume();
         $fiberB->resume();
 
-        expect($fiberA->getReturn()[1])->toBe($parent)
-            ->and($fiberB->getReturn()[1])->toBe($parent);
+        $resultA = $fiberA->getReturn();
+        $resultB = $fiberB->getReturn();
+        if (!is_array($resultA) || !array_is_list($resultA) || count($resultA) !== 2
+            || !is_array($resultB) || !array_is_list($resultB) || count($resultB) !== 2
+        ) {
+            throw new RuntimeException('Expected nested and restored scope values.');
+        }
+        expect($resultA[1])->toBe($parent)
+            ->and($resultB[1])->toBe($parent);
 
         testLeaveScope($runtime);
     } finally {
@@ -158,14 +165,14 @@ it('guards cold compiled scoped construction across sibling carriers', function 
 
         $first = new Fiber(static fn(): StructuredProductionCold => $runtime->withinScopeContext(
             $context,
-            static fn(ProductionContainer $active): StructuredProductionCold => $active->get('cold'),
+            static fn(ProductionContainer $active): StructuredProductionCold => testRequireInstance($active->get('cold'), StructuredProductionCold::class),
         ));
         $first->start();
         expect($first->isSuspended())->toBeTrue();
 
         $second = new Fiber(static fn(): StructuredProductionCold => $runtime->withinScopeContext(
             $context,
-            static fn(ProductionContainer $active): StructuredProductionCold => $active->get('cold'),
+            static fn(ProductionContainer $active): StructuredProductionCold => testRequireInstance($active->get('cold'), StructuredProductionCold::class),
         ));
         expect(fn(): mixed => $second->start())
             ->toThrow(ContainerException::class, 'already being constructed by another execution carrier');
@@ -215,7 +222,7 @@ it('resets a compiled attached carrier without closing the shared owner scope', 
             $fresh = $runtime->get('leaf');
             testLeaveScope($runtime);
 
-            return $fresh;
+            return testRequireInstance($fresh, StructuredProductionLeaf::class);
         });
         $child->start();
 

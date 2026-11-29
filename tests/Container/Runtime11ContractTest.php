@@ -49,11 +49,11 @@ test('dynamic runtime exposes the canonical execution vocabulary', function () {
         ->autowire(Runtime11Service::class, Runtime11Service::class)
         ->build();
 
-    expect($runtime)->toBeInstanceOf(RuntimeContainerInterface::class)
-        ->and($runtime->has(Runtime11Service::class))->toBeTrue()
+    testRequireInstance($runtime, RuntimeContainerInterface::class);
+    testRequireInstance($runtime->make(Runtime11Service::class), Runtime11Service::class);
+    expect($runtime->has(Runtime11Service::class))->toBeTrue()
         ->and($runtime->has(stdClass::class))->toBeFalse()
         ->and($runtime->get(Runtime11Service::class))->toBeInstanceOf(Runtime11Service::class)
-        ->and($runtime->make(Runtime11Service::class))->toBeInstanceOf(Runtime11Service::class)
         ->and($runtime->make(Runtime11Service::class))->not->toBe($runtime->make(Runtime11Service::class))
         ->and($runtime->invoke(static fn(Runtime11Dependency $dependency): object => $dependency))
         ->toBeInstanceOf(Runtime11Dependency::class);
@@ -67,7 +67,7 @@ test('declared failures are container errors while absent requested IDs are not 
 
     try {
         $runtime->get('missing');
-        test()->fail('Expected missing ID failure.');
+        throw new LogicException('Expected missing ID failure.');
     } catch (Throwable $throwable) {
         expect($throwable)->toBeInstanceOf(NotFoundExceptionInterface::class);
     }
@@ -75,7 +75,7 @@ test('declared failures are container errors while absent requested IDs are not 
     foreach (['broken', 'user-not-found'] as $id) {
         try {
             $runtime->get($id);
-            test()->fail("Expected '$id' to fail.");
+            throw new LogicException("Expected '$id' to fail.");
         } catch (Throwable $throwable) {
             expect($throwable)->toBeInstanceOf(ContainerException::class)
                 ->not->toBeInstanceOf(NotFoundExceptionInterface::class)
@@ -114,7 +114,7 @@ test('singleton construction cannot capture scoped values even after warming a s
         ->factory(
             'captive',
             static fn(RuntimeContainerInterface $runtime): object => new Runtime11Captive(
-                $runtime->get(Runtime11Scoped::class),
+                testRequireInstance($runtime->get(Runtime11Scoped::class), Runtime11Scoped::class),
             ),
         )
         ->build();
@@ -190,9 +190,9 @@ test('production runtime implements canonical invocation and strict scope behavi
     [$runtime, $cleanup] = runtime11Production($builder);
 
     try {
-        expect($runtime)->toBeInstanceOf(ProductionContainer::class)
-            ->and($runtime)->toBeInstanceOf(RuntimeContainerInterface::class)
-            ->and($runtime->invoke(static fn(Runtime11Dependency $dependency): object => $dependency))
+        testRequireInstance($runtime, ProductionContainer::class);
+        testRequireInstance($runtime, RuntimeContainerInterface::class);
+        expect($runtime->invoke(static fn(Runtime11Dependency $dependency): object => $dependency))
             ->toBeInstanceOf(Runtime11Dependency::class)
             ->and(fn(): mixed => $runtime->get(Runtime11Scoped::class))
             ->toThrow(ContainerException::class);

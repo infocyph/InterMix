@@ -48,7 +48,7 @@ function exercisePersistentAttachedScopeChurn(object $container, int $iterations
         $context = $container->captureScopeContext();
         $fiber = new Fiber(static fn(): array => $container->withinScopeContext(
             $context,
-            static function (Container|ProductionContainer $active) use ($seed): array {
+            static function (Container|ProductionContainer $active): array {
                 $shared = $active->get('leaf');
                 $resolvedSeed = $active->get('request.seed');
                 testEnterScope($active, 'child');
@@ -63,7 +63,11 @@ function exercisePersistentAttachedScopeChurn(object $container, int $iterations
             },
         ));
         $fiber->start();
-        [$shared, $child, $resolvedSeed] = $fiber->getReturn();
+        $result = $fiber->getReturn();
+        if (!is_array($result) || !array_is_list($result) || count($result) !== 3) {
+            throw new RuntimeException('Expected shared, child and seeded scope values.');
+        }
+        [$shared, $child, $resolvedSeed] = $result;
 
         expect($shared)->toBe($parent)
             ->and($child)->not->toBe($parent)
@@ -86,7 +90,7 @@ function exerciseMeasuredStructuredScopeChurn(Container $container, int $iterati
         $context = $container->captureScopeContext();
         $fiber = new Fiber(static fn(): object => $container->withinScopeContext(
             $context,
-            static fn(Container $active): object => $active->get('leaf'),
+            static fn(Container $active): object => testRequireInstance($active->get('leaf'), StructuredStressScopedLeaf::class),
         ));
         $fiber->start();
         $resolved = $fiber->getReturn();
@@ -197,7 +201,7 @@ it('stabilizes memory and releases carrier and logical scope bookkeeping after p
     $scopeProperty = new ReflectionProperty($context, 'scope');
     $logicalScope = $scopeProperty->getValue($context);
     $contextReference = WeakReference::create($context);
-    $scopeReference = WeakReference::create($logicalScope);
+    $scopeReference = WeakReference::create(testRequireInstance($logicalScope, \Infocyph\InterMix\DI\Internal\LogicalScopeState::class));
     testLeaveScope($container);
     unset($logicalScope, $context);
     gc_collect_cycles();

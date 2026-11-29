@@ -106,12 +106,16 @@ function candidateReadinessAssertFullRecovery(bool $production, bool $fiber): vo
                 $fiber = new Fiber($work);
                 $fiber->start();
 
-                return $fiber->getReturn();
+                $result = $fiber->getReturn();
+                if (!is_array($result) || !array_is_list($result) || count($result) !== 2) {
+                    throw new RuntimeException('Expected cleanup failure and observed scope leaves.');
+                }
+                return [$result[0], $result[1]];
             })()
             : $work();
 
-        expect($failure)->toBeInstanceOf(ScopeCleanupException::class)
-            ->and($failure->cleanupFailureCount)->toBe(2)
+        $failure = testRequireInstance($failure, ScopeCleanupException::class);
+        expect($failure->cleanupFailureCount)->toBe(2)
             ->and($observed)->toBe(['inner', 'outer']);
     } finally {
         candidateReadinessRemoveArtifact($path);
@@ -131,22 +135,21 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
         try {
             $runtime->withinScope('owner', static function (RuntimeContainerInterface $active) use (&$context, &$child): void {
                 $context = $active->captureScopeContext();
-                $child = new Fiber(static fn(): mixed => $active->withinScopeContext(
-                    $context,
-                    static function (): void {
+                $child = new Fiber(static function () use ($active, $context): void {
+                    $active->withinScopeContext($context, static function (): void {
                         expect(Fiber::suspend())->toBeNull();
-                    },
-                ));
+                    });
+                });
                 $child->start();
             });
         } catch (ContainerException $exception) {
             $ownerFailure = $exception;
         }
 
-        expect($ownerFailure)->toBeInstanceOf(ContainerException::class)
-            ->and($ownerFailure->getMessage())->toContain('child execution carriers are still attached')
-            ->and($context)->not->toBeNull()
-            ->and($child)->toBeInstanceOf(Fiber::class);
+        $ownerFailure = testRequireInstance($ownerFailure, ContainerException::class);
+        $context = testRequireInstance($context, \Infocyph\InterMix\DI\ScopeContext::class);
+        $child = testRequireInstance($child, Fiber::class);
+        expect($ownerFailure->getMessage())->toContain('child execution carriers are still attached');
 
         $late = new Fiber(static fn(): mixed => $runtime->withinScopeContext(
             $context,
