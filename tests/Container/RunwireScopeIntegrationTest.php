@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
@@ -14,6 +16,7 @@ use Infocyph\Runwire\Coroutine\TaskLocal;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestDeadline;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
+use RuntimeException;
 
 final class RunwireIntegrationScopedLeaf {}
 
@@ -170,8 +173,8 @@ it('releases attached child scopes when Runwire fail-fast cancels a sibling', fu
         $caught = $error;
     }
 
-    expect($caught)->toBeInstanceOf(RuntimeException::class)
-        ->and($caught?->getMessage())->toBe('runwire-fail-fast')
+    $failure = testRequireInstance($caught, RuntimeException::class);
+    expect($failure->getMessage())->toBe('runwire-fail-fast')
         ->and($runtime->activeTaskCount())->toBe(0)
         ->and($nestedLeaves)->toBe(1)
         ->and($container->get('leaf'))->toBe($parent);
@@ -277,8 +280,8 @@ it('releases attached scopes when a Runwire deadline expires', function (): void
         $caught = $error;
     }
 
-    expect($caught)->toBeInstanceOf(CancelledException::class)
-        ->and($caught?->reason)->toBe(CancellationReason::DEADLINE_EXCEEDED)
+    $failure = testRequireInstance($caught, CancelledException::class);
+    expect($failure->reason)->toBe(CancellationReason::DEADLINE_EXCEEDED)
         ->and($runtime->activeTaskCount())->toBe(0)
         ->and($nestedLeaves)->toBe(1)
         ->and($container->get('leaf'))->toBe($parent);

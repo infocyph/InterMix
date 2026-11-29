@@ -276,20 +276,14 @@ it('detaches an attached scope context when the child callback throws', function
     $context = $container->captureScopeContext();
 
     $fiber = new Fiber(static function () use ($container, $context): stdClass {
-        try {
-            $container->withinScopeContext(
-                $context,
-                static function (Container $active): never {
-                    $active->get('leaf');
+        expect(fn() => $container->withinScopeContext(
+            $context,
+            static function (Container $active): never {
+                $active->get('leaf');
 
-                    throw new RuntimeException('expected child failure');
-                },
-            );
-        } catch (RuntimeException $exception) {
-            if ($exception->getMessage() !== 'expected child failure') {
-                throw $exception;
-            }
-        }
+                throw new RuntimeException('expected child failure');
+            },
+        ))->toThrow(RuntimeException::class, 'expected child failure');
 
         testEnterScope($container, 'independent');
         $fresh = testRequireInstance($container->get('leaf'), stdClass::class);
@@ -319,21 +313,15 @@ it('unwinds nested child scopes before detaching an attached context after failu
     $context = $container->captureScopeContext();
 
     $fiber = new Fiber(static function () use ($container, $context): stdClass {
-        try {
-            $container->withinScopeContext(
-                $context,
-                static function (Container $active): never {
-                    testEnterScope($active, 'nested');
-                    $active->get('leaf');
+        expect(fn() => $container->withinScopeContext(
+            $context,
+            static function (Container $active): never {
+                testEnterScope($active, 'nested');
+                $active->get('leaf');
 
-                    throw new RuntimeException('expected nested failure');
-                },
-            );
-        } catch (RuntimeException $exception) {
-            if ($exception->getMessage() !== 'expected nested failure') {
-                throw $exception;
-            }
-        }
+                throw new RuntimeException('expected nested failure');
+            },
+        ))->toThrow(RuntimeException::class, 'expected nested failure');
 
         testEnterScope($container, 'independent');
         $fresh = testRequireInstance($container->get('leaf'), stdClass::class);

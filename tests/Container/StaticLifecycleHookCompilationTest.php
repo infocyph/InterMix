@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use RuntimeException;
 
 final class StaticHookCompiledService {}
 
@@ -92,6 +95,9 @@ it('dispatches compiled transient value hooks for every resolution', function ()
         $events[] = "resolving:$id";
     });
     $builder->onResolved('answer', function (string $id, mixed $value) use (&$events): void {
+        if (!is_int($value)) {
+            throw new RuntimeException('Expected a integer factory result.');
+        }
         $events[] = "resolved:$id:$value";
     });
     $path = staticLifecycleHookArtifactPath();
@@ -123,7 +129,7 @@ it('preserves scoped hook and scope-leave semantics in production', function () 
     $builder->onResolved('service', function () use (&$resolved): void {
         ++$resolved;
     });
-    $builder->onScopeLeave('request', function (string $scope, Container $container) use (&$left): void {
+    $builder->onScopeLeave('request', function (string $scope, mixed $container) use (&$left): void {
         $left[] = [$scope, $container instanceof Container];
     });
     $path = staticLifecycleHookArtifactPath();
@@ -165,6 +171,9 @@ it('dispatches lifecycle hooks around compiled invocation results', function () 
         $events[] = "resolving:$id";
     });
     $builder->onResolved('invocation', function (string $id, mixed $value) use (&$events): void {
+        if (!is_string($value)) {
+            throw new RuntimeException('Expected a string invocation result.');
+        }
         $events[] = "resolved:$id:$value";
     });
     $path = staticLifecycleHookArtifactPath();

@@ -2,22 +2,25 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Internal\ExecutionContext;
+use Fiber;
+use RuntimeException;
 
 final class SwooleCompatibilityScopedLeaf {}
 
 /** @return null|array{class-string, string} */
 function swooleCompatibilityRuntime(): ?array
 {
-    if (class_exists('Swoole\\Coroutine', false)) {
-        return ['Swoole\\Coroutine', 'Swoole'];
-    }
-    $openSwoole = 'OpenSwoole\\Coroutine';
-    if (class_exists($openSwoole, false)) {
-        return [$openSwoole, 'OpenSwoole'];
+    foreach (['Swoole', 'OpenSwoole'] as $namespace) {
+        $class = $namespace . '\\Coroutine';
+        if (class_exists($class, false)) {
+            return [$class, $namespace];
+        }
     }
 
     return null;
@@ -127,8 +130,10 @@ it('shares a logical scope explicitly across a Swoole family child without chang
             if (!is_callable($create)) {
                 throw new RuntimeException('Coroutine creation is unavailable.');
             }
-            /** @var callable(float): mixed $sleep */
             $sleep = [$coroutineClass, 'sleep'];
+            if (!is_callable($sleep)) {
+                throw new RuntimeException('Coroutine sleep is unavailable.');
+            }
 
             testEnterScope($container, 'request');
             $parent = $container->get('leaf');

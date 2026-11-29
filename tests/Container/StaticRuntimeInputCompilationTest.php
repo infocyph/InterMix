@@ -293,8 +293,7 @@ it('synchronizes lazily activated reflection scopes on concurrent existing carri
         $carriers[] = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function (RuntimeContainerInterface $active) use ($id): mixed {
             expect(Fiber::suspend())->toBeNull();
             if ($id === 'two') {
-                $context = $active->captureScopeContext();
-                expect($context)->toBeInstanceOf(\Infocyph\InterMix\DI\ScopeContext::class);
+                testRequireInstance($active->captureScopeContext(), \Infocyph\InterMix\DI\ScopeContext::class);
             }
 
             return $active->invoke(static fn(CompiledExecutionInput $input) => $input->id);
@@ -343,11 +342,11 @@ it('fails closed for absent inputs and undeclared or singleton scope seeds', fun
         ->toThrow(ContainerException::class, 'was not supplied');
 
     foreach (['undeclared', 'capturing'] as $id) {
-        $called = false;
-        expect(fn(): mixed => $runtime->withinScope('request', function () use (&$called) {
-            $called = true;
-        }, [$id => new stdClass()]))->toThrow(ContainerException::class, 'must identify a declared scoped entry or input');
-        expect($called)->toBeFalse();
+        expect(function () use ($runtime, $id): void {
+            $runtime->withinScope('request', static function (): void {
+                throw new RuntimeException('Invalid scope input entered its callback.');
+            }, [$id => new stdClass()]);
+        })->toThrow(ContainerException::class, 'must identify a declared scoped entry or input');
     }
 })->with(['compiled', 'prevalidated']);
 
@@ -403,9 +402,11 @@ it('shares declared input seeds only through an explicitly attached scope contex
     $input = new CompiledExecutionInput('owner');
     $context = $runtime->withinScope('request', static function (RuntimeContainerInterface $owner) use ($input): \Infocyph\InterMix\DI\ScopeContext {
         $context = $owner->captureScopeContext();
-        $child = new Fiber(static fn(): mixed => $owner->withinScopeContext($context, static function (RuntimeContainerInterface $active) use ($input): void {
-            expect($active->get(CompiledExecutionInput::class))->toBe($input);
-        }));
+        $child = new Fiber(static function () use ($owner, $context, $input): void {
+            $owner->withinScopeContext($context, static function (RuntimeContainerInterface $active) use ($input): void {
+                expect($active->get(CompiledExecutionInput::class))->toBe($input);
+            });
+        });
         $child->start();
         expect($owner->get(CompiledExecutionInput::class))->toBe($input);
 

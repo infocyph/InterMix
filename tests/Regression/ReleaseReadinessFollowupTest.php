@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
 use Infocyph\InterMix\Benchmarks\HostAcceptance;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Resolver\Repository;
 use Psr\Container\NotFoundExceptionInterface;
+use ReflectionMethod;
+use ReflectionProperty;
+use RuntimeException;
 
 require_once dirname(__DIR__, 2) . '/benchmarks/HostAcceptance.php';
 
@@ -26,6 +31,7 @@ final class ReleaseReadinessPlannerProbe
 
 /**
  * @param list<float> $samples
+ * @throws \ReflectionException
  */
 function releaseReadinessRecordSample(
     array &$samples,
@@ -35,28 +41,7 @@ function releaseReadinessRecordSample(
 ): void {
     static $record = null;
 
-    $record ??= Closure::bind(
-        /** @param list<float> $boundSamples */
-        static function (
-            array &$boundSamples,
-            int &$boundObservations,
-            int &$boundState,
-            float $boundValue,
-        ): void {
-            HostAcceptance::recordSample(
-                $boundSamples,
-                $boundObservations,
-                $boundState,
-                $boundValue,
-            );
-        },
-        null,
-        HostAcceptance::class,
-    );
-
-    if (!$record instanceof Closure) {
-        throw new RuntimeException('Unable to bind the reservoir sampler.');
-    }
+    $record ??= new ReflectionMethod(HostAcceptance::class, 'recordSample')->getClosure();
 
     $record($samples, $observations, $samplerState, $value);
 }
@@ -102,7 +87,7 @@ it('keeps periodic latency tails in the bounded host reservoir', function (): vo
     }
 
     sort($samples, SORT_NUMERIC);
-    $p99 = $samples[(int) floor((count($samples) - 1) * 0.99)];
+    $p99 = $samples[(int) floor((float) (count($samples) - 1) * 0.99)];
 
     expect($observations)->toBe(640_000)
         ->and($samples)->toHaveCount(20_000)
@@ -187,9 +172,6 @@ it('canonicalizes and bounds production invocation plans without retaining recei
         if (!is_array($plans)) {
             throw new RuntimeException('Expected an invocation plan array.');
         }
-        if (!is_array($plans)) {
-            throw new RuntimeException('Expected an invocation plan array.');
-        }
         expect($plans)->toHaveCount(1);
 
         $synthetic = [];
@@ -202,6 +184,9 @@ it('canonicalizes and bounds production invocation plans without retaining recei
             ->and($runtime->invoke([$target, 'UnSuPpOrTeD']))->toBe('fallback');
 
         $plans = $plansProperty->getValue($planner);
+        if (!is_array($plans)) {
+            throw new RuntimeException('Expected an invocation plan array.');
+        }
         expect($plans)->toHaveCount(512)
             ->and($plans)->not->toHaveKey('synthetic-0')
             ->and($plans)->not->toHaveKey('synthetic-1');
