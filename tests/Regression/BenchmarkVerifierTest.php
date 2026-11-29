@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\InterMix\Benchmarks;
 
 use RuntimeException;
+use Throwable;
 
 require_once __DIR__ . '/../../benchmarks/CompiledRuntimeBench.php';
 require_once __DIR__ . '/../../benchmarks/BenchmarkInput.php';
@@ -45,151 +46,151 @@ it('validates compiled runtime benchmark subjects outside the timed runner', fun
     $benchmark = new CompiledRuntimeBench();
 
     $benchmark->benchArrayMapTransientGraph();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledTransientGraph();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledWarmSingleton();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchDynamicTransientGraph();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchDynamicWarmSingleton();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchStaticTransientGraph();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchStaticWarmSingleton();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 });
 
 it('validates request path benchmark subjects outside the timed runner', function (): void {
     $benchmark = new RequestPathBench();
 
     $benchmark->benchColdContainerConstruction();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchColdRegister10();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchColdRegister50();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchColdRegister100();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchFirstAutowiredGraph();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchFirstDiClosure();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchFirstMethodInvocation();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchFirstScopedResolution();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchFirstSingletonResolution();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchHotOneDependencyClosure();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchHotScopedResolution();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchHotSingletonResolution();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 });
 
 it('validates structured scope benchmark subjects outside the timed runner', function (): void {
     $benchmark = new StructuredScopeBench();
 
     $benchmark->benchCompiledAttachedResolved();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchDynamicAttachedNestedRoundTrip();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchDynamicAttachedResolved();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchDynamicCaptureContext();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchFiberIsolatedScopeRoundTrip();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchSequentialCompiledResolved();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 });
 
 it('validates production request path benchmark subjects outside the timed runner', function (): void {
     $benchmark = new ProductionRequestPathBench();
 
     $benchmark->benchArtifactLoad();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledControllerInvocation();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledControllerRuntimeParameter();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledDeclaredInput();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledPrivateInject();
-    $benchmark->verifyPrivateInjectResult();
+    expect($benchmark->verifyPrivateInjectResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledPublicMethodPath();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledScopedGraph();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledScopedSeed();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledScopeEnterResolveLeave();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledStaticMethodPath();
-    $benchmark->verifyStaticMethodResult();
+    expect($benchmark->verifyStaticMethodResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledTaggedLazyPipeline();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledTaggedPipeline();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledTransientGraph();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledTransientGraph10();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchCompiledWarmSingleton();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchDynamicDeclaredInput();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchDynamicScopeEnterResolveLeave();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchHybridFallbackGet();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchPrevalidatedArtifactLoad();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 
     $benchmark->benchRuntimeIslandMethodPath();
-    $benchmark->verifyResult();
+    expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
 });
 
 it('verifies host acceptance dispatch uses the bound request identity', function (): void {
@@ -209,11 +210,11 @@ it('exercises both creation and resumption of all persistent benchmark Fibers', 
     $benchmark = new ProductionRequestPathBench();
     for ($index = 0; $index < 2; ++$index) {
         $benchmark->benchDynamicScopedFiber();
-        $benchmark->verifyResult();
+        expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
         $benchmark->benchProductionScopedFiber();
-        $benchmark->verifyResult();
+        expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
         $benchmark->benchFiberResumeBaseline();
-        $benchmark->verifyResult();
+        expect($benchmark->verifyResult(...))->not->toThrow(Throwable::class);
     }
 });
 

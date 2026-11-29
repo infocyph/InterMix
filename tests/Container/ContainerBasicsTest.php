@@ -22,10 +22,10 @@ it('binds & resolves definitions', function () {
 
 it('autowires through constructor', function () {
     $c = new ConfigurationContainer('intermix');
-    $bar = $c->make(BarService::class);
+    $bar = testRequireInstance($c->make(BarService::class), BarService::class);
 
-    testRequireInstance($bar, BarService::class);
-    testRequireInstance($bar->foo, FooService::class);
+    expect($bar)->toBeInstanceOf(BarService::class)
+        ->and($bar->foo)->toBeInstanceOf(FooService::class);
 });
 
 it('distinguishes explicit definitions from broad resolvability', function () {
