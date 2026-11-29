@@ -44,11 +44,17 @@ interface RuntimeContainerInterface extends ContainerInterface
      * Run work with validated scoped seeds and release the scope even when work fails.
      *
      * @param array<int|string, mixed> $instances
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
     public function withinScope(string $scope, callable $callback, array $instances = []): mixed;
 
     /**
      * Attach an active scope handle for the callback and detach it afterward.
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
     public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed;
 }

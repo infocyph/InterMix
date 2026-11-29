@@ -18,7 +18,7 @@ use PhpBench\Attributes\Warmup;
 #[Warmup(1)]
 final class StructuredScopeBench
 {
-    private mixed $sink;
+    private mixed $sink = null;
 
     /**
      * @throws \Throwable
@@ -26,6 +26,7 @@ final class StructuredScopeBench
     #[Revs(100)]
     public function benchCompiledAttachedResolved(): void
     {
+        /** @var ProductionContainer|null $container */
         static $container;
         $container ??= $this->newCompiled('attached');
         $this->sink = $container->withinScope(
@@ -35,11 +36,19 @@ final class StructuredScopeBench
                 $context = $owner->captureScopeContext();
                 $fiber = new Fiber(static fn(): object => $owner->withinScopeContext(
                     $context,
-                    static fn(ProductionContainer $active): object => $active->get('leaf'),
+                    static function (ProductionContainer $active): object {
+                        /** @var StructuredScopeBenchLeaf $leaf */
+                        $leaf = $active->get('leaf');
+
+                        return $leaf;
+                    },
                 ));
                 $fiber->start();
 
-                return $fiber->getReturn();
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $fiber->getReturn();
+
+                return $leaf;
             },
         );
     }
@@ -50,6 +59,7 @@ final class StructuredScopeBench
     #[Revs(100)]
     public function benchDynamicAttachedNestedRoundTrip(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->newDynamic('attached-nested');
         $this->sink = $container->withinScope(
@@ -61,12 +71,20 @@ final class StructuredScopeBench
                     $context,
                     static fn(Container $active): object => $active->withinScope(
                         'nested',
-                        static fn(Container $nested): object => $nested->get('leaf'),
+                        static function (Container $nested): object {
+                            /** @var StructuredScopeBenchLeaf $leaf */
+                            $leaf = $nested->get('leaf');
+
+                            return $leaf;
+                        },
                     ),
                 ));
                 $fiber->start();
 
-                return $fiber->getReturn();
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $fiber->getReturn();
+
+                return $leaf;
             },
         );
     }
@@ -77,6 +95,7 @@ final class StructuredScopeBench
     #[Revs(100)]
     public function benchDynamicAttachedResolved(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->newDynamic('attached');
         $this->sink = $container->withinScope(
@@ -86,11 +105,19 @@ final class StructuredScopeBench
                 $context = $owner->captureScopeContext();
                 $fiber = new Fiber(static fn(): object => $owner->withinScopeContext(
                     $context,
-                    static fn(Container $active): object => $active->get('leaf'),
+                    static function (Container $active): object {
+                        /** @var StructuredScopeBenchLeaf $leaf */
+                        $leaf = $active->get('leaf');
+
+                        return $leaf;
+                    },
                 ));
                 $fiber->start();
 
-                return $fiber->getReturn();
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $fiber->getReturn();
+
+                return $leaf;
             },
         );
     }
@@ -101,6 +128,7 @@ final class StructuredScopeBench
     #[Revs(200)]
     public function benchDynamicCaptureContext(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->newDynamic('capture');
         $this->sink = $container->withinScope(
@@ -112,13 +140,19 @@ final class StructuredScopeBench
     #[Revs(100)]
     public function benchFiberIsolatedScopeRoundTrip(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->newDynamic('fiber-isolated');
 
         $fiber = new Fiber(
             static fn(): object => $container->withinScope(
                 'request',
-                static fn(Container $active): object => $active->get('leaf'),
+                static function (Container $active): object {
+                    /** @var StructuredScopeBenchLeaf $leaf */
+                    $leaf = $active->get('leaf');
+
+                    return $leaf;
+                },
             ),
         );
         $fiber->start();
@@ -133,7 +167,12 @@ final class StructuredScopeBench
     {
         $this->sink = $this->sequentialCompiled()->withinScope(
             'request',
-            static fn(ProductionContainer $active): object => $active->get('leaf'),
+            static function (ProductionContainer $active): object {
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $active->get('leaf');
+
+                return $leaf;
+            },
         );
     }
 
@@ -145,7 +184,12 @@ final class StructuredScopeBench
     {
         $this->sink = $this->sequentialDynamic()->withinScope(
             'request',
-            static fn(Container $active): object => $active->get('leaf'),
+            static function (Container $active): object {
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $active->get('leaf');
+
+                return $leaf;
+            },
         );
     }
 
@@ -185,6 +229,7 @@ final class StructuredScopeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function sequentialCompiled(): ProductionContainer
     {
@@ -198,6 +243,7 @@ final class StructuredScopeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function sequentialDynamic(): Container
     {

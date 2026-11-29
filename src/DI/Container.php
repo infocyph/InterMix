@@ -228,6 +228,9 @@ class Container implements RuntimeContainerInterface
      *
      * @param array<int|string, mixed> $instances
      * @throws \Throwable
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
     #[\Override]
     public function withinScope(string $scope, callable $callback, array $instances = []): mixed
@@ -253,6 +256,9 @@ class Container implements RuntimeContainerInterface
     /**
      * Attach an active scope handle for the callback and detach it afterward.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
     #[\Override]
     public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed

@@ -182,6 +182,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      *
      * @param array<int|string, mixed> $instances
      * @throws \Throwable
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
     #[\Override]
     final public function withinScope(string $scope, callable $callback, array $instances = []): mixed
@@ -204,6 +207,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Attach a container-owned native and fallback scope for the duration of the callback.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
     #[\Override]
     final public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed
