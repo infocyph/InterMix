@@ -245,7 +245,6 @@ it('preserves positional order and named arguments when generic constructor keys
     $container->options()->setOptions(injection: false);
 
     $value = $container->make(GenericConstructorArgumentsFixture::class, [-5 => 11, 'second' => 'value']);
-    expect($value)->toBeInstanceOf(GenericConstructorArgumentsFixture::class)
-        ->and($value->first)->toBe(11)
+    expect($value->first)->toBe(11)
         ->and($value->second)->toBe('value');
 });

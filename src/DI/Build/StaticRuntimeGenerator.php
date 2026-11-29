@@ -489,17 +489,13 @@ final class StaticRuntimeGenerator
         string $buildDirectory,
         string $build,
     ): void {
-        // Reuse an already published build without attempting to overwrite it.
+        // Skip rename for an existing directory, then validate the complete winner.
         clearstatcache(true, $buildDirectory);
-        if ($this->existingBuildDirectory($buildDirectory, $build) !== null) {
+        if (!is_dir($buildDirectory) && @rename($staging, $buildDirectory)) {
             return;
         }
 
-        // A concurrent compiler may publish the same build between this check and rename.
-        if (@rename($staging, $buildDirectory)) {
-            return;
-        }
-
+        // A concurrent compiler may have published between the existence check and rename.
         clearstatcache(true, $buildDirectory);
         if ($this->existingBuildDirectory($buildDirectory, $build) !== null) {
             // The caller validates the published manifest, expected build and runtime digest before activation.
