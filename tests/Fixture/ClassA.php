@@ -14,13 +14,14 @@ final class ClassA implements InterfaceA
      *  2) "string $parameterA" => with attribute Inject(...) => if no param is given, use that
      *  3) "string $parameterB" => with #[Inject('db.host')] => from definition
      *  4) variadic $parameterC => leftover parameters
+     * @return array{classB: ClassB, parameterA: string, parameterB: string, parameterC: array<array-key, mixed>}
      */
     #[Inject(parameterA: 'gethostname')]
     public function resolveIt(
         ClassB $classB,
         string $parameterA,
         #[Inject('db.host')] string $parameterB,
-        ...$parameterC
+        mixed ...$parameterC
     ): array {
         return [
             'classB' => $classB,

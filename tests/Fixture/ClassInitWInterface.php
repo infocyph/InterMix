@@ -21,6 +21,7 @@ final class ClassInitWInterface
         $this->dbS = $dbS;
     }
 
+    /** @return array{classA: InterfaceA, classB: InterfaceB, classC: InterfaceC, myString: string, dbS: string} */
     public function getValues(): array
     {
         return [

@@ -13,6 +13,7 @@ final class InjectionLessClass
     {
     }
 
+    /** @return array{internalProperty: string, staticProperty: string, constructor: string, method: string} */
     public function ilc(string $param): array
     {
         return [

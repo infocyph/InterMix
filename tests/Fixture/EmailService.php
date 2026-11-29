@@ -13,10 +13,11 @@ final class EmailService
         // no direct constructor injection
     }
 
+    /** @param array<array-key, mixed> $config */
     public function setConfig(array $config): void
     {
         // For testing method injection
-        count($config);
+        unset($config);
         $this->initialized = true;
     }
 

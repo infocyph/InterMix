@@ -24,6 +24,7 @@ final class ClassInit
         $this->random = base64_encode(random_bytes(10));
     }
 
+    /** @return array{classA: ClassA, myString: string, dbS: string, random: string} */
     public function getValues(): array
     {
         return [

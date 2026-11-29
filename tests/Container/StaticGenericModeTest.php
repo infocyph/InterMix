@@ -47,7 +47,7 @@ test('compiled runtimes retain ordinary explicit autowire recipes', function () 
 
         expect($report['compiled'])->toContain('empty', 'optional')
             ->and($runtime->get('empty'))->toBeInstanceOf(StaticGenericEmptyService::class)
-            ->and($runtime->get('optional')->value)->toBe(7);
+            ->and(testRequireInstance($runtime->get('optional'), StaticGenericOptionalService::class)->value)->toBe(7);
     } finally {
         removeStaticGenericArtifact($path);
     }

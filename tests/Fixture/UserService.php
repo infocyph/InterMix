@@ -18,6 +18,7 @@ final class UserService
         $this->dbName = $dbName;
     }
 
+    /** @param array<array-key, mixed> $userData */
     public function createUser(array $userData): bool
     {
         $this->logger->log('Creating user in '.$this->dbName.' with '.count($userData).' field(s)');

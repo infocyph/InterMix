@@ -9,6 +9,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
  */
 final class TestLoggerStorage
 {
+    /** @var list<string> */
     public static array $logs = [];
 
     public static function reset(): void
