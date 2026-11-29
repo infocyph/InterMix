@@ -496,6 +496,7 @@ final class HostAcceptance
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \RuntimeException
+     * @throws \ReflectionException
      */
     private static function runtime(string $mode): object
     {

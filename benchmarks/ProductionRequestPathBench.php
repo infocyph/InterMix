@@ -24,6 +24,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(100)]
     public function benchArtifactLoad(): void
@@ -226,6 +227,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(500)]
     public function benchDynamicScopedFiber(): void
@@ -306,6 +308,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(100)]
     public function benchPrevalidatedArtifactLoad(): void
@@ -360,6 +363,7 @@ final class ProductionRequestPathBench
     /**
      * @return array{string, string, ContainerBuilder}
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function bootFixture(): array
     {
@@ -409,6 +413,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function declaredInputRuntime(): ProductionContainer
     {
@@ -449,6 +454,7 @@ final class ProductionRequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function production(ContainerBuilder $builder): ProductionContainer
     {

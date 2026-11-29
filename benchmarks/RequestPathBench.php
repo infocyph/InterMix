@@ -21,6 +21,7 @@ final class RequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     #[Revs(100)]
     public function benchColdContainerConstruction(): void
@@ -243,6 +244,7 @@ final class RequestPathBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function registeredContainer(int $count, string $purpose): Container
     {

@@ -151,6 +151,7 @@ final class StructuredScopeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function newCompiled(string $purpose): ProductionContainer
     {
@@ -171,6 +172,7 @@ final class StructuredScopeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function newDynamic(string $purpose): Container
     {

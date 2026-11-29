@@ -25,6 +25,8 @@ final class ReleaseRegression
      * @param array<int, string> $arguments
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     public static function main(array $arguments): void
     {

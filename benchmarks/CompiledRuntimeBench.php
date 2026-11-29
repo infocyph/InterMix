@@ -28,6 +28,7 @@ final class CompiledRuntimeBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Psr\Container\ContainerExceptionInterface
      * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     #[Revs(1000)]
     public function benchArrayMapTransientGraph(): void
@@ -153,6 +154,7 @@ final class CompiledRuntimeBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function compiledTransientContainer(): Container
     {
@@ -179,6 +181,7 @@ final class CompiledRuntimeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function dynamicTransientContainer(): Container
     {
@@ -211,6 +214,8 @@ final class CompiledRuntimeBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     private function staticRuntime(string $purpose, LifetimeEnum $lifetime): ContainerInterface
     {
@@ -227,6 +232,7 @@ final class CompiledRuntimeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function staticSingletonContainer(): ContainerInterface
     {
@@ -235,6 +241,7 @@ final class CompiledRuntimeBench
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function staticTransientContainer(): ContainerInterface
     {
