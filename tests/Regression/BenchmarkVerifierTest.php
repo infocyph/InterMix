@@ -8,7 +8,7 @@ use RuntimeException;
 
 require_once __DIR__ . '/../../benchmarks/CompiledRuntimeBench.php';
 require_once __DIR__ . '/../../benchmarks/HostAcceptance.php';
-require_once __DIR__ . '/../../benchmarks/IntermixBench.php';
+require_once __DIR__ . '/../../benchmarks/ManualObjectGraphBench.php';
 require_once __DIR__ . '/../../benchmarks/ProductionRequestPathBench.php';
 require_once __DIR__ . '/../../benchmarks/RequestPathBench.php';
 require_once __DIR__ . '/../../benchmarks/StructuredScopeBench.php';
@@ -19,7 +19,7 @@ it('requires fresh benchmark results rather than accepting a previously consumed
     $compiled->verifyResult();
     expect($compiled->verifyResult(...))->toThrow(RuntimeException::class);
 
-    $dynamic = new IntermixBench();
+    $dynamic = new ManualObjectGraphBench();
     $dynamic->benchManualObjectGraph();
     $dynamic->verifyResult();
     expect($dynamic->verifyResult(...))->toThrow(RuntimeException::class);

@@ -11,9 +11,11 @@ use Throwable;
 
 require_once __DIR__ . '/../../benchmarks/CompiledResolverBench.php';
 require_once __DIR__ . '/../../benchmarks/DefinitionCacheBench.php';
+require_once __DIR__ . '/../../benchmarks/DefinitionCacheWarmupBench.php';
 require_once __DIR__ . '/../../benchmarks/FenceBench.php';
 require_once __DIR__ . '/../../benchmarks/IntermixBench.php';
 require_once __DIR__ . '/../../benchmarks/RuntimeFeaturesBench.php';
+require_once __DIR__ . '/../../benchmarks/RuntimeColdControlsBench.php';
 
 it('validates compiled resolver setup and subject results before teardown', function (): void {
     $benchmark = new CompiledResolverBench();
@@ -82,18 +84,18 @@ it('validates compiled resolver setup and subject results before teardown', func
 
 it('runs definition cache subjects with their actual setup', function (): void {
     $benchmark = new DefinitionCacheBench();
-    $benchmark->setUp();
+    $warmup = new DefinitionCacheWarmupBench();
 
-    expect(static function () use ($benchmark): void {
+    expect(static function () use ($benchmark, $warmup): void {
         $benchmark->benchCacheLayerMemoryHit();
         $benchmark->benchCacheLayerApcuHit();
         $benchmark->benchPsrMemoryHit();
-        $benchmark->benchBulkWarmup10();
-        $benchmark->benchBulkWarmup100();
-        $benchmark->benchBulkWarmup1000();
-        $benchmark->benchGenerationRotation();
-        $benchmark->benchSequentialWarmup100();
-        $benchmark->benchUncachedSingletonScalarResolve();
+        $warmup->benchBulkWarmup10();
+        $warmup->benchBulkWarmup100();
+        $warmup->benchBulkWarmup1000();
+        $warmup->benchGenerationRotation();
+        $warmup->benchSequentialWarmup100();
+        $warmup->benchUncachedSingletonScalarResolve();
     })->not->toThrow(Throwable::class);
 });
 
@@ -134,7 +136,6 @@ it('validates fence benchmark admission and instance counts', function (): void 
 
 it('exercises the configured dependency injection benchmark subjects', function (): void {
     $benchmark = new IntermixBench();
-    $benchmark->setUpContainer();
 
     expect(static function () use ($benchmark): void {
         $benchmark->benchClosureCallWithDi();
@@ -165,10 +166,10 @@ it('exercises the configured dependency injection benchmark subjects', function 
 
 it('exercises runtime feature benchmark setup and native result verification', function (): void {
     $benchmark = new RuntimeFeaturesBench();
-    $benchmark->setUp();
+    $controls = new RuntimeColdControlsBench();
 
     try {
-        expect(static function () use ($benchmark): void {
+        expect(static function () use ($benchmark, $controls): void {
             $benchmark->benchClosureSerialize();
             $benchmark->benchClosureUnserialize();
             $benchmark->benchContainerClassRegistration();
@@ -183,17 +184,17 @@ it('exercises runtime feature benchmark setup and native result verification', f
             $benchmark->benchMacroStaticInvocation();
             $benchmark->benchMacroStaticInvocationLocked();
             $benchmark->benchNativeClosure();
-            $benchmark->benchNativeFunction();
-            $benchmark->verifyNativeResult();
+            $controls->benchNativeFunction();
+            $controls->verifyNativeResult();
             $benchmark->benchNativeInvokableObject();
-            $benchmark->benchNativeStaticMethod();
-            $benchmark->verifyNativeResult();
+            $controls->benchNativeStaticMethod();
+            $controls->verifyNativeResult();
             $benchmark->benchSignedClosureSerialize();
             $benchmark->benchSignedClosureUnserialize();
-            $benchmark->benchMacroBulkOverwriteLockDisabled();
-            $benchmark->benchMacroBulkOverwriteLockEnabled();
-            $benchmark->benchMacroRegistrationLockDisabled();
-            $benchmark->benchMacroRegistrationLockEnabled();
+            $controls->benchMacroBulkOverwriteLockDisabled();
+            $controls->benchMacroBulkOverwriteLockEnabled();
+            $controls->benchMacroRegistrationLockDisabled();
+            $controls->benchMacroRegistrationLockEnabled();
         })->not->toThrow(Throwable::class);
         expect(RuntimeUnlockedMacros::hasMacro('first'))->toBeTrue()
             ->and(RuntimeLockedMacros::hasMacro('first'))->toBeTrue();

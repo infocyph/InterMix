@@ -10,8 +10,6 @@ use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\Remix\MacroMix;
 use Infocyph\InterMix\Serializer\ClosureSerializer;
 use Infocyph\InterMix\Serializer\SignedClosureSerializer;
-use PhpBench\Attributes\AfterMethods;
-use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
@@ -32,15 +30,11 @@ final class RuntimeFeaturesBench
 
     private RuntimeInvokable $invokable;
 
-    private int $macroSequence = 0;
-
     private string $serializedClosure;
 
     private string $signedSerializedClosure;
 
     private SignedClosureSerializer $signedSerializer;
-
-    private ?int $sink = null;
 
     /**
      * @throws \Exception
@@ -51,7 +45,7 @@ final class RuntimeFeaturesBench
      * @throws \RuntimeException
      * @throws \Throwable
      */
-    public function setUp(): void
+    public function __construct()
     {
         $this->container = ContainerBuilder::create(
             '__runtime_benchmark__' . spl_object_id($this),
@@ -74,7 +68,6 @@ final class RuntimeFeaturesBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\RequirementException
      */
-    #[BeforeMethods('setUp')]
     public function benchClosureSerialize(): void
     {
         ClosureSerializer::serialize($this->closure);
@@ -84,7 +77,6 @@ final class RuntimeFeaturesBench
      * @throws \Infocyph\InterMix\Exceptions\RequirementException
      * @throws \InvalidArgumentException
      */
-    #[BeforeMethods('setUp')]
     public function benchClosureUnserialize(): void
     {
         ClosureSerializer::unserialize($this->serializedClosure);
@@ -93,7 +85,6 @@ final class RuntimeFeaturesBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
-    #[BeforeMethods('setUp')]
     public function benchContainerClassRegistration(): void
     {
         ContainerBuilder::create('__runtime_registration_benchmark__' . ++$this->macroSequence)
@@ -104,7 +95,6 @@ final class RuntimeFeaturesBench
             );
     }
 
-    #[BeforeMethods('setUp')]
     public function benchContainerHas(): void
     {
         $this->container->has('runtime.singleton');
@@ -118,7 +108,6 @@ final class RuntimeFeaturesBench
      * @throws \Exception
      * @throws \Throwable
      */
-    #[BeforeMethods('setUp')]
     public function benchInvokerClassDynamic(): void
     {
         $this->container->invoke($this->container->make(RuntimeInvokable::class));
@@ -132,7 +121,6 @@ final class RuntimeFeaturesBench
      * @throws \Exception
      * @throws \Throwable
      */
-    #[BeforeMethods('setUp')]
     public function benchInvokerClosure(): void
     {
         $this->container->invoke($this->closure);
@@ -146,7 +134,6 @@ final class RuntimeFeaturesBench
      * @throws \Exception
      * @throws \Throwable
      */
-    #[BeforeMethods('setUp')]
     public function benchInvokerFunction(): void
     {
         $this->container->invoke(__NAMESPACE__ . '\\runtimeBenchmarkFunction');
@@ -160,7 +147,6 @@ final class RuntimeFeaturesBench
      * @throws \Exception
      * @throws \Throwable
      */
-    #[BeforeMethods('setUp')]
     public function benchInvokerInvokableObject(): void
     {
         $this->container->invoke($this->invokable);
@@ -174,101 +160,45 @@ final class RuntimeFeaturesBench
      * @throws \Exception
      * @throws \Throwable
      */
-    #[BeforeMethods('setUp')]
     public function benchInvokerStaticMethodString(): void
     {
         $this->container->invoke(RuntimeStaticTarget::class . '::run');
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     * @throws \ReflectionException
-     * @throws \RuntimeException
-     */
-    public function benchMacroBulkOverwriteLockDisabled(): void
-    {
-        RuntimeUnlockedMacros::mix(new RuntimeMixin());
-    }
-
-    /**
-     * @throws \InvalidArgumentException
-     * @throws \ReflectionException
-     * @throws \RuntimeException
-     */
-    public function benchMacroBulkOverwriteLockEnabled(): void
-    {
-        RuntimeLockedMacros::mix(new RuntimeMixin());
-    }
-
-    #[BeforeMethods('setUp')]
     public function benchMacroInstanceInvocation(): void
     {
         (new RuntimeUnlockedMacros())->instanceMacro();
     }
 
-    #[BeforeMethods('setUp')]
     public function benchMacroInstanceInvocationLocked(): void
     {
         (new RuntimeLockedMacros())->instanceMacro();
     }
 
-    /**
-     * @throws \RuntimeException
-     */
-    public function benchMacroRegistrationLockDisabled(): void
-    {
-        RuntimeUnlockedMacros::macro('registered-' . ++$this->macroSequence, static fn(): int => 1);
-    }
-
-    /**
-     * @throws \RuntimeException
-     */
-    public function benchMacroRegistrationLockEnabled(): void
-    {
-        RuntimeLockedMacros::macro('registered-' . ++$this->macroSequence, static fn(): int => 1);
-    }
-
-    #[BeforeMethods('setUp')]
     public function benchMacroStaticInvocation(): void
     {
         RuntimeUnlockedMacros::staticMacro();
     }
 
-    #[BeforeMethods('setUp')]
     public function benchMacroStaticInvocationLocked(): void
     {
         RuntimeLockedMacros::staticMacro();
     }
 
-    #[BeforeMethods('setUp')]
     public function benchNativeClosure(): void
     {
         ($this->closure)();
     }
 
-    #[AfterMethods('verifyNativeResult')]
-    public function benchNativeFunction(): void
-    {
-        $this->sink = runtimeBenchmarkFunction();
-    }
-
-    #[BeforeMethods('setUp')]
     public function benchNativeInvokableObject(): void
     {
         ($this->invokable)();
-    }
-
-    #[AfterMethods('verifyNativeResult')]
-    public function benchNativeStaticMethod(): void
-    {
-        $this->sink = RuntimeStaticTarget::run();
     }
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\RequirementException
      * @throws \InvalidArgumentException
      */
-    #[BeforeMethods('setUp')]
     public function benchSignedClosureSerialize(): void
     {
         $this->signedSerializer->serialize($this->closure);
@@ -278,19 +208,9 @@ final class RuntimeFeaturesBench
      * @throws \Infocyph\InterMix\Exceptions\RequirementException
      * @throws \InvalidArgumentException
      */
-    #[BeforeMethods('setUp')]
     public function benchSignedClosureUnserialize(): void
     {
         $this->signedSerializer->unserialize($this->signedSerializedClosure);
-    }
-
-    /** @throws \RuntimeException */
-    public function verifyNativeResult(): void
-    {
-        if ($this->sink !== 1) {
-            throw new \RuntimeException('Native benchmark returned an unexpected value.');
-        }
-        $this->sink = null;
     }
 }
 
