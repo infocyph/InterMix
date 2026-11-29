@@ -352,14 +352,5 @@ final class ReleaseRegression
 
 $script = $_SERVER['SCRIPT_FILENAME'] ?? null;
 if (is_string($script) && realpath($script) === __FILE__) {
-    $arguments = $_SERVER['argv'] ?? [];
-    if (!is_array($arguments) || !array_is_list($arguments)) {
-        throw new RuntimeException('Expected CLI arguments.');
-    }
-    foreach ($arguments as $argument) {
-        if (!is_string($argument)) {
-            throw new RuntimeException('Expected a string CLI argument.');
-        }
-    }
-    ReleaseRegression::main($arguments);
+    ReleaseRegression::main($argv ?? []);
 }

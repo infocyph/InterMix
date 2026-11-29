@@ -18,7 +18,7 @@ final readonly class CapturedScopeContext implements ScopeContext
         private LogicalScopeState $scope,
     ) {}
 
-    private function __clone(): void {}
+    private function __clone() {}
 
     /**
      * Reject serialization because scope ownership and values are process-local.

@@ -320,13 +320,12 @@ it('keeps sequential scope state isolated around Fiber scopes', function () {
 
 it('dispatches scope leave hooks for sequential and Fiber scopes', function () {
     $calls = [];
-    $container = null;
     $builder = ContainerBuilder::create(uniqid('context_hooks_'))
         ->releaseIdentity('intermix-test')
         ->onScopeLeave(
             'request',
-            static function (string $scope, Container $activeContainer) use (&$calls, &$container): void {
-                $calls[] = [$scope, Fiber::getCurrent() instanceof Fiber, $activeContainer === $container];
+            static function (string $scope, Container $activeContainer) use (&$calls): void {
+                $calls[] = [$scope, Fiber::getCurrent() instanceof Fiber, $activeContainer];
             },
         );
     $container = $builder->build();
@@ -341,8 +340,8 @@ it('dispatches scope leave hooks for sequential and Fiber scopes', function () {
     $fiber->start();
 
     expect($calls)->toBe([
-        ['request', false, true],
-        ['request', true, true],
+        ['request', false, $container],
+        ['request', true, $container],
     ]);
 });
 
@@ -479,7 +478,7 @@ it('dispatches compiled scope leave hooks for sequential and Fiber scopes', func
         ->autowire('leaf', ExecutionContextScopedLeaf::class, lifetime: LifetimeEnum::Scoped)
         ->onScopeLeave(
             'request',
-            static function (string $scope, Container $activeContainer) use (&$calls): void {
+            static function (string $scope, object $activeContainer) use (&$calls): void {
                 $calls[] = [$scope, Fiber::getCurrent() instanceof Fiber, $activeContainer instanceof Container];
             },
         );

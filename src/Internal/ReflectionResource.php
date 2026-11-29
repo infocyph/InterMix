@@ -22,7 +22,7 @@ final class ReflectionResource
     private static int $cacheLimit = self::DEFAULT_CACHE_LIMIT;
 
     /**
-     * @var array{
+     * @phpstan-var array{
      *   classes: array<string, ReflectionClass<object>>,
      *   enums: array<string, ReflectionEnum<UnitEnum>>,
      *   functions: array<string, ReflectionFunction>,
@@ -102,7 +102,11 @@ final class ReflectionResource
             return self::resolveArrayCallable($callable[0], $callable[1]);
         }
 
-        return self::resolveObjectCallable($callable);
+        if (is_object($callable)) {
+            return self::resolveObjectCallable($callable);
+        }
+
+        throw new InvalidArgumentException('Invalid callable provided.');
     }
 
     /**
@@ -133,7 +137,7 @@ final class ReflectionResource
     /**
      * Reuse bounded reflection metadata for a named enum.
      *
-     * @return ReflectionEnum<UnitEnum>
+     * @phpstan-return ReflectionEnum<UnitEnum>
      * @psalm-return ReflectionEnum
      * @throws \ReflectionException
      */
@@ -180,7 +184,7 @@ final class ReflectionResource
      * Dispatch class, enum, function or method reflection requests through bounded metadata caches.
      *
      * @param string|object|callable|array{0: object|string, 1: string} $subject
-     * @return ReflectionClass<object>|ReflectionEnum<UnitEnum>|ReflectionFunction|ReflectionMethod
+     * @phpstan-return ReflectionClass<object>|ReflectionEnum<UnitEnum>|ReflectionFunction|ReflectionMethod
      * @psalm-return ReflectionClass<object>|ReflectionEnum|ReflectionFunction|ReflectionMethod
      * @throws \InvalidArgumentException
      * @throws \ReflectionException

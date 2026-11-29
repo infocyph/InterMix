@@ -9,6 +9,7 @@ use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\ServiceProviderInterface;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
@@ -24,6 +25,8 @@ final class IntermixBench
     private Closure $diHandler;
 
     private int $scopeCounter = 0;
+
+    private mixed $sink = null;
 
     private Closure $zeroArgumentHandler;
 
@@ -64,6 +67,7 @@ final class IntermixBench
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
     public function benchEnvConditionalBindingPath(): void
@@ -114,9 +118,10 @@ final class IntermixBench
         $this->container->invoke($this->zeroArgumentHandler);
     }
 
+    #[AfterMethods('verifyResult')]
     public function benchManualObjectGraph(): void
     {
-        (new BenchService(new BenchRepository(new BenchConfig(), new BenchLogger())))->handle(1);
+        $this->sink = (new BenchService(new BenchRepository(new BenchConfig(), new BenchLogger())))->handle(1);
     }
 
     /**
@@ -140,9 +145,12 @@ final class IntermixBench
      * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
+    #[AfterMethods('verifyResult')]
     public function benchPropertyWiringViaRegisterProperty(): void
     {
-        $this->container->get(BenchPropertyConsumer::class)->value();
+        /** @var BenchPropertyConsumer $consumer */
+        $consumer = $this->container->get(BenchPropertyConsumer::class);
+        $this->sink = $consumer->value();
     }
 
     /**
@@ -162,6 +170,7 @@ final class IntermixBench
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
     public function benchResolveNowClass(): void
@@ -201,13 +210,14 @@ final class IntermixBench
      * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
+    #[AfterMethods('verifyResult')]
     public function benchSeededScopeWithinScope(): void
     {
         $scope = 'seeded-scope-' . (++$this->scopeCounter);
         $seeded = new BenchScopedToken();
-        $this->container->withinScope(
+        $this->sink = $this->container->withinScope(
             $scope,
-            static fn(Container $container): BenchScopedToken => $container->get('bench.scoped'),
+            static fn(Container $container): mixed => $container->get('bench.scoped'),
             ['bench.scoped' => $seeded],
         );
     }
@@ -247,10 +257,11 @@ final class IntermixBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     #[BeforeMethods('setUpContainer')]
+    #[AfterMethods('verifyResult')]
     public function benchTaggedLookupLazy(): void
     {
         foreach ($this->container->tagged('bench.pipeline.pre') as $service) {
-            $service::class;
+            $this->sink = $service;
 
             break;
         }
@@ -262,11 +273,13 @@ final class IntermixBench
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[BeforeMethods('setUpContainer')]
+    #[AfterMethods('verifyResult')]
     public function benchTransientMake(): void
     {
-        $this->container->make(BenchService::class)->handle(1);
+        $this->sink = $this->container->make(BenchService::class)->handle(1);
     }
 
     /**
@@ -331,10 +344,22 @@ final class IntermixBench
         $this->container->invoke($this->diHandler);
         $target = $this->container->make(BenchMethodConsumer::class);
         $this->container->invoke([$target, 'handle'], ['value' => 1]);
-        $this->container->get(BenchPropertyConsumer::class)->value();
+        $consumer = $this->container->get(BenchPropertyConsumer::class);
+        if (!$consumer instanceof BenchPropertyConsumer || $consumer->value() !== 42) {
+            throw new \RuntimeException('Benchmark property wiring is invalid.');
+        }
         iterator_to_array($this->container->tagged('bench.pipeline.pre'));
         $this->container->get('bench.provider.service');
         $this->container->make(BenchEnvConsumer::class)->tick();
+    }
+
+    /** @throws \RuntimeException */
+    public function verifyResult(): void
+    {
+        if (!is_int($this->sink) && !is_object($this->sink)) {
+            throw new \RuntimeException('Benchmark did not produce the expected result.');
+        }
+        $this->sink = null;
     }
 }
 

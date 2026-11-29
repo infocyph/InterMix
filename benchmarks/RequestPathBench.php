@@ -8,10 +8,12 @@ use Closure;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
 
+#[AfterMethods('verifyResult')]
 #[Iterations(5)]
 #[Warmup(1)]
 final class RequestPathBench
@@ -205,6 +207,15 @@ final class RequestPathBench
         $this->sink = (new RequestBenchRoot(
             new RequestBenchMiddle(new RequestBenchLeaf()),
         ))->handle();
+    }
+
+    /** @throws \RuntimeException */
+    public function verifyResult(): void
+    {
+        if (!is_object($this->sink) && !is_int($this->sink)) {
+            throw new \RuntimeException('Benchmark did not produce the expected result.');
+        }
+        $this->sink = null;
     }
 
     private function alias(string $purpose): string

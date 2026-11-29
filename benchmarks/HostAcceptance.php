@@ -350,84 +350,13 @@ final class HostAcceptance
     }
 
     /**
-     * Keep a bounded uniform reservoir across the entire observation stream.
-     *
-     * A deterministic generator keeps baseline/candidate runs reproducible without
-     * tying retained positions to request-batch periodicity.
-     *
-     * @param list<float> $samples
-     */
-    private static function recordSample(
-        array &$samples,
-        int &$observations,
-        int &$samplerState,
-        float $value,
-    ): void {
-        ++$observations;
-        if (count($samples) < self::LATENCY_SAMPLE_LIMIT) {
-            $samples[] = $value;
-
-            return;
-        }
-
-        $samplerState = (int) (
-            ($samplerState * self::LATENCY_SAMPLE_MULTIPLIER)
-            % self::LATENCY_SAMPLE_MODULUS
-        );
-        $slot = $samplerState % $observations;
-        if ($slot < self::LATENCY_SAMPLE_LIMIT) {
-            $samples[$slot] = $value;
-        }
-    }
-
-    /**
-     * @param list<string> $arguments
-     * @throws \RuntimeException
-     */
-    private static function requiredOption(array $arguments, string $name): string
-    {
-        $value = self::option($arguments, $name);
-        if ($value === null || $value === '') {
-            throw new RuntimeException('--' . $name . ' is required.');
-        }
-
-        return $value;
-    }
-
-    /** @return array<string, int> */
-    private static function resourceUsage(): array
-    {
-        $usage = [];
-        foreach (getrusage() as $key => $value) {
-            if (is_string($key) && is_int($value)) {
-                $usage[$key] = $value;
-            }
-        }
-
-        return $usage;
-    }
-
-    private static function rssBytes(): int
-    {
-        $contents = is_readable('/proc/self/status') ? file_get_contents('/proc/self/status') : false;
-        if (is_string($contents)
-            && preg_match('/^VmRSS:\s+(\d+)\s+kB$/m', $contents, $matches) === 1
-        ) {
-            return (int) $matches[1] * 1024;
-        }
-
-        return memory_get_usage(true);
-    }
-
-    /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
-     * @return array{successful: int, unexpected: int, wrong: int, latencies_ms: list<float>}
+     * @return array{list<Fiber>, list<string>}
      */
-    private static function runBatch(array $calls, int $concurrency, int &$sequence): array
+    private static function prepareBatch(array $calls, int $concurrency, int &$sequence): array
     {
         $fibers = [];
         $expected = [];
-        $startedAt = [];
 
         for ($index = 0; $index < $concurrency; ++$index) {
             $request = new HostAcceptanceRequest();
@@ -456,6 +385,88 @@ final class HostAcceptance
                 },
             );
         }
+
+        return [$fibers, $expected];
+    }
+
+    /**
+     * Keep a bounded uniform reservoir across the entire observation stream.
+     *
+     * A deterministic generator keeps baseline/candidate runs reproducible without
+     * tying retained positions to request-batch periodicity.
+     *
+     * @param list<float> $samples
+     */
+    private static function recordSample(
+        array &$samples,
+        int &$observations,
+        int &$samplerState,
+        float $value,
+    ): void {
+        ++$observations;
+        if (count($samples) < self::LATENCY_SAMPLE_LIMIT) {
+            $samples[] = $value;
+
+            return;
+        }
+
+        $samplerState = (
+            ($samplerState * self::LATENCY_SAMPLE_MULTIPLIER)
+            % self::LATENCY_SAMPLE_MODULUS
+        );
+        $slot = $samplerState % $observations;
+        if (isset($samples[$slot])) {
+            $samples[$slot] = $value;
+        }
+    }
+
+    /**
+     * @param list<string> $arguments
+     * @throws \RuntimeException
+     */
+    private static function requiredOption(array $arguments, string $name): string
+    {
+        $value = self::option($arguments, $name);
+        if ($value === null || $value === '') {
+            throw new RuntimeException('--' . $name . ' is required.');
+        }
+
+        return $value;
+    }
+
+    /** @return array<string, int> */
+    private static function resourceUsage(): array
+    {
+        $usage = [];
+        foreach ((array) getrusage() as $key => $value) {
+            if (is_string($key) && is_int($value)) {
+                $usage[$key] = $value;
+            }
+        }
+
+        return $usage;
+    }
+
+    private static function rssBytes(): int
+    {
+        $contents = is_readable('/proc/self/status') ? file_get_contents('/proc/self/status') : false;
+        if (is_string($contents)
+            && preg_match('/^VmRSS:\s+(\d+)\s+kB$/m', $contents, $matches) === 1
+        ) {
+            return (int) $matches[1] * 1024;
+        }
+
+        return memory_get_usage(true);
+    }
+
+    /**
+     * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
+     * @return array{successful: int, unexpected: int, wrong: int, latencies_ms: list<float>}
+     */
+    private static function runBatch(array $calls, int $concurrency, int &$sequence): array
+    {
+        [$fibers, $expected] = self::prepareBatch($calls, $concurrency, $sequence);
+        $startedAt = [];
 
         $unexpected = 0;
         foreach ($fibers as $index => $fiber) {

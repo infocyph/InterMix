@@ -10,10 +10,12 @@ use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
 
+#[AfterMethods('verifyResult')]
 #[Iterations(5)]
 #[Warmup(1)]
 final class ProductionRequestPathBench
@@ -420,6 +422,15 @@ final class ProductionRequestPathBench
         static $runtime;
         $runtime ??= $this->methodRuntime(ProductionRequestRuntimeIsland::class, 'runtime-island');
         $this->sink = $runtime->get('runtime-island');
+    }
+
+    /** @throws \RuntimeException */
+    public function verifyResult(): void
+    {
+        if ($this->sink === null) {
+            throw new \RuntimeException('Benchmark did not produce the expected result.');
+        }
+        $this->sink = null;
     }
 
     private function alias(string $purpose): string

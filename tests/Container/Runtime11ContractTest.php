@@ -173,16 +173,19 @@ test('scope cleanup runs every hook and reports bounded compound failure data', 
     $runtime = $builder->build();
     $work = new LogicException('work');
 
+    $failure = null;
     try {
         $runtime->withinScope('request', static function () use ($work): void {
             throw $work;
         });
-        test()->fail('Expected compound cleanup failure.');
     } catch (ScopeCleanupException $exception) {
-        expect($exception->cleanupFailureCount)->toBe(35)
-            ->and($exception->cleanupFailures)->toHaveCount(32)
-            ->and($exception->getPrevious())->toBe($work);
+        $failure = $exception;
     }
+
+    $failure = testRequireInstance($failure, ScopeCleanupException::class);
+    expect($failure->cleanupFailureCount)->toBe(35)
+        ->and($failure->cleanupFailures)->toHaveCount(32)
+        ->and($failure->getPrevious())->toBe($work);
 
     expect(fn(): mixed => $runtime->withinScope('request', static fn(): string => 'recovered'))
         ->toThrow(ScopeCleanupException::class);

@@ -10,6 +10,7 @@ use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\Remix\MacroMix;
 use Infocyph\InterMix\Serializer\ClosureSerializer;
 use Infocyph\InterMix\Serializer\SignedClosureSerializer;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
@@ -32,6 +33,8 @@ final class RuntimeFeaturesBench
     private RuntimeInvokable $invokable;
 
     private int $macroSequence = 0;
+
+    private ?int $sink = null;
 
     private string $serializedClosure;
 
@@ -243,9 +246,10 @@ final class RuntimeFeaturesBench
         ($this->closure)();
     }
 
+    #[AfterMethods('verifyNativeResult')]
     public function benchNativeFunction(): void
     {
-        runtimeBenchmarkFunction();
+        $this->sink = runtimeBenchmarkFunction();
     }
 
     #[BeforeMethods('setUp')]
@@ -254,9 +258,10 @@ final class RuntimeFeaturesBench
         ($this->invokable)();
     }
 
+    #[AfterMethods('verifyNativeResult')]
     public function benchNativeStaticMethod(): void
     {
-        RuntimeStaticTarget::run();
+        $this->sink = RuntimeStaticTarget::run();
     }
 
     /**
@@ -277,6 +282,15 @@ final class RuntimeFeaturesBench
     public function benchSignedClosureUnserialize(): void
     {
         $this->signedSerializer->unserialize($this->signedSerializedClosure);
+    }
+
+    /** @throws \RuntimeException */
+    public function verifyNativeResult(): void
+    {
+        if ($this->sink !== 1) {
+            throw new \RuntimeException('Native benchmark returned an unexpected value.');
+        }
+        $this->sink = null;
     }
 }
 

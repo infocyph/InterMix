@@ -333,7 +333,9 @@ class ClassResolver
         string $className,
         string|bool|null $callMethod,
     ): ?string {
-        $method = $callMethod ?: $this->readConfiguredMethod($className);
+        $method = $callMethod === null || $callMethod === false || $callMethod === '' || $callMethod === '0'
+            ? $this->readConfiguredMethod($className)
+            : $callMethod;
 
         return is_string($method) && $class->hasMethod($method) ? $method : null;
     }

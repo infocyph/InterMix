@@ -10,10 +10,12 @@ use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\ScopeContext;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
 
+#[AfterMethods('verifyResult')]
 #[Iterations(5)]
 #[Warmup(1)]
 final class StructuredScopeBench
@@ -191,6 +193,15 @@ final class StructuredScopeBench
                 return $leaf;
             },
         );
+    }
+
+    /** @throws \RuntimeException */
+    public function verifyResult(): void
+    {
+        if (!$this->sink instanceof StructuredScopeBenchLeaf && !$this->sink instanceof ScopeContext) {
+            throw new \RuntimeException('Benchmark did not produce the expected result.');
+        }
+        $this->sink = null;
     }
 
     /**
