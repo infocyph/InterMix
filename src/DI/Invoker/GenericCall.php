@@ -57,7 +57,10 @@ final readonly class GenericCall
         // Constructor parameters
         $ctorParams = $constructorParameters
             + $this->readNestedArray($classResource, ['constructor', 'params']);
-        $instance = ReflectionResource::getClassReflection($class)->newInstanceArgs($ctorParams);
+        // Reflection consumes integer keys positionally; preserve order and named arguments.
+        /** @var array<int<0, max>|string, mixed> $arguments */
+        $arguments = array_merge($ctorParams);
+        $instance = ReflectionResource::getClassReflection($class)->newInstanceArgs($arguments);
         $this->repository->markResolved($class);
 
         // Set class properties (if any)

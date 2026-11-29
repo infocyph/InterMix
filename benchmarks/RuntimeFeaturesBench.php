@@ -30,6 +30,8 @@ final class RuntimeFeaturesBench
 
     private RuntimeInvokable $invokable;
 
+    private int $macroSequence = 0;
+
     private string $serializedClosure;
 
     private string $signedSerializedClosure;

@@ -489,7 +489,13 @@ final class StaticRuntimeGenerator
         string $buildDirectory,
         string $build,
     ): void {
-        // A concurrent compiler may have published the same immutable build while we staged ours.
+        // Reuse an already published build without attempting to overwrite it.
+        clearstatcache(true, $buildDirectory);
+        if ($this->existingBuildDirectory($buildDirectory, $build) !== null) {
+            return;
+        }
+
+        // A concurrent compiler may publish the same build between this check and rename.
         if (@rename($staging, $buildDirectory)) {
             return;
         }

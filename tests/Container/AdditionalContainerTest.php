@@ -234,3 +234,18 @@ test('composer autoload files does not include global helpers by default', funct
 
     expect($files)->not->toContain('src/functions.php');
 });
+
+final readonly class GenericConstructorArgumentsFixture
+{
+    public function __construct(public int $first, public string $second) {}
+}
+
+it('preserves positional order and named arguments when generic constructor keys are negative', function (): void {
+    $container = new ConfigurationContainer(uniqid('generic_constructor_keys_'));
+    $container->options()->setOptions(injection: false);
+
+    $value = $container->make(GenericConstructorArgumentsFixture::class, [-5 => 11, 'second' => 'value']);
+    expect($value)->toBeInstanceOf(GenericConstructorArgumentsFixture::class)
+        ->and($value->first)->toBe(11)
+        ->and($value->second)->toBe('value');
+});
