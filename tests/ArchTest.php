@@ -30,7 +30,6 @@ test('feature modules respect InterMix dependency boundaries', function () {
             }
 
             $source = file_get_contents($file->getPathname());
-            expect($source)->toBeString();
             if ($source === false) {
                 throw new RuntimeException('Unable to read architecture source file.');
             }

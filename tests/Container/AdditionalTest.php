@@ -233,8 +233,7 @@ it('collects a readable trace', function () {
 
     $trace = $c->end()->debug(FooService::class);
 
-    expect($trace)->toBeArray()
-        ->and(implode(' ', array_column($trace, 'msg')))->toContain(FooService::class);
+    expect(implode(' ', array_column($trace, 'msg')))->toContain(FooService::class);
 });
 
 it('switches concrete by environment', function () {
@@ -766,7 +765,7 @@ it('does not persist runtime objects to PSR-6 definition cache by default', func
 
 it('accepts native PHP callables and removes string callable parsing', function () {
     $c = new ConfigurationContainer(uniqid('native_callable_'));
-    expect(method_exists($c, 'parseCallable'))->toBeFalse()
+    expect(new \ReflectionClass($c)->hasMethod('parseCallable'))->toBeFalse()
         ->and($c->invoke(static fn(): string => 'ok'))->toBe('ok');
 });
 it('supports contextual binding per consumer', function () {
@@ -912,9 +911,8 @@ it('begins and ends a span with a returned closure', function () {
     $t = newTracer(TraceLevelEnum::Node);
 
     $close = $t->beginSpan('compile-container');   // returns Closure
-    expect($close)
-        ->toBeInstanceOf(Closure::class)
-        ->and($t->getEntries())->toHaveCount(2)
+    testRequireInstance($close, Closure::class);
+    expect($t->getEntries())->toHaveCount(2)
         ->and($t->getEntries()[0]->message)
         ->toContain('start: compile-container');
 

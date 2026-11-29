@@ -27,6 +27,7 @@ final class RunwireBridgeScopedLeaf {}
 /** @return list<string> */
 function &runwireBridgeArtifacts(): array
 {
+    /** @var list<string> $paths */
     static $paths = [];
 
     return $paths;
@@ -80,6 +81,7 @@ function runwireBridgeContext(): RuntimeContext
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
  * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function runwireBridgeContainer(string $loader = 'dynamic'): RuntimeContainerInterface
 {

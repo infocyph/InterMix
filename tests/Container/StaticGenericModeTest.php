@@ -26,7 +26,7 @@ function removeStaticGenericArtifact(string $path): void
 }
 
 test('the public injection-disabled mode is removed', function () {
-    expect(method_exists(ContainerBuilder::class, 'enableInjection'))->toBeFalse();
+    expect(new \ReflectionClass(ContainerBuilder::class)->hasMethod('enableInjection'))->toBeFalse();
 });
 
 test('ordinary PHP invocation remains available when injection is unwanted', function () {

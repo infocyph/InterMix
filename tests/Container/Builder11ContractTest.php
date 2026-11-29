@@ -567,8 +567,8 @@ it('loads a self contained production artifact through the public builder API', 
             ->compile($path);
 
         $runtime = ContainerBuilder::loadProductionArtifact($path, $report['graph'], 'production');
-        expect($runtime)->toBeInstanceOf(\Infocyph\InterMix\DI\ProductionContainer::class)
-            ->and($runtime->get('compiled-value'))->toBe('ready');
+        testRequireInstance($runtime, \Infocyph\InterMix\DI\ProductionContainer::class);
+        expect($runtime->get('compiled-value'))->toBe('ready');
     } finally {
         removeBuilder11Artifact($path);
     }

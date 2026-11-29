@@ -24,8 +24,8 @@ it('autowires through constructor', function () {
     $c = new ConfigurationContainer('intermix');
     $bar = $c->make(BarService::class);
 
-    expect($bar)->toBeInstanceOf(BarService::class)
-        ->and($bar->foo)->toBeInstanceOf(FooService::class);
+    testRequireInstance($bar, BarService::class);
+    testRequireInstance($bar->foo, FooService::class);
 });
 
 it('distinguishes explicit definitions from broad resolvability', function () {

@@ -510,7 +510,7 @@ it('enforces explicit and bounded Closure deserialization', function () {
     $payload = ClosureSerializer::serialize(static fn() => 'safe');
     $runtime = releaseContainer('serializer');
 
-    expect(fn(): mixed => $runtime->invoke($payload))->toThrow(TypeError::class)
+    expect(fn(): mixed => new ReflectionMethod($runtime, 'invoke')->invoke($runtime, $payload))->toThrow(TypeError::class)
         ->and(fn() => ClosureSerializer::unserialize($payload, 4))->toThrow(InvalidArgumentException::class)
         ->and(fn() => ClosureSerializer::signed('key', 10)->unserialize(str_repeat('x', 11)))
         ->toThrow(InvalidArgumentException::class);
@@ -532,7 +532,7 @@ it('keeps MacroMix construction and mutation boundaries explicit', function () {
     ReleaseMacroHost::mix(ReleaseProviderSideEffectMixin::class);
     expect(ReleaseProviderSideEffectMixin::$constructed)->toBe(0)
         ->and(ReleaseMacroHost::ping())->toBe('pong')
-        ->and(fn() => ReleaseMacroHost::macro('bad', new stdClass()))->toThrow(TypeError::class);
+        ->and(fn(): mixed => new ReflectionMethod(ReleaseMacroHost::class, 'macro')->invoke(null, 'bad', new stdClass()))->toThrow(TypeError::class);
 
     ReleaseMacroHost::macro('instanceOnly', function (): string {
         return 'bound';
@@ -551,7 +551,7 @@ it('keeps MacroMix construction and mutation boundaries explicit', function () {
 
 it('validates Fence requirements and captures real trace diagnostics', function () {
     ReleaseFence::reset();
-    expect(fn() => ReleaseFence::instance(constraints: ['classes' => 'stdClass']))
+    expect(fn(): mixed => new ReflectionMethod(ReleaseFence::class, 'instance')->invoke(null, 'default', ['classes' => 'stdClass']))
         ->toThrow(InvalidArgumentException::class);
 
     $tracer = new DebugTracer(TraceLevelEnum::Node);

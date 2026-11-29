@@ -131,8 +131,16 @@ it('rejects unknown identifiers using the PSR not-found contract', function () {
             $path,
         )['runtime'];
 
-        expect(fn(): mixed => $runtime->get('missing'))->toThrow(NotFoundException::class)
-            ->and(fn(): mixed => $runtime->get('missing'))->toThrow(NotFoundExceptionInterface::class);
+        try {
+            $runtime->get('missing');
+        } catch (NotFoundExceptionInterface $exception) {
+            testRequireInstance($exception, NotFoundException::class);
+            expect($exception->getMessage())->toContain('missing');
+
+            return;
+        }
+
+        throw new \RuntimeException('Expected a PSR not-found exception.');
     } finally {
         removeStaticRuntimeArtifact($path);
     }

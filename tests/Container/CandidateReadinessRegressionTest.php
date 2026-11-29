@@ -74,6 +74,7 @@ function candidateReadinessRuntime(ContainerBuilder $builder, bool $production):
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
  * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function candidateReadinessAssertFullRecovery(bool $production, bool $fiber): void
 {
@@ -130,6 +131,7 @@ function candidateReadinessAssertFullRecovery(bool $production, bool $fiber): vo
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
  * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function candidateReadinessAssertDrainingAdmission(bool $production): void
 {
@@ -181,6 +183,7 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
  * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function candidateReadinessAssertReleasedPayload(bool $production): void
 {
@@ -200,8 +203,10 @@ function candidateReadinessAssertReleasedPayload(bool $production): void
         unset($seed);
         gc_collect_cycles();
 
-        expect($iterator)->toBeIterable()
-            ->and($weak->get())->toBeNull();
+        if (!is_iterable($iterator)) {
+            throw new RuntimeException('Expected a tagged iterable.');
+        }
+        expect($weak->get())->toBeNull();
 
         $seed = new stdClass();
         $weak = WeakReference::create($seed);
@@ -256,10 +261,11 @@ it('applies method-level Inject consistently across callable forms and supplied 
         try {
             $target = new CandidateReadinessMethodProbe();
 
+            $method = $target->run(...);
             expect($runtime->invoke([$target, 'run']))->toBe('attribute')
                 ->and($runtime->invoke([CandidateReadinessMethodProbe::class, 'staticRun']))->toBe('static-attribute')
                 ->and($runtime->invoke($target))->toBe('attribute')
-                ->and($runtime->invoke($target->run(...)))->toBe('attribute')
+                ->and($runtime->invoke($method))->toBe('attribute')
                 ->and($runtime->invoke([$target, 'run'], ['value' => 'supplied']))->toBe('supplied');
         } finally {
             candidateReadinessRemoveArtifact($path);

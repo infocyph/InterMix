@@ -42,6 +42,9 @@ function releaseReadinessRecordSample(
     static $record = null;
 
     $record ??= new ReflectionMethod(HostAcceptance::class, 'recordSample')->getClosure();
+    if (!$record instanceof \Closure) {
+        throw new \RuntimeException('Expected the sampler closure.');
+    }
 
     $record($samples, $observations, $samplerState, $value);
 }
