@@ -311,7 +311,10 @@ final class ProductionRequestPathBench
                 $container->withinScope(
                     'request',
                     static function (Container $active): void {
-                        while (Fiber::suspend($active->get('root')) === null) {
+                        for (;;) {
+                            if (Fiber::suspend($active->get('root')) !== null) {
+                                return;
+                            }
                         }
                     },
                 );
@@ -357,7 +360,10 @@ final class ProductionRequestPathBench
         static $fiber;
         if (!$fiber instanceof Fiber) {
             $fiber = new Fiber(static function (): void {
-                while (Fiber::suspend(1) === null) {
+                for (;;) {
+                    if (Fiber::suspend(1) !== null) {
+                        return;
+                    }
                 }
             });
             register_shutdown_function(self::closeFiber(...), $fiber);
@@ -419,7 +425,10 @@ final class ProductionRequestPathBench
                 $runtime->withinScope(
                     'request',
                     static function (ProductionContainer $active): void {
-                        while (Fiber::suspend($active->get('root')) === null) {
+                        for (;;) {
+                            if (Fiber::suspend($active->get('root')) !== null) {
+                                return;
+                            }
                         }
                     },
                 );

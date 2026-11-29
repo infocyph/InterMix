@@ -54,7 +54,8 @@ final class ReleaseRegression
         if ($autoload === null || $output === null) {
             throw new RuntimeException('--autoload and --output are required for measurement mode.');
         }
-        require BenchmarkFiles::readable($autoload);
+        $autoload = BenchmarkFiles::readable($autoload);
+        require $autoload;
 
         $result = self::measure();
         $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";

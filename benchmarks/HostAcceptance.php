@@ -79,7 +79,8 @@ final class HostAcceptance
         if (!in_array($mode, ['dynamic', 'production', 'hybrid'], true)) {
             throw new RuntimeException('Mode must be dynamic, production, or hybrid.');
         }
-        require BenchmarkFiles::readable($autoload);
+        $autoload = BenchmarkFiles::readable($autoload);
+        require $autoload;
 
         $runtime = self::runtime($mode);
         $calls = self::runtimeCalls($runtime, $mode);
@@ -98,6 +99,14 @@ final class HostAcceptance
             . '/intermix-host-' . $mode . '-' . (string) getmypid() . '-' . bin2hex(random_bytes(6)) . '.php';
     }
 
+    /** @throws \RuntimeException */
+    private static function awaitResume(): void
+    {
+        if (Fiber::suspend() !== null) {
+            throw new RuntimeException('Host acceptance Fiber received an unexpected resume value.');
+        }
+    }
+
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
      * @throws \RuntimeException
@@ -112,6 +121,7 @@ final class HostAcceptance
                     'request',
                     static function () use ($calls): never {
                         ($calls['get'])(HostAcceptanceHandler::class);
+
                         throw new RuntimeException('Cancellation probe resumed unexpectedly: ' . get_debug_type(Fiber::suspend()));
                     },
                     [HostAcceptanceRequest::class => $request],
@@ -388,9 +398,7 @@ final class HostAcceptance
                                     throw new RuntimeException('Hybrid fallback returned an invalid marker.');
                                 }
                             }
-                            if (Fiber::suspend() !== null) {
-                                throw new RuntimeException('Host acceptance Fiber received an unexpected resume value.');
-                            }
+                            self::awaitResume();
 
                             return ($calls['dispatch'])([$handler, 'handle']);
                         },

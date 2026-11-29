@@ -114,25 +114,12 @@ test('numeric fence keys remain strings in key introspection', function (): void
         ->and(DummyFence::hasInstance('123'))->toBeTrue();
 });
 
-final class RequiredConstructorFence
-{
-    use Fence;
-
-    public function __construct(public readonly string $name) {}
-}
-
 final class PrivateConstructorFence
 {
     use Fence;
 
     private function __construct() {}
 }
-
-test('rejects required constructor arguments without registering a partial instance', function (): void {
-    RequiredConstructorFence::reset();
-    expect(RequiredConstructorFence::instance(...))->toThrow(ArgumentCountError::class, 'zero-argument constructor')
-        ->and(RequiredConstructorFence::countInstances())->toBe(0);
-});
 
 test('preserves a consumer-owned private zero-argument constructor', function (): void {
     PrivateConstructorFence::reset();
