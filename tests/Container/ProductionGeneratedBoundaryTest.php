@@ -135,7 +135,12 @@ final class GeneratedRecipeBoundaryRuntime extends ProductionContainer
         return $this->isCompiledDefinition($id) || $this->runtimeSelfOrFallbackHas($id);
     }
 
-    /** @return array<int|string, mixed> */
+    /**
+     * @return array<int|string, mixed>
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     public function eagerTag(string $tag): array
     {
         return $this->findByTag($tag);
@@ -209,6 +214,7 @@ final class GeneratedRecipeBoundaryRuntime extends ProductionContainer
             : null;
     }
 
+    /** @throws ContainerException */
     #[\Override]
     protected function configureRuntimeInvoker(ConfigurationContainer $runtime): void
     {
@@ -240,6 +246,7 @@ final class GeneratedRecipeBoundaryRuntime extends ProductionContainer
         return true;
     }
 
+    /** @throws RuntimeException */
     #[\Override]
     protected function freshCompiledInvocationWithParameters(
         string $class,
@@ -253,7 +260,7 @@ final class GeneratedRecipeBoundaryRuntime extends ProductionContainer
 
         $dependency = array_key_exists('dependency', $parameters)
             ? $parameters['dependency']
-            : ($parameters[0] ?? $this->dependency());
+            : (array_key_exists(0, $parameters) ? $parameters[0] : $this->dependency());
         $result = new GeneratedBoundaryTarget()->boot(testRequireInstance($dependency, GeneratedBoundaryDependency::class));
 
         return true;
@@ -330,7 +337,8 @@ it('preserves generated dispatch, tag, seed, and late-invoker contracts', functi
         expect($active->get('request.input'))->toBeNull();
     }, ['request.input' => null]);
     expect(fn(): mixed => $runtime->get('request.input'))->toThrow(ContainerException::class);
-    expect(fn() => $runtime->withinScope('requires-hook', static fn(): null => null))
+    $unconfigured = new GeneratedRecipeBoundaryRuntime();
+    expect(fn() => $unconfigured->withinScope('requires-hook', static fn(): null => null))
         ->toThrow(ContainerException::class, 'scope-leave hook graph');
 
     $target = $runtime->make(GeneratedBoundaryTarget::class);
