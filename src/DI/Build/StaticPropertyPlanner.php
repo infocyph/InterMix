@@ -84,8 +84,10 @@ final class StaticPropertyPlanner
         );
     }
 
-    /** @return array{kind: 'service', id: string}|string|null */
-    private function injectArgument(DefinitionGraph $graph, ReflectionProperty $property): array|string|null
+    /**
+     * Resolve the statically representable target shared by environment discovery and planning.
+     */
+    public static function attributeTarget(ReflectionProperty $property): ?string
     {
         $inject = $property->getAttributes(Inject::class)[0] ?? null;
         if ($inject === null) {
@@ -94,22 +96,18 @@ final class StaticPropertyPlanner
 
         if ($inject->getArguments() === []) {
             $type = $property->getType();
-            if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
-                return "property '{$property->getDeclaringClass()->getName()}::\${$property->getName()}' has an unrepresentable #[Inject] target";
-            }
 
-            return $this->serviceArgument($graph, $this->normalizeRelativeType($property, $type->getName()));
+            return $type instanceof ReflectionNamedType && !$type->isBuiltin()
+                ? self::normalizeRelativeType($property, $type->getName())
+                : null;
         }
 
         $target = $inject->newInstance()->getParameterData('type');
-        if (!is_string($target) || $target === '' || function_exists($target)) {
-            return "property '{$property->getDeclaringClass()->getName()}::\${$property->getName()}' has a dynamic #[Inject] target";
-        }
 
-        return $this->serviceArgument($graph, $target);
+        return is_string($target) && $target !== '' && !function_exists($target) ? $target : null;
     }
 
-    private function normalizeRelativeType(ReflectionProperty $property, string $type): string
+    private static function normalizeRelativeType(ReflectionProperty $property, string $type): string
     {
         if ($type === 'self') {
             return $property->getDeclaringClass()->getName();
@@ -140,7 +138,11 @@ final class StaticPropertyPlanner
         } elseif (!$graph->propertyAttributesEnabled()) {
             return null;
         } elseif ($property->getAttributes(Inject::class) !== []) {
-            $argument = $this->injectArgument($graph, $property);
+            $target = self::attributeTarget($property);
+            if ($target === null) {
+                return $this->runtimePropertyPlan($property);
+            }
+            $argument = $this->serviceArgument($graph, $target);
         } else {
             return $this->hasRuntimeAttribute($graph, $property)
                 ? $this->runtimePropertyPlan($property)

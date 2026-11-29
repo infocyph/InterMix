@@ -8,6 +8,7 @@ use Infocyph\InterMix\DI\Resolver\Repository;
 use Infocyph\InterMix\DI\Support\AutowireDefinition;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\ReflectionResource;
+use ReflectionClass;
 use ReflectionIntersectionType;
 use ReflectionNamedType;
 use ReflectionType;
@@ -44,7 +45,13 @@ final class EnvironmentBindingSnapshot
             }
             $seen[$type] = true;
             $type = $this->resolveEnvironmentType($repository, $type, $pending, $bindings);
-            $this->appendConstructorTypes($type, $pending);
+            if (class_exists($type)) {
+                $class = ReflectionResource::getClassReflection($type);
+                $this->appendConstructorTypes($class, $pending);
+                if ($repository->isPropertyAttributeEnabled()) {
+                    $this->appendPropertyTypes($repository, $class, $pending);
+                }
+            }
         }
         ksort($bindings, SORT_STRING);
 
@@ -52,16 +59,12 @@ final class EnvironmentBindingSnapshot
     }
 
     /**
+     * @param ReflectionClass<object> $class
      * @param list<string> $pending
-     * @throws \ReflectionException
      */
-    private function appendConstructorTypes(string $type, array &$pending): void
+    private function appendConstructorTypes(ReflectionClass $class, array &$pending): void
     {
-        if (!class_exists($type)) {
-            return;
-        }
-
-        $constructor = ReflectionResource::getClassReflection($type)->getConstructor();
+        $constructor = $class->getConstructor();
         if ($constructor === null) {
             return;
         }
@@ -83,6 +86,30 @@ final class EnvironmentBindingSnapshot
     {
         if (class_exists($dependency) || interface_exists($dependency)) {
             $pending[] = $dependency;
+        }
+    }
+
+    /**
+     * Discover the same built-in attribute targets as the static property planner.
+     * @param ReflectionClass<object> $class
+     * @param list<string> $pending
+     */
+    private function appendPropertyTypes(Repository $repository, ReflectionClass $class, array &$pending): void
+    {
+        for ($current = $class; $current instanceof ReflectionClass; $current = $current->getParentClass()) {
+            $registered = $repository->getClassResourceFor($current->getName())['property'] ?? [];
+            foreach ($current->getProperties() as $property) {
+                if ($property->getDeclaringClass()->getName() !== $current->getName()
+                    || (is_array($registered) && array_key_exists($property->getName(), $registered))
+                ) {
+                    continue;
+                }
+
+                $target = StaticPropertyPlanner::attributeTarget($property);
+                if ($target !== null) {
+                    $this->appendDependency($target, $pending);
+                }
+            }
         }
     }
 
