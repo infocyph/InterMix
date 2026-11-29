@@ -163,6 +163,7 @@ final class ParameterResolver
         ReflectionFunctionAbstract $reflector,
         array $suppliedParameters,
         string $type,
+        ?string $consumer = null,
     ): array {
         if ($this->repository->isTracingEnabled()) {
             $this->repository->tracer()->push(
@@ -190,6 +191,7 @@ final class ParameterResolver
             $type,
             $suppliedParameters,
             $plan['attributeData'],
+            $consumer ?? $this->ownerFor($reflector),
         );
         if ($paramsLeft === []) {
             return $processed;

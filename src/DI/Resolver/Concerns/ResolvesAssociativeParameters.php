@@ -10,7 +10,6 @@ use Infocyph\InterMix\Internal\ReflectionResource;
 use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionFunctionAbstract;
-use ReflectionMethod;
 use ReflectionParameter;
 
 trait ResolvesAssociativeParameters
@@ -72,6 +71,7 @@ trait ResolvesAssociativeParameters
         string $type,
         array $suppliedParameters,
         array $parameterAttribute,
+        string $consumer,
     ): array {
         $processed = [];
         $paramsLeft = [];
@@ -95,6 +95,7 @@ trait ResolvesAssociativeParameters
                 $suppliedParameters,
                 $parameterAttribute,
                 $processed,
+                $consumer,
             );
 
             if ($resolvedValue !== AttributeResolution::Unresolved) {
@@ -188,16 +189,13 @@ trait ResolvesAssociativeParameters
      * @throws \ReflectionException
      * @throws \Throwable
      */
-    private function resolveContextualGroups(ReflectionFunctionAbstract $reflector, ReflectionParameter $parameter, array $groups): mixed
+    private function resolveContextualGroups(string $consumer, ReflectionParameter $parameter, array $groups): mixed
     {
         if (!$this->repository->hasContextualBindings()) {
             return AttributeResolution::Unresolved;
         }
 
-        $declaring = $reflector instanceof ReflectionMethod
-            ? $reflector->getDeclaringClass()
-            : null;
-        $consumer = $this->ownerFor($reflector);
+        $declaring = $parameter->getDeclaringClass();
         if ($consumer === '') {
             return AttributeResolution::Unresolved;
         }
@@ -360,6 +358,7 @@ trait ResolvesAssociativeParameters
         array $suppliedParameters,
         array $parameterAttribute,
         array $processed,
+        string $consumer,
     ): mixed {
         $paramName = $param->getName();
         if (array_key_exists($paramName, $suppliedParameters)) {
@@ -367,7 +366,7 @@ trait ResolvesAssociativeParameters
         }
 
         $groups = $this->extractTypeGroups($param);
-        $contextual = $this->resolveContextualGroups($reflector, $param, $groups);
+        $contextual = $this->resolveContextualGroups($consumer, $param, $groups);
         if ($contextual !== AttributeResolution::Unresolved) {
             return $contextual;
         }

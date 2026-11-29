@@ -376,6 +376,7 @@ final class ClassResolver
                 $constructor,
                 $supplied + $this->readConstructorParams($className),
                 'constructor',
+                $className,
             ),
         );
     }
@@ -520,6 +521,7 @@ final class ClassResolver
             $refMethod,
             $supplied + $this->readMethodParams($className),
             'method',
+            $className,
         );
     }
 
