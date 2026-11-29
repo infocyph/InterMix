@@ -132,26 +132,14 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     #[\Override]
     final public function resetCurrentExecutionScope(): void
     {
-        $failures = [];
-        $failureCount = 0;
-
         if (!$this->contextScopesActive || !$this->productionScopes instanceof ProductionScopeStore) {
-            if (ExecutionContext::id() !== null) {
-                return;
-            }
-
-            while ($this->scope->name !== 'root') {
-                try {
-                    $this->leaveSequentialScope(true);
-                } catch (ScopeCleanupException $failure) {
-                    $this->appendCleanupFailure($failure, $failures, $failureCount);
-                }
-            }
-            $this->throwCleanupFailures($failures, $failureCount);
+            $this->resetSequentialExecutionScope();
 
             return;
         }
 
+        $failures = [];
+        $failureCount = 0;
         $this->scope = $this->productionScopes->resetCurrent(
             $this->scope,
             fn(ScopeState $closing) => $this->beforeScopeClose($closing, true),
@@ -899,6 +887,29 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     {
         $this->contextScopesActive = $this->productionScopes instanceof ProductionScopeStore
             && !$this->productionScopes->isEmpty();
+    }
+
+    /**
+     * Reset sequential state only from its owning physical execution carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     */
+    private function resetSequentialExecutionScope(): void
+    {
+        if (ExecutionContext::id() !== null) {
+            return;
+        }
+
+        $failures = [];
+        $failureCount = 0;
+        while ($this->scope->name !== 'root') {
+            try {
+                $this->leaveSequentialScope(true);
+            } catch (ScopeCleanupException $failure) {
+                $this->appendCleanupFailure($failure, $failures, $failureCount);
+            }
+        }
+        $this->throwCleanupFailures($failures, $failureCount);
     }
 
     /**
