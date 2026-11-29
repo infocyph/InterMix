@@ -4,7 +4,7 @@
 Closure serialization
 =====================
 
-Closure serialization is optional and requires opis/closure.
+Closure serialization is optional. InterMix 11.3 tests the Opis Closure 4.5 series; install ``opis/closure:^4.5`` when using this capability.
 
 Unsigned payloads are trusted executable input only. Signing authenticates the producer; it does not sandbox code.
 

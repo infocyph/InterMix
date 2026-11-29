@@ -81,7 +81,7 @@ The host must await or join child work before completing the request boundary.
 CacheLayer forwarding
 ---------------------
 
-When CacheLayer 4.0.2 or newer is installed, InterMix forwards the same ``RuntimeContext``,
+When using the supported CacheLayer 4.2 series, InterMix forwards the same ``RuntimeContext``,
 ``RequestContext`` and ``CoroutineScope`` through CacheLayer's existing Runwire
 integration. Only one host-designated bridge should use
 ``ownsCacheLayerLifecycle: true``. Borrower bridges never release a downstream

@@ -34,4 +34,4 @@ RunwireIntegration stores the host-supplied RuntimeContext binding plus its Task
 Release evidence
 ----------------
 
-Release validation retains terminated-Fiber/idle-worker collection coverage, dynamic/compiled scope churn, Swoole/OpenSwoole PHP 8.4/8.5 lanes, and a 30-minute persistent-host soak with controlled failure, cancellation, idle windows, zero wrong outputs, and bounded memory growth.
+Release validation retains terminated-Fiber/idle-worker collection coverage, dynamic/compiled scope churn, Swoole/OpenSwoole PHP 8.5 lanes (native extension qualification on PHP 8.6 is deferred), and a 30-minute persistent-host soak with controlled failure, cancellation, idle windows, zero wrong outputs, and bounded memory growth.

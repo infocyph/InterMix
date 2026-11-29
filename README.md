@@ -10,7 +10,9 @@
 
 InterMix is a PHP 8.4+ dependency-injection and runtime utility library focused on explicit configuration, immutable runtime wiring, scoped execution, compiled resolution, and low host overhead.
 
-InterMix 11 separates configuration from execution:
+InterMix 11 separates configuration from execution. The [11.3 release notes](docs/release-11.3.rst) cover the latest compiler and lifecycle corrections, integration targets, and Fence migration.
+
+The runtime architecture remains:
 
 - ContainerBuilder owns definitions and configuration.
 - Container and ProductionContainer execute a finalized graph.
@@ -31,14 +33,14 @@ InterMix 11 separates configuration from execution:
 - **Compiled production runtime** — Generate and validate immutable resolution
   artifacts with native scoped inputs while retaining narrow fallbacks for dynamic behavior.
 - **Definition caching** — Warm eligible factory results through a caller-owned
-  PSR-6 pool, including CacheLayer 4.0.2+, with bounded and fail-open persistence.
+  PSR-6 pool, including the tested optional CacheLayer 4.2 series, with bounded persistence and configurable fail-open handling.
 - **Runwire integration** — Accept the host's active Runwire 4.0.1 runtime and
   request/task context, forward it to compatible capabilities such as
   CacheLayer, and leave worker and event-loop ownership with the host.
 - **Closure serialization** — Serialize versioned Closure payloads with
   explicit unsigned and signed modes through the optional Opis integration.
-- **Fence** — Enforce singleton-style construction rules where a class needs a
-  single guarded instance.
+- **Fence** — Guard singleton and keyed multiton construction, with configurable
+  instance limits and optional startup requirements.
 - **Remix and MacroMix** — Add fluent conditionals, tap proxies, reusable
   traits, and dynamic object or class macros.
 - **Optional functional helpers** — Load focused utilities such as `tap()`,
@@ -131,6 +133,20 @@ $builder->factory(
 );
 ~~~
 
+## Contextual wiring
+
+Register consumer-specific values before finalizing the graph:
+
+~~~php
+$builder->when(Checkout::class)->needs('$limit')->giveValue(0);
+$builder->when(Report::class)->needs('$limit')->giveValue(100);
+~~~
+
+Explicit named arguments take precedence. Contextual lookup uses the concrete
+consumer, including inherited constructors, while relative parameter types retain
+their declaring-class semantics. Strict compilation supports statically representable
+contextual bindings. See [wiring and providers](docs/di/registration.rst).
+
 ## Runtime operations
 
 The runtime contract is intentionally small:
@@ -174,7 +190,7 @@ $response = $runtime->withinScope(
 );
 ~~~
 
-For child work, capture the active ScopeContext and reattach it with withinScopeContext. The borrower attaches and detaches only; the owner closes the scope.
+For child work, capture the active ScopeContext and attach it on a separate execution carrier with withinScopeContext. Reattaching on the owning carrier is rejected. Borrowers attach and detach only; the host joins child work before the owner closes the scope. See [structured scopes](docs/di/scopes.rst).
 
 ## Compiled production runtime
 
@@ -213,9 +229,10 @@ Declared `input()` entries compile natively with scoped lifetime. Supply them
 through `withinScope()` seeds; missing inputs and undeclared seeds fail closed.
 Inputs require an active scope and cannot be captured by singleton construction.
 
-InterMix 11.2 uses compiled artifact ABI 3. Recompile older artifacts before
-upgrading. See [compiled runtimes](docs/di/compiled-resolvers.rst) for trusted
-prevalidated loading and [11.2 release notes](docs/release-11.2.rst) for migration details.
+InterMix 11.3 retains compiled artifact ABI 3. Rebuild deployment artifacts and
+preloads when upgrading to pick up compiler corrections, and deploy matching graph
+and digest metadata. See [compiled runtimes](docs/di/compiled-resolvers.rst) for
+trusted prevalidated loading.
 
 ## Definition cache
 
@@ -235,6 +252,13 @@ Cache failures can remain fail-open when configured, but unsupported or over-bud
 ## Runwire integration
 
 InterMix does not create or own a Runwire runtime. The host supplies its existing runtime/request/coroutine context through Infocyph\InterMix\Integration\Runwire\RunwireIntegration. See docs/integrations.rst.
+
+## Upgrade to 11.3
+
+The `Single`, `Multi` and `Limit` Fence traits now declare native `bool`
+and `int` constant types. Remove redundant consumer declarations or make them
+match the trait's type, visibility and value. Subclass overrides must obey PHP's
+constant type rules. Review the [11.3 release notes](docs/release-11.3.rst) before upgrading.
 
 ## Upgrade from 10.1
 

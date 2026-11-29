@@ -18,6 +18,7 @@ Contents
     upgrade-11.0
     release-11.0
     release-11.2
+    release-11.3
     process-state-11.0
     container
     integrations

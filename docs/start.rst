@@ -26,7 +26,7 @@ application uses :doc:`serializer`:
 
 .. code-block:: bash
 
-    composer require opis/closure
+    composer require opis/closure:^4.5
 
 Installation
 ############
