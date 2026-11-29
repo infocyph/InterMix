@@ -174,12 +174,15 @@ it('resolves declarative constructors and static factories dynamically and when 
     $path = compiledResolverPath();
     $container->compileTo($path, load: true);
     $compiled = $container->get('constructed');
-    $static = $container->get('static');
+    $static = testRequireInstance($container->get('static'), CompiledResolverProduct::class);
 
-    expect($dynamic)->toBeInstanceOf(CompiledResolverProduct::class)
-        ->and($dynamic->dependency)->toBeInstanceOf(CompiledResolverDependency::class)
+    expect($dynamic)->toBeInstanceOf(CompiledResolverProduct::class);
+    expect($compiled)->toBeInstanceOf(CompiledResolverProduct::class);
+    $dynamic = testRequireInstance($dynamic, CompiledResolverProduct::class);
+    $compiled = testRequireInstance($compiled, CompiledResolverProduct::class);
+
+    expect($dynamic->dependency)->toBeInstanceOf(CompiledResolverDependency::class)
         ->and($dynamic->value)->toBe($literal)
-        ->and($compiled)->toBeInstanceOf(CompiledResolverProduct::class)
         ->and($compiled->dependency)->toBeInstanceOf(CompiledResolverDependency::class)
         ->and($compiled->value)->toBe($literal)
         ->and($static->value)->toBe(['nested' => ['safe' => true]]);
@@ -219,9 +222,11 @@ it('reports compiled and deliberately dynamic definitions', function () {
     $container->compileTo(compiledResolverPath());
 
     $report = $container->compilationReport();
+    if ($report === null) {
+        throw new RuntimeException('Expected a legacy compilation report.');
+    }
 
-    expect($report)->not->toBeNull()
-        ->and($report['compiled'])->toContain('compiled')
+    expect($report['compiled'])->toContain('compiled')
         ->and($report['skipped'])->toHaveKeys(['closure', 'direct', 'literal', 'variadic'])
         ->and($container->getRepository()->getCompiledResolver('compiled'))->toBeNull();
 });
@@ -282,17 +287,23 @@ it('falls back before automatic compilation can bypass dynamic injection semanti
     $defaultContainer->compileTo(compiledResolverPath(), load: true);
 
     $report = $container->compilationReport();
-    $contextualConsumer = $container->get('contextual');
-    $namedConsumer = $container->get('named-consumer');
-    $propertyConsumer = $container->get('attributed.property');
-    $customPropertyConsumer = $container->get('attributed.custom-property');
-    $resourceConsumer = $container->get('registered.resource');
-    $registeredProperty = $container->get('registered.property');
-    $registeredMethod = $container->get('registered.method');
-    $invokable = $container->get('invokable');
-    $callOn = $container->get('call-on');
-    $defaultMethod = $defaultContainer->get('default-method');
+    if ($report === null) {
+        throw new RuntimeException('Expected a legacy compilation report.');
+    }
+    $contextualConsumer = testRequireInstance($container->get('contextual'), CompiledResolverContextConsumer::class);
+    $namedConsumer = testRequireInstance($container->get('named-consumer'), CompiledResolverNamedConsumer::class);
+    $propertyConsumer = testRequireInstance($container->get('attributed.property'), CompiledResolverAttributedProperty::class);
+    $customPropertyConsumer = testRequireInstance($container->get('attributed.custom-property'), CompiledResolverCustomAttributedProperty::class);
+    $resourceConsumer = testRequireInstance($container->get('registered.resource'), CompiledResolverProduct::class);
+    $registeredProperty = testRequireInstance($container->get('registered.property'), CompiledResolverRegisteredProperty::class);
+    $registeredMethod = testRequireInstance($container->get('registered.method'), CompiledResolverRegisteredMethod::class);
+    $invokable = testRequireInstance($container->get('invokable'), CompiledResolverInvokable::class);
+    $callOn = testRequireInstance($container->get('call-on'), CompiledResolverCallOn::class);
+    $defaultMethod = testRequireInstance($defaultContainer->get('default-method'), CompiledResolverDefaultMethod::class);
     $defaultReport = $defaultContainer->compilationReport();
+    if ($defaultReport === null) {
+        throw new RuntimeException('Expected a default-method compilation report.');
+    }
 
     expect($report['compiled'])->toContain('invokable', 'call-on')
         ->and($report['skipped']['contextual'])->toContain('contextual binding')
@@ -498,7 +509,11 @@ it('loads a deployment-prevalidated artifact and rejects a mismatched manifest f
     $source->bind('service', CompiledResolverDependency::class, LifetimeEnum::Transient);
     $path = compiledResolverPath();
     $source->compileTo($path);
-    $fingerprint = (string) $source->compilationReport()['fingerprint'];
+    $report = $source->compilationReport();
+    if ($report === null) {
+        throw new RuntimeException('Expected a compilation report before reading the fingerprint.');
+    }
+    $fingerprint = $report['fingerprint'];
 
     $runtime = new ConfigurationContainer(uniqid('prevalidated_runtime_'));
     $runtime->bind('service', CompiledResolverDependency::class, LifetimeEnum::Transient);

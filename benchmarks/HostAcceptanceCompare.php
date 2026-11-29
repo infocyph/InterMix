@@ -317,54 +317,55 @@ final class HostAcceptanceCompare
             }
         }
 
-        if (!is_string($decoded['php'] ?? null) || !is_string($decoded['mode'] ?? null)
-            || !is_int($decoded['concurrency'] ?? null) || !is_int($decoded['successful'] ?? null)
-            || !is_int($decoded['unexpected_failures'] ?? null) || !is_int($decoded['wrong_outputs'] ?? null)
-            || !is_int($decoded['rss_peak_bytes'] ?? null) || !is_int($decoded['php_memory_peak_bytes'] ?? null)
-            || !(is_int($decoded['duration_seconds'] ?? null) || is_float($decoded['duration_seconds'] ?? null))
-            || !(is_int($decoded['rps'] ?? null) || is_float($decoded['rps'] ?? null))
-            || !(is_int($decoded['rpm'] ?? null) || is_float($decoded['rpm'] ?? null))
-            || !(is_int($decoded['p99_ms'] ?? null) || is_float($decoded['p99_ms'] ?? null))
-        ) {
-            throw new RuntimeException("Acceptance result contains invalid metric types: {$path}");
-        }
-
         $soak = $decoded['soak'] ?? false;
-        $expectedFailures = $decoded['expected_failures'] ?? 0;
-        $expectedCancellations = $decoded['expected_cancellations'] ?? 0;
-        $idleWindows = $decoded['idle_windows'] ?? 0;
-        $rssGrowth = $decoded['rss_growth_bytes'] ?? PHP_INT_MAX;
-        $phpGrowth = $decoded['php_memory_growth_bytes'] ?? PHP_INT_MAX;
-        if (!is_bool($soak)
-            || !is_int($expectedFailures)
-            || !is_int($expectedCancellations)
-            || !is_int($idleWindows)
-            || !is_int($rssGrowth)
-            || !is_int($phpGrowth)
-        ) {
-            throw new RuntimeException("Acceptance result contains invalid soak metric types: {$path}");
+        if (!is_bool($soak)) {
+            throw new RuntimeException("Acceptance result contains invalid soak flag: {$path}");
         }
 
         return [
-            'php' => $decoded['php'],
-            'mode' => $decoded['mode'],
-            'concurrency' => $decoded['concurrency'],
-            'duration_seconds' => (float) $decoded['duration_seconds'],
-            'successful' => $decoded['successful'],
-            'unexpected_failures' => $decoded['unexpected_failures'],
-            'wrong_outputs' => $decoded['wrong_outputs'],
-            'rps' => (float) $decoded['rps'],
-            'rpm' => (float) $decoded['rpm'],
-            'p99_ms' => (float) $decoded['p99_ms'],
-            'rss_peak_bytes' => $decoded['rss_peak_bytes'],
-            'php_memory_peak_bytes' => $decoded['php_memory_peak_bytes'],
+            'php' => self::readString($decoded['php'] ?? null, 'php', $path),
+            'mode' => self::readString($decoded['mode'] ?? null, 'mode', $path),
+            'concurrency' => self::readInt($decoded['concurrency'] ?? null, 'concurrency', $path),
+            'duration_seconds' => self::readFloat($decoded['duration_seconds'] ?? null, 'duration_seconds', $path),
+            'successful' => self::readInt($decoded['successful'] ?? null, 'successful', $path),
+            'unexpected_failures' => self::readInt($decoded['unexpected_failures'] ?? null, 'unexpected_failures', $path),
+            'wrong_outputs' => self::readInt($decoded['wrong_outputs'] ?? null, 'wrong_outputs', $path),
+            'rps' => self::readFloat($decoded['rps'] ?? null, 'rps', $path),
+            'rpm' => self::readFloat($decoded['rpm'] ?? null, 'rpm', $path),
+            'p99_ms' => self::readFloat($decoded['p99_ms'] ?? null, 'p99_ms', $path),
+            'rss_peak_bytes' => self::readInt($decoded['rss_peak_bytes'] ?? null, 'rss_peak_bytes', $path),
+            'php_memory_peak_bytes' => self::readInt($decoded['php_memory_peak_bytes'] ?? null, 'php_memory_peak_bytes', $path),
             'soak' => $soak,
-            'expected_failures' => $expectedFailures,
-            'expected_cancellations' => $expectedCancellations,
-            'idle_windows' => $idleWindows,
-            'rss_growth_bytes' => $rssGrowth,
-            'php_memory_growth_bytes' => $phpGrowth,
+            'expected_failures' => self::readInt($decoded['expected_failures'] ?? 0, 'expected_failures', $path),
+            'expected_cancellations' => self::readInt($decoded['expected_cancellations'] ?? 0, 'expected_cancellations', $path),
+            'idle_windows' => self::readInt($decoded['idle_windows'] ?? 0, 'idle_windows', $path),
+            'rss_growth_bytes' => self::readInt($decoded['rss_growth_bytes'] ?? PHP_INT_MAX, 'rss_growth_bytes', $path),
+            'php_memory_growth_bytes' => self::readInt($decoded['php_memory_growth_bytes'] ?? PHP_INT_MAX, 'php_memory_growth_bytes', $path),
         ];
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    private static function readFloat(mixed $value, string $key, string $path): float
+    {
+        if (!is_int($value) && !is_float($value)) {
+            throw new RuntimeException("Acceptance result contains invalid metric '{$key}': {$path}");
+        }
+
+        return (float) $value;
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    private static function readInt(mixed $value, string $key, string $path): int
+    {
+        if (!is_int($value)) {
+            throw new RuntimeException("Acceptance result contains invalid metric '{$key}': {$path}");
+        }
+
+        return $value;
     }
 
     /**
@@ -383,6 +384,18 @@ final class HostAcceptanceCompare
         }
 
         return $results;
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    private static function readString(mixed $value, string $key, string $path): string
+    {
+        if (!is_string($value)) {
+            throw new RuntimeException("Acceptance result contains invalid metric '{$key}': {$path}");
+        }
+
+        return $value;
     }
 
     /**
