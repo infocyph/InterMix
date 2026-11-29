@@ -59,9 +59,10 @@ final readonly class CompiledIndirectCapturingSingleton
 
     public function __construct(ContainerInterface $container, string $operation)
     {
+        $runtime = testRequireInstance($container, RuntimeContainerInterface::class);
         $this->input = $operation === 'invoke'
-            ? $container->invoke(static fn(CompiledExecutionInput $input) => $input)
-            : $container->make(CompiledInputConsumer::class)->input;
+            ? testRequireInstance($runtime->invoke(static fn(CompiledExecutionInput $input) => $input), CompiledExecutionInput::class)
+            : testRequireInstance($runtime->make(CompiledInputConsumer::class), CompiledInputConsumer::class)->input;
     }
 }
 
@@ -78,11 +79,11 @@ final readonly class CompiledInputCapturingSingleton
         if (Fiber::getCurrent() instanceof Fiber) {
             Fiber::suspend();
         }
-        $this->input = $container->get(CompiledExecutionInput::class);
+        $this->input = testRequireInstance($container->get(CompiledExecutionInput::class), CompiledExecutionInput::class);
     }
 }
 
-/** @param array{graph: string, digest: string} $report */
+/** @param array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string} $report */
 function loadInputArtifact(string $loader, string $path, array $report): ProductionContainer
 {
     return $loader === 'compiled'
@@ -120,11 +121,11 @@ afterEach(function () {
 });
 
 it('loads declared inputs and their dependants without a builder or release identity', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
-    $manifest = json_decode(file_get_contents(dirname($this->report['artifact']) . '/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
+    $manifest = json_decode(file_get_contents(dirname(testRequireCompilationReport($this->report)['artifact']) . '/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
 
-    expect($this->report['compiled'])->toContain(CompiledExecutionInput::class, CompiledInputConsumer::class, 'execution', 'nullable')
-        ->and($this->report['skipped'])->toBe([])
+    expect(testRequireCompilationReport($this->report)['compiled'])->toContain(CompiledExecutionInput::class, CompiledInputConsumer::class, 'execution', 'nullable')
+        ->and(testRequireCompilationReport($this->report)['skipped'])->toBe([])
         ->and($manifest['fallback'])->toBe([
             'required' => false,
             'identity_required' => false,
@@ -136,7 +137,7 @@ it('loads declared inputs and their dependants without a builder or release iden
     $runtime->withinScope('request', function (ProductionContainer $active) use ($input) {
         expect($active->get(CompiledExecutionInput::class))->toBe($input)
             ->and($active->get('execution'))->toBe($input)
-            ->and($active->get(CompiledInputConsumer::class)->input)->toBe($input)
+            ->and(testRequireInstance($active->get(CompiledInputConsumer::class), CompiledInputConsumer::class)->input)->toBe($input)
             ->and($active->get('nullable'))->toBeNull();
     }, [CompiledExecutionInput::class => $input, 'nullable' => null]);
 })->with(['compiled', 'prevalidated']);
@@ -168,11 +169,11 @@ it('proves autowire declarations and contextual service references for compound 
     }
     $report = $builder->compile($this->path, strict: true);
     $runtime = loadInputArtifact($loader, $this->path, $report);
-    expect($runtime->get('consumer')->input)->toBe($runtime->get('declared'));
+    expect(testRequireInstance($runtime->get('consumer'), CompiledUnionInputConsumer::class)->input)->toBe($runtime->get('declared'));
 })->with(['compiled', 'prevalidated'])->with([false, true]);
 
 it('rejects validly shaped manifest mutations through the immutable build identity', function (string $loader, string $field) {
-    $path = dirname($this->report['artifact']) . '/manifest.json';
+    $path = dirname(testRequireCompilationReport($this->report)['artifact']) . '/manifest.json';
     $manifest = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
     match ($field) {
         'compiled' => $manifest['compiled'] = [],
@@ -182,7 +183,7 @@ it('rejects validly shaped manifest mutations through the immutable build identi
         'environment' => $manifest['environment'] = 'tampered',
     };
     file_put_contents($path, json_encode($manifest, JSON_THROW_ON_ERROR));
-    expect(fn() => loadInputArtifact($loader, $this->path, $this->report))
+    expect(fn() => loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report)))
         ->toThrow(ContainerException::class, 'build identity');
 })->with(['compiled', 'prevalidated'])->with(['compiled', 'skipped', 'fallback', 'identity', 'environment']);
 
@@ -194,8 +195,8 @@ it('retains non-exportable constructor defaults in the protected fallback', func
     $report = $builder->compile($this->path);
     expect(fn() => ContainerBuilder::loadProductionArtifact($this->path, $report['graph']))
         ->toThrow(ContainerException::class, 'requires its frozen fallback graph');
-    expect($builder->build()->get('consumer')->value)->toBeInstanceOf(stdClass::class)
-        ->and($builder->production($this->path)->get('consumer')->value)->toBeInstanceOf(stdClass::class);
+    expect(testRequireInstance($builder->build()->get('consumer'), CompiledObjectDefaultConsumer::class)->value)->toBeInstanceOf(stdClass::class)
+        ->and(testRequireInstance($builder->production($this->path)->get('consumer'), CompiledObjectDefaultConsumer::class)->value)->toBeInstanceOf(stdClass::class);
     $recipe = new AutomaticClassCompiler()->compile($builder->definitionGraph(), CompiledObjectDefaultConsumer::class);
     expect($recipe['code'])->toBeNull()
         ->and($recipe['reason'])->toContain('non-exportable default');
@@ -219,7 +220,7 @@ it('blocks singleton capture through nested invocation and fresh construction', 
 })->with(['development', 'production'])->with(['get', 'alias', 'invoke', 'make']);
 
 it('rejects alias seeds even after reflection bridges have been activated', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     expect(fn(): mixed => $runtime->withinScope('request', static fn() => null,
         ['execution' => new CompiledExecutionInput('alias')]))
         ->toThrow(ContainerException::class, 'must identify a declared scoped entry or input');
@@ -242,12 +243,12 @@ it('blocks compiled singleton capture across lazily created reflection bridges',
 })->with(['compiled', 'prevalidated'])->with(['invoke', 'make']);
 
 it('resolves fresh invocations through compiled input bridges within each execution', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     foreach (['one', 'two'] as $id) {
         $input = new CompiledExecutionInput($id);
         $runtime->withinScope('request', function (RuntimeContainerInterface $active) use ($input): void {
             expect($active->invoke(static fn(CompiledExecutionInput $input) => $input))->toBe($input)
-                ->and($active->make(CompiledInputConsumer::class)->input)->toBe($input);
+                ->and(testRequireInstance($active->make(CompiledInputConsumer::class), CompiledInputConsumer::class)->input)->toBe($input);
         }, [CompiledExecutionInput::class => $input]);
     }
     expect(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->invoke(static fn(CompiledExecutionInput $input) => $input)))
@@ -255,7 +256,7 @@ it('resolves fresh invocations through compiled input bridges within each execut
 })->with(['compiled', 'prevalidated']);
 
 it('synchronizes lazily activated reflection scopes on concurrent existing carriers', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     $carriers = [];
     foreach (['one', 'two'] as $id) {
         $carriers[] = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function (RuntimeContainerInterface $active) use ($id): mixed {
@@ -298,13 +299,13 @@ it('keeps unknown factory result types behind the compound fallback boundary', f
         ->releaseIdentity('compound-factory');
     $report = $builder->compile($this->path);
     expect($report['skipped']['consumer'])->toContain('unknown runtime type')
-        ->and($builder->production($this->path)->get('consumer')->input->id)->toBe('factory');
+        ->and(testRequireInstance(testRequireInstance($builder->production($this->path)->get('consumer'), CompiledUnionInputConsumer::class)->input, CompiledCompoundInput::class)->id)->toBe('factory');
     expect(fn() => ContainerBuilder::loadProductionArtifact($this->path, $report['graph']))
         ->toThrow(ContainerException::class, 'requires its frozen fallback graph');
 });
 
 it('fails closed for absent inputs and undeclared or singleton scope seeds', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     expect(fn(): mixed => $runtime->get(CompiledExecutionInput::class))
         ->toThrow(ContainerException::class, 'requires an active scope');
     expect(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get(CompiledExecutionInput::class)))
@@ -320,13 +321,13 @@ it('fails closed for absent inputs and undeclared or singleton scope seeds', fun
 })->with(['compiled', 'prevalidated']);
 
 it('isolates sequential requests jobs and scheduler executions including exceptional cleanup', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     $references = [];
     foreach (['request', 'job', 'scheduler'] as $scope) {
         $input = new CompiledExecutionInput($scope);
         $references[] = WeakReference::create($input);
         expect(fn(): mixed => $runtime->withinScope($scope, function (RuntimeContainerInterface $active) use ($input): never {
-            expect($active->get(CompiledInputConsumer::class)->input)->toBe($input);
+            expect(testRequireInstance($active->get(CompiledInputConsumer::class), CompiledInputConsumer::class)->input)->toBe($input);
             throw new RuntimeException('execution failed');
         }, [CompiledExecutionInput::class => $input]))->toThrow(RuntimeException::class, 'execution failed');
         unset($input);
@@ -340,20 +341,20 @@ it('isolates sequential requests jobs and scheduler executions including excepti
 })->with(['compiled', 'prevalidated']);
 
 it('keeps concurrent scopes isolated and restores their nested input frames', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     $run = static fn(string $id): Fiber => new Fiber(static fn(): mixed => $runtime->withinScope(
         'request',
         static function (RuntimeContainerInterface $active) use ($id): mixed {
-            Fiber::suspend($active->get(CompiledExecutionInput::class)->id);
+            Fiber::suspend(testRequireInstance($active->get(CompiledExecutionInput::class), CompiledExecutionInput::class)->id);
             $active->withinScope('nested', static function (RuntimeContainerInterface $nested): void {
                 expect(fn(): mixed => $nested->get(CompiledExecutionInput::class))
                     ->toThrow(ContainerException::class, 'was not supplied');
             });
-            $nestedId = $active->withinScope('nested', static fn(RuntimeContainerInterface $nested): mixed => $nested->get(CompiledExecutionInput::class)->id,
+            $nestedId = $active->withinScope('nested', static fn(RuntimeContainerInterface $nested): mixed => testRequireInstance($nested->get(CompiledExecutionInput::class), CompiledExecutionInput::class)->id,
                 [CompiledExecutionInput::class => new CompiledExecutionInput($id . '-nested')]);
             expect($nestedId)->toBe($id . '-nested');
 
-            return $active->get(CompiledExecutionInput::class)->id;
+            return testRequireInstance($active->get(CompiledExecutionInput::class), CompiledExecutionInput::class)->id;
         },
         [CompiledExecutionInput::class => new CompiledExecutionInput($id)],
     ));
@@ -367,7 +368,7 @@ it('keeps concurrent scopes isolated and restores their nested input frames', fu
 })->with(['compiled', 'prevalidated']);
 
 it('shares declared input seeds only through an explicitly attached scope context', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     $input = new CompiledExecutionInput('owner');
     $context = $runtime->withinScope('request', static function (RuntimeContainerInterface $owner) use ($input): \Infocyph\InterMix\DI\ScopeContext {
         $context = $owner->captureScopeContext();
@@ -384,7 +385,7 @@ it('shares declared input seeds only through an explicitly attached scope contex
 })->with(['compiled', 'prevalidated']);
 
 it('rejects singleton capture of a seeded compiled input during runtime construction', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     $input = new CompiledExecutionInput('request');
     $runtime->withinScope('request', function (RuntimeContainerInterface $active) use ($input): void {
         expect($active->get(CompiledExecutionInput::class))->toBe($input);
@@ -402,18 +403,18 @@ it('rejects declared singleton dependencies on inputs during graph finalization'
 });
 
 it('keeps singleton input capture guards local to the constructing execution carrier', function (string $loader) {
-    $runtime = loadInputArtifact($loader, $this->path, $this->report);
+    $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
     $first = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function (RuntimeContainerInterface $active): mixed {
         expect(fn(): mixed => $active->get('capturing'))
             ->toThrow(ContainerException::class, 'Singleton construction cannot capture scoped entry');
 
-        return $active->get(CompiledExecutionInput::class)->id;
+        return testRequireInstance($active->get(CompiledExecutionInput::class), CompiledExecutionInput::class)->id;
     }, [CompiledExecutionInput::class => new CompiledExecutionInput('first')]));
     $first->start();
     expect($first->isSuspended())->toBeTrue();
 
     $second = new Fiber(static fn(): mixed => $runtime->withinScope('request',
-        static fn(RuntimeContainerInterface $active): mixed => $active->get(CompiledExecutionInput::class)->id,
+        static fn(RuntimeContainerInterface $active): mixed => testRequireInstance($active->get(CompiledExecutionInput::class), CompiledExecutionInput::class)->id,
         [CompiledExecutionInput::class => new CompiledExecutionInput('second')]));
     $second->start();
     expect($second->getReturn())->toBe('second');
@@ -443,7 +444,7 @@ it('loads and seeds an input artifact in a fresh process with no source graph', 
         PHP;
     $process = new Process([
         PHP_BINARY, '-r', $code, realpath(__DIR__ . '/../../vendor/autoload.php'), $this->path,
-        $this->report[$loader === 'compiled' ? 'graph' : 'digest'], $loader,
+        testRequireCompilationReport($this->report)[$loader === 'compiled' ? 'graph' : 'digest'], $loader,
     ]);
     $process->run();
     expect($process->isSuccessful())->toBeTrue($process->getErrorOutput())
@@ -451,11 +452,11 @@ it('loads and seeds an input artifact in a fresh process with no source graph', 
 })->with(['compiled', 'prevalidated']);
 
 it('rejects manifest tampering and incompatible artifact versions with native inputs', function (string $loader, string $field, mixed $value) {
-    $manifestPath = dirname($this->report['artifact']) . '/manifest.json';
+    $manifestPath = dirname(testRequireCompilationReport($this->report)['artifact']) . '/manifest.json';
     $manifest = json_decode(file_get_contents($manifestPath), true, flags: JSON_THROW_ON_ERROR);
     $manifest[$field] = $value;
     file_put_contents($manifestPath, json_encode($manifest, JSON_THROW_ON_ERROR));
-    expect(fn() => loadInputArtifact($loader, $this->path, $this->report))->toThrow(ContainerException::class);
+    expect(fn() => loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report)))->toThrow(ContainerException::class);
 })->with(['compiled', 'prevalidated'])->with([
     'old ABI' => ['abi', 1],
     'wrong major' => ['intermix_major', 10],
@@ -469,7 +470,7 @@ it('rejects wrong deployment graph environment and digest identities for native 
     $generator = new StaticRuntimeGenerator();
     expect(fn() => $generator->loadCompiled($this->path, str_repeat('0', 32), null))
         ->toThrow(ContainerException::class, 'graph identity');
-    expect(fn() => $generator->loadCompiled($this->path, $this->report['graph'], 'wrong'))
+    expect(fn() => $generator->loadCompiled($this->path, testRequireCompilationReport($this->report)['graph'], 'wrong'))
         ->toThrow(ContainerException::class, 'environment');
     expect(fn() => $generator->loadPrevalidated($this->path, str_repeat('0', 32)))
         ->toThrow(ContainerException::class, 'deployment digest');
@@ -478,8 +479,8 @@ it('rejects wrong deployment graph environment and digest identities for native 
 });
 
 it('rejects modified generated PHP before loading a native input artifact', function () {
-    file_put_contents($this->report['artifact'], "\n// modified artifact\n", FILE_APPEND);
-    expect(fn() => ContainerBuilder::loadProductionArtifact($this->path, $this->report['graph']))
+    file_put_contents(testRequireCompilationReport($this->report)['artifact'], "\n// modified artifact\n", FILE_APPEND);
+    expect(fn() => ContainerBuilder::loadProductionArtifact($this->path, testRequireCompilationReport($this->report)['graph']))
         ->toThrow(ContainerException::class, 'hash does not match');
 });
 
