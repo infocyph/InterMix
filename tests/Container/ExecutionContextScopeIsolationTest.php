@@ -504,3 +504,53 @@ it('dispatches compiled scope leave hooks for sequential and Fiber scopes', func
         removeExecutionContextArtifact($path);
     }
 });
+
+it('does not reset a sequential owner scope from a Fiber without its own scope', function (string $mode): void {
+    $builder = ContainerBuilder::create()
+        ->autowire('leaf', ExecutionContextScopedLeaf::class, lifetime: LifetimeEnum::Scoped);
+    $path = executionContextArtifactPath();
+
+    try {
+        if ($mode === 'compiled') {
+            $report = $builder->compile($path, strict: true);
+            $runtime = $builder->productionPrevalidated($path, $report['digest']);
+        } else {
+            $runtime = $builder->build();
+        }
+
+        $runtime->withinScope('request', static function (RuntimeContainerInterface $active): void {
+            $leaf = testRequireInstance($active->get('leaf'), ExecutionContextScopedLeaf::class);
+            $idle = new Fiber(static function () use ($active): void {
+                $active->resetCurrentExecutionScope();
+            });
+            $idle->start();
+            expect($active->get('leaf'))->toBe($leaf);
+
+            $other = new Fiber(static function () use ($active): void {
+                $active->withinScope('request', static function (RuntimeContainerInterface $child): void {
+                    $childLeaf = testRequireInstance($child->get('leaf'), ExecutionContextScopedLeaf::class);
+                    expect(Fiber::suspend())->toBeNull();
+                    expect($child->get('leaf'))->toBe($childLeaf);
+                });
+            });
+            $other->start();
+            $idleWithStore = new Fiber(static function () use ($active): void {
+                $active->resetCurrentExecutionScope();
+            });
+            $idleWithStore->start();
+            expect($active->get('leaf'))->toBe($leaf);
+            $other->resume();
+            expect($active->get('leaf'))->toBe($leaf);
+        });
+        expect(fn(): mixed => $runtime->get('leaf'))->toThrow(\Infocyph\InterMix\Exceptions\ContainerException::class);
+    } finally {
+        removeExecutionContextArtifact($path);
+        if (isset($report)) {
+            $directory = dirname($report['artifact']);
+            unlink($report['artifact']);
+            unlink($directory . '/manifest.json');
+            rmdir($directory);
+            rmdir($path . '.builds');
+        }
+    }
+})->with(['dynamic', 'compiled']);

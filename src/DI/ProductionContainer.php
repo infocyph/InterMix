@@ -136,6 +136,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         $failureCount = 0;
 
         if (!$this->contextScopesActive || !$this->productionScopes instanceof ProductionScopeStore) {
+            if (ExecutionContext::id() !== null) {
+                return;
+            }
+
             while ($this->scope->name !== 'root') {
                 try {
                     $this->leaveSequentialScope(true);

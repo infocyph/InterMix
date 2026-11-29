@@ -258,13 +258,15 @@ final class ConcurrentRepository extends Repository
     {
         $store = $this->executionScopes;
         $context = $this->activeExecutionContext();
-        if ($store instanceof ExecutionScopeStore && $context !== null && $store->hasState($context)) {
-            $result = $store->resetContext(
-                $context,
-                fn() => $this->leaveExecutionScope($store, $context),
-            );
-            $this->finishExecutionContext($store, $context);
-            $this->throwCleanupFailures($result['failures'], $result['count']);
+        if ($context !== null) {
+            if ($store instanceof ExecutionScopeStore && $store->hasState($context)) {
+                $result = $store->resetContext(
+                    $context,
+                    fn() => $this->leaveExecutionScope($store, $context),
+                );
+                $this->finishExecutionContext($store, $context);
+                $this->throwCleanupFailures($result['failures'], $result['count']);
+            }
 
             return;
         }
