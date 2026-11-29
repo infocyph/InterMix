@@ -21,7 +21,7 @@ final class StructuredProductionCold
         ++self::$calls;
         if (self::$suspend && Fiber::getCurrent() instanceof Fiber) {
             self::$suspend = false;
-            Fiber::suspend();
+            expect(Fiber::suspend())->toBeNull();
         }
     }
 }
@@ -72,10 +72,10 @@ it('shares a compiled logical scope while keeping sibling nested frames carrier-
             return $runtime->withinScopeContext($context, static function (ProductionContainer $active): array {
                 testEnterScope($active, 'nested');
                 $nested = $active->get('leaf');
-                Fiber::suspend($nested);
+                expect(Fiber::suspend($nested))->toBeNull();
                 testLeaveScope($active);
                 $restored = $active->get('leaf');
-                Fiber::suspend($restored);
+                expect(Fiber::suspend($restored))->toBeNull();
 
                 return [$nested, $restored];
             });
@@ -127,7 +127,7 @@ it('rejects compiled owner close while an attachment is live before firing leave
             $context,
             static function (ProductionContainer $active): mixed {
                 $leaf = $active->get('leaf');
-                Fiber::suspend();
+                expect(Fiber::suspend())->toBeNull();
 
                 return $leaf;
             },

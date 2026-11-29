@@ -220,7 +220,7 @@ it('converts scoped inputs without leaking between sequential or concurrent exec
         ->and($first->logger)->not->toBe($second->logger);
 
     $one = new Fiber(fn(): mixed => $runtime->withinScope('request', function (RuntimeContainerInterface $active): mixed {
-        Fiber::suspend(testRequireInstance($active->get('consumer'), AutoBoundConsumer::class)->logger->value);
+        expect(Fiber::suspend(testRequireInstance($active->get('consumer'), AutoBoundConsumer::class)->logger->value))->toBeNull();
         return testRequireInstance($active->get('consumer'), AutoBoundConsumer::class)->logger->value;
     }, ['logger' => 1]));
     $two = new Fiber(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => testRequireInstance($active->get('consumer'), AutoBoundConsumer::class)->logger->value, ['logger' => 2]));

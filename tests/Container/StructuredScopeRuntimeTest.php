@@ -27,11 +27,11 @@ it('keeps nested child frames carrier-local while sharing the attached parent sc
         return $container->withinScopeContext($context, static function (Container $active): array {
             testEnterScope($active, 'nested');
             $nested = $active->get('leaf');
-            Fiber::suspend($nested);
+            expect(Fiber::suspend($nested))->toBeNull();
 
             testLeaveScope($active);
             $restored = $active->get('leaf');
-            Fiber::suspend($restored);
+            expect(Fiber::suspend($restored))->toBeNull();
 
             return [$nested, $restored];
         });
@@ -90,7 +90,7 @@ it('rejects owner close while a child attachment is live without firing the owne
         $context,
         static function (Container $active): StructuredScopeLeaf {
             $leaf = testRequireInstance($active->get('leaf'), StructuredScopeLeaf::class);
-            Fiber::suspend();
+            expect(Fiber::suspend())->toBeNull();
 
             return $leaf;
         },
@@ -117,7 +117,7 @@ it('fails deterministically when sibling carriers cold-resolve the same scoped s
             static function () use (&$calls): stdClass {
                 ++$calls;
                 if ($calls === 1 && Fiber::getCurrent() instanceof Fiber) {
-                    Fiber::suspend();
+                    expect(Fiber::suspend())->toBeNull();
                 }
 
                 return new stdClass();

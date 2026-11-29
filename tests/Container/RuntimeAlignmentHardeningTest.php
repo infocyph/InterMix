@@ -43,7 +43,7 @@ it('keeps live Fiber carrier identities distinct', function () {
 
     for ($i = 0; $i < 64; ++$i) {
         $fiber = new Fiber(static function (): void {
-            Fiber::suspend(ExecutionContext::id());
+            expect(Fiber::suspend(ExecutionContext::id()))->toBeNull();
         });
         $id = $fiber->start();
         if (!is_string($id)) {
@@ -139,7 +139,7 @@ it('rejects dynamic configuration mutation from a foreign carrier while its scop
 
     $fiber = new Fiber(static function () use ($container): void {
         testEnterScope($container, 'request');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
         testLeaveScope($container);
     });
     $fiber->start();
@@ -172,7 +172,7 @@ it('keeps a finalized compiled graph immutable while a propagated child is attac
             $context,
             static function (RuntimeContainerInterface $active): RuntimeAlignmentCompiledLeaf {
                 $leaf = testRequireInstance($active->get('compiled'), RuntimeAlignmentCompiledLeaf::class);
-                Fiber::suspend();
+                expect(Fiber::suspend())->toBeNull();
 
                 return $leaf;
             },

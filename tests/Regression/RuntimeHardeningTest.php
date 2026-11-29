@@ -21,7 +21,7 @@ final class RuntimeHardeningSuspendingDependency
 {
     public function __construct()
     {
-        Fiber::suspend('dependency');
+        expect(Fiber::suspend('dependency'))->toBeNull();
     }
 }
 
@@ -66,7 +66,7 @@ it('fails fast when another carrier is constructing the same singleton', functio
     $container->bindFactory(
         'singleton',
         static function (): object {
-            Fiber::suspend('singleton');
+            expect(Fiber::suspend('singleton'))->toBeNull();
 
             return new stdClass();
         },

@@ -49,7 +49,7 @@ function exerciseStructuredScopeParity(object $container): void
                 testEnterScope($active, 'nested');
                 $nestedLeaf = $active->get('leaf');
                 $nestedIsland = $active->get('island');
-                Fiber::suspend('nested-ready');
+                expect(Fiber::suspend('nested-ready'))->toBeNull();
                 testLeaveScope($active);
 
                 return [

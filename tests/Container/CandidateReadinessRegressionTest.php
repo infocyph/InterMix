@@ -134,7 +134,7 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
                 $child = new Fiber(static fn(): mixed => $active->withinScopeContext(
                     $context,
                     static function (): void {
-                        Fiber::suspend();
+                        expect(Fiber::suspend())->toBeNull();
                     },
                 ));
                 $child->start();

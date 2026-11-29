@@ -79,7 +79,7 @@ final readonly class CompiledInputCapturingSingleton
     public function __construct(ContainerInterface $container)
     {
         if (Fiber::getCurrent() instanceof Fiber) {
-            Fiber::suspend();
+            expect(Fiber::suspend())->toBeNull();
         }
         $this->input = testRequireInstance($container->get(CompiledExecutionInput::class), CompiledExecutionInput::class);
     }
@@ -291,7 +291,7 @@ it('synchronizes lazily activated reflection scopes on concurrent existing carri
     $carriers = [];
     foreach (['one', 'two'] as $id) {
         $carriers[] = new Fiber(static fn(): mixed => $runtime->withinScope('request', static function (RuntimeContainerInterface $active) use ($id): mixed {
-            Fiber::suspend();
+            expect(Fiber::suspend())->toBeNull();
             if ($id === 'two') {
                 $context = $active->captureScopeContext();
                 expect($context)->toBeInstanceOf(\Infocyph\InterMix\DI\ScopeContext::class);
@@ -376,7 +376,7 @@ it('keeps concurrent scopes isolated and restores their nested input frames', fu
     $run = static fn(string $id): Fiber => new Fiber(static fn(): mixed => $runtime->withinScope(
         'request',
         static function (RuntimeContainerInterface $active) use ($id): mixed {
-            Fiber::suspend(testRequireInstance($active->get(CompiledExecutionInput::class), CompiledExecutionInput::class)->id);
+            expect(Fiber::suspend(testRequireInstance($active->get(CompiledExecutionInput::class), CompiledExecutionInput::class)->id))->toBeNull();
             $active->withinScope('nested', static function (RuntimeContainerInterface $nested): void {
                 expect(fn(): mixed => $nested->get(CompiledExecutionInput::class))
                     ->toThrow(ContainerException::class, 'was not supplied');

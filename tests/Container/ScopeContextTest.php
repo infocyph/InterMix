@@ -117,7 +117,7 @@ it('keeps overlapping sibling attachments on the same logical scope', function (
         $context,
         static function (Container $active): stdClass {
             $leaf = $active->get('leaf');
-            Fiber::suspend($leaf);
+            expect(Fiber::suspend($leaf))->toBeNull();
 
             return testRequireInstance($active->get('leaf'), stdClass::class);
         },
@@ -126,7 +126,7 @@ it('keeps overlapping sibling attachments on the same logical scope', function (
         $context,
         static function (Container $active): stdClass {
             $leaf = $active->get('leaf');
-            Fiber::suspend($leaf);
+            expect(Fiber::suspend($leaf))->toBeNull();
 
             return testRequireInstance($active->get('leaf'), stdClass::class);
         },

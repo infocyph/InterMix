@@ -10,6 +10,20 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
 final class ExecutionContextScopedLeaf {}
 
+/** @return list<ExecutionContextScopedLeaf> */
+function executionContextFiberLeaves(Fiber $fiber): array
+{
+    $result = $fiber->getReturn();
+    if (!is_array($result) || !array_is_list($result)) {
+        throw new RuntimeException('Expected a list of scoped leaves from the Fiber.');
+    }
+
+    return array_map(
+        static fn(mixed $leaf): ExecutionContextScopedLeaf => testRequireInstance($leaf, ExecutionContextScopedLeaf::class),
+        $result,
+    );
+}
+
 /**
  * @return array{
  *   a: array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf},
@@ -25,7 +39,7 @@ function interleaveExecutionContextScopes(RuntimeContainerInterface $container):
         testEnterScope($container, 'request', ['seeded' => $seedA]);
         $first = $container->get('leaf');
         $seeded = $container->get('seeded');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
         $again = $container->get('leaf');
         $seededAgain = $container->get('seeded');
         testLeaveScope($container);
@@ -37,7 +51,7 @@ function interleaveExecutionContextScopes(RuntimeContainerInterface $container):
         testEnterScope($container, 'request', ['seeded' => $seedB]);
         $first = $container->get('leaf');
         $seeded = $container->get('seeded');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
         $again = $container->get('leaf');
         $seededAgain = $container->get('seeded');
         testLeaveScope($container);
@@ -50,9 +64,15 @@ function interleaveExecutionContextScopes(RuntimeContainerInterface $container):
     $fiberA->resume();
     $fiberB->resume();
 
+    $a = executionContextFiberLeaves($fiberA);
+    $b = executionContextFiberLeaves($fiberB);
+    if (count($a) !== 4 || count($b) !== 4) {
+        throw new RuntimeException('Unexpected number of scoped leaves.');
+    }
+
     return [
-        'a' => $fiberA->getReturn(),
-        'b' => $fiberB->getReturn(),
+        'a' => [$a[0], $a[1], $a[2], $a[3]],
+        'b' => [$b[0], $b[1], $b[2], $b[3]],
     ];
 }
 
@@ -67,11 +87,11 @@ function interleaveNestedExecutionContextScopes(RuntimeContainerInterface $conta
     $fiberA = new Fiber(static function () use ($container): array {
         testEnterScope($container, 'request');
         $parent = $container->get('leaf');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
 
         testEnterScope($container, 'nested-a');
         $nested = $container->get('leaf');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
 
         testLeaveScope($container);
         $restored = $container->get('leaf');
@@ -83,11 +103,11 @@ function interleaveNestedExecutionContextScopes(RuntimeContainerInterface $conta
     $fiberB = new Fiber(static function () use ($container): array {
         testEnterScope($container, 'request');
         $parent = $container->get('leaf');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
 
         testEnterScope($container, 'nested-b');
         $nested = $container->get('leaf');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
 
         testLeaveScope($container);
         $restored = $container->get('leaf');
@@ -103,9 +123,15 @@ function interleaveNestedExecutionContextScopes(RuntimeContainerInterface $conta
     $fiberA->resume();
     $fiberB->resume();
 
+    $a = executionContextFiberLeaves($fiberA);
+    $b = executionContextFiberLeaves($fiberB);
+    if (count($a) !== 3 || count($b) !== 3) {
+        throw new RuntimeException('Unexpected number of scoped leaves.');
+    }
+
     return [
-        'a' => $fiberA->getReturn(),
-        'b' => $fiberB->getReturn(),
+        'a' => [$a[0], $a[1], $a[2]],
+        'b' => [$b[0], $b[1], $b[2]],
     ];
 }
 
@@ -117,7 +143,7 @@ function interleaveNullableExecutionContextSeeds(RuntimeContainerInterface $cont
     $fiberA = new Fiber(static function () use ($container): mixed {
         testEnterScope($container, 'request', ['nullable' => null]);
         $seed = $container->get('nullable');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
         testLeaveScope($container);
 
         return $seed;
@@ -126,7 +152,7 @@ function interleaveNullableExecutionContextSeeds(RuntimeContainerInterface $cont
     $fiberB = new Fiber(static function () use ($container, $seedB): mixed {
         testEnterScope($container, 'request', ['nullable' => $seedB]);
         $seed = $container->get('nullable');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
         testLeaveScope($container);
 
         return $seed;
@@ -166,7 +192,12 @@ function executionContextThrowableCleanup(RuntimeContainerInterface $container):
     });
     $fiber->start();
 
-    return $fiber->getReturn();
+    $result = executionContextFiberLeaves($fiber);
+    if (count($result) !== 2) {
+        throw new RuntimeException('Expected the failed and subsequent scope leaves.');
+    }
+
+    return [$result[0], $result[1]];
 }
 
 /** @return array<int, ExecutionContextScopedLeaf> */
@@ -179,10 +210,10 @@ function repeatedExecutionContextScopeRoots(RuntimeContainerInterface $container
             $leaf = $container->get('leaf');
             testLeaveScope($container);
 
-            return $leaf;
+            return testRequireInstance($leaf, ExecutionContextScopedLeaf::class);
         });
         $fiber->start();
-        $resolved[] = $fiber->getReturn();
+        $resolved[] = testRequireInstance($fiber->getReturn(), ExecutionContextScopedLeaf::class);
     }
 
     return $resolved;
@@ -378,9 +409,7 @@ it('cleans dynamic Fiber scope state when withinScope throws', function () {
 
     [$beforeFailure, $afterFailure] = executionContextThrowableCleanup($container);
 
-    expect($beforeFailure)->toBeInstanceOf(ExecutionContextScopedLeaf::class)
-        ->and($afterFailure)->toBeInstanceOf(ExecutionContextScopedLeaf::class)
-        ->and($afterFailure)->not->toBe($beforeFailure);
+    expect($afterFailure)->not->toBe($beforeFailure);
 });
 
 it('cleans compiled Fiber scope state when withinScope throws', function () {
@@ -394,9 +423,7 @@ it('cleans compiled Fiber scope state when withinScope throws', function () {
         $runtime = $builder->production($path);
         [$beforeFailure, $afterFailure] = executionContextThrowableCleanup($runtime);
 
-        expect($beforeFailure)->toBeInstanceOf(ExecutionContextScopedLeaf::class)
-            ->and($afterFailure)->toBeInstanceOf(ExecutionContextScopedLeaf::class)
-            ->and($afterFailure)->not->toBe($beforeFailure);
+        expect($afterFailure)->not->toBe($beforeFailure);
     } finally {
         removeExecutionContextArtifact($path);
     }
