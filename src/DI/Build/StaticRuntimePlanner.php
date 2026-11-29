@@ -213,18 +213,10 @@ final class StaticRuntimePlanner
             return 'injection-off class requires generic runtime';
         }
 
-        $resources = $graph->classResourcesFor($class->getName());
-        if ($resources === []) {
-            return null;
-        }
-
-        foreach (array_keys($resources) as $resource) {
-            if (!in_array($resource, ['constructor', 'method', 'property'], true)) {
-                return 'class has registered runtime resources';
-            }
-        }
-
-        return null;
+        return array_diff_key(
+            $graph->classResourcesFor($class->getName()),
+            ['constructor' => true, 'method' => true, 'property' => true],
+        ) !== [] ? 'class has registered runtime resources' : null;
     }
 
     /**
@@ -269,7 +261,6 @@ final class StaticRuntimePlanner
     {
         $arguments = [];
         $dependencies = [];
-        $seenDependencies = [];
 
         foreach ($definition->arguments as $argument) {
             if (!$argument instanceof ServiceReference) {
@@ -279,10 +270,7 @@ final class StaticRuntimePlanner
             }
 
             $arguments[] = ['kind' => 'service', 'id' => $argument->id];
-            if (!isset($seenDependencies[$argument->id])) {
-                $seenDependencies[$argument->id] = true;
-                $dependencies[] = $argument->id;
-            }
+            $dependencies[$argument->id] = $argument->id;
         }
 
         return [
@@ -292,7 +280,7 @@ final class StaticRuntimePlanner
             'lifetime' => $graph->definitionMetaFor($id)['lifetime'],
             'arguments' => $arguments,
             'properties' => [],
-            'dependencies' => $dependencies,
+            'dependencies' => array_values($dependencies),
         ];
     }
 
@@ -312,8 +300,7 @@ final class StaticRuntimePlanner
             return 'injection-off class has a configured default method';
         }
 
-        $constructor = $class->getConstructor();
-        if ($constructor !== null && $constructor->getNumberOfRequiredParameters() > 0) {
+        if (($class->getConstructor()?->getNumberOfRequiredParameters() ?? 0) > 0) {
             return 'injection-off class requires constructor parameters';
         }
 
@@ -334,13 +321,10 @@ final class StaticRuntimePlanner
      */
     private function hasRemainingDependency(array $plans, array $remaining, string $id): bool
     {
-        foreach ($plans[$id]['dependencies'] as $dependency) {
-            if (isset($remaining[$dependency])) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            $plans[$id]['dependencies'],
+            static fn(string $dependency): bool => isset($remaining[$dependency]),
+        );
     }
 
     /**
@@ -403,12 +387,15 @@ final class StaticRuntimePlanner
         ];
     }
 
-    /** @param array<int|string, mixed> $definition */
-    private function isCallableArrayDefinition(array $definition): bool
+    /**
+     * @param array<int|string, mixed> $definition
+     * @return class-string|null
+     */
+    private function callableArrayClass(array $definition): ?string
     {
-        return isset($definition[0])
-            && is_string($definition[0])
-            && class_exists($definition[0]);
+        $class = $definition[0] ?? null;
+
+        return is_string($class) && class_exists($class) ? $class : null;
     }
 
     /**
@@ -450,26 +437,18 @@ final class StaticRuntimePlanner
 
     /**
      * @param array<int|string, mixed> $definition
+     * @param class-string $className
      * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|InvocationPlan|string
      * @throws \ReflectionException
      */
-    private function planArrayDefinition(DefinitionGraph $graph, string $id, array $definition): array|string
+    private function planArrayDefinition(DefinitionGraph $graph, string $id, array $definition, string $className): array|string
     {
-        $className = $definition[0] ?? null;
-        if (!is_string($className) || !class_exists($className)) {
-            return 'array definition requires the dynamic runtime';
-        }
-
+        $class = ReflectionResource::getClassReflection($className);
         $methodName = $definition[1] ?? null;
-        if (!is_string($methodName)) {
-            return $this->classPlan(
-                $graph,
-                $id,
-                ReflectionResource::getClassReflection($className),
-            );
-        }
 
-        return $this->invocationPlan($graph, $id, ReflectionResource::getClassReflection($className), $methodName);
+        return is_string($methodName)
+            ? $this->invocationPlan($graph, $id, $class, $methodName)
+            : $this->classPlan($graph, $id, $class);
     }
 
     /**
@@ -510,8 +489,8 @@ final class StaticRuntimePlanner
             return $this->valuePlan($graph, $id, $definition->value, true)
                 ?? 'literal value requires the frozen dynamic fallback';
         }
-        if (is_array($definition) && $this->isCallableArrayDefinition($definition)) {
-            return $this->planArrayDefinition($graph, $id, $definition);
+        if (is_array($definition) && ($className = $this->callableArrayClass($definition)) !== null) {
+            return $this->planArrayDefinition($graph, $id, $definition, $className);
         }
 
         $valuePlan = $this->valuePlan($graph, $id, $definition);
@@ -605,7 +584,7 @@ final class StaticRuntimePlanner
             ];
         }
         if (!BoundedValueInspector::isScalarNullArray($definition)
-            || (!$literal && is_array($definition) && $this->isCallableArrayDefinition($definition))
+            || (!$literal && is_array($definition) && $this->callableArrayClass($definition) !== null)
         ) {
             return null;
         }
