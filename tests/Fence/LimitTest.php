@@ -61,3 +61,27 @@ test('clearInstances preserves an override while reset restores the declared lim
     expect(fn() => LimitTraitTest::instance('three'))
         ->toThrow(LimitExceededException::class);
 });
+
+final class LegacyLimitConstantConsumer
+{
+    use Limit;
+
+    public const FENCE_KEYED = true;
+    public const FENCE_LIMIT = 2;
+}
+
+test('preserves composition with existing untyped limit constants', function (): void {
+    LegacyLimitConstantConsumer::reset();
+
+    try {
+        $first = LegacyLimitConstantConsumer::instance('first');
+        $second = LegacyLimitConstantConsumer::instance('second');
+
+        expect($first)->not->toBe($second)
+            ->and(LegacyLimitConstantConsumer::countInstances())->toBe(2)
+            ->and(fn () => LegacyLimitConstantConsumer::instance('third'))
+            ->toThrow(LimitExceededException::class);
+    } finally {
+        LegacyLimitConstantConsumer::reset();
+    }
+});

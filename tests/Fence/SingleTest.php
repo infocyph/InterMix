@@ -26,3 +26,24 @@ test('it clears the singleton instance', function () {
 
     expect(SingleTraitTest::countInstances())->toBe(0);
 });
+
+final class LegacySingleConstantConsumer
+{
+    use Single;
+
+    public const FENCE_KEYED = false;
+    public const FENCE_LIMIT = 1;
+}
+
+test('preserves composition with existing untyped singleton constants', function (): void {
+    LegacySingleConstantConsumer::reset();
+
+    try {
+        $first = LegacySingleConstantConsumer::instance('first');
+
+        expect(LegacySingleConstantConsumer::instance('second'))->toBe($first)
+            ->and(LegacySingleConstantConsumer::countInstances())->toBe(1);
+    } finally {
+        LegacySingleConstantConsumer::reset();
+    }
+});
