@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Fiber;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
+use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
 final class ExecutionContextScopedLeaf {}
@@ -15,7 +16,7 @@ final class ExecutionContextScopedLeaf {}
  *   b: array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf}
  * }
  */
-function interleaveExecutionContextScopes(object $container): array
+function interleaveExecutionContextScopes(RuntimeContainerInterface $container): array
 {
     $seedA = new ExecutionContextScopedLeaf();
     $seedB = new ExecutionContextScopedLeaf();
@@ -61,7 +62,7 @@ function interleaveExecutionContextScopes(object $container): array
  *   b: array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf, ExecutionContextScopedLeaf}
  * }
  */
-function interleaveNestedExecutionContextScopes(object $container): array
+function interleaveNestedExecutionContextScopes(RuntimeContainerInterface $container): array
 {
     $fiberA = new Fiber(static function () use ($container): array {
         testEnterScope($container, 'request');
@@ -109,7 +110,7 @@ function interleaveNestedExecutionContextScopes(object $container): array
 }
 
 /** @return array{mixed, mixed} */
-function interleaveNullableExecutionContextSeeds(object $container): array
+function interleaveNullableExecutionContextSeeds(RuntimeContainerInterface $container): array
 {
     $seedB = new ExecutionContextScopedLeaf();
 
@@ -140,13 +141,13 @@ function interleaveNullableExecutionContextSeeds(object $container): array
 }
 
 /** @return array{ExecutionContextScopedLeaf, ExecutionContextScopedLeaf} */
-function executionContextThrowableCleanup(object $container): array
+function executionContextThrowableCleanup(RuntimeContainerInterface $container): array
 {
     $fiber = new Fiber(static function () use ($container): array {
         $first = null;
 
         try {
-            $container->withinScope('request', static function (object $activeContainer) use (&$first): never {
+            $container->withinScope('request', static function (RuntimeContainerInterface $activeContainer) use (&$first): never {
                 $first = $activeContainer->get('leaf');
 
                 throw new RuntimeException('expected scope failure');
@@ -169,7 +170,7 @@ function executionContextThrowableCleanup(object $container): array
 }
 
 /** @return array<int, ExecutionContextScopedLeaf> */
-function repeatedExecutionContextScopeRoots(object $container, int $iterations = 32): array
+function repeatedExecutionContextScopeRoots(RuntimeContainerInterface $container, int $iterations = 32): array
 {
     $resolved = [];
     for ($i = 0; $i < $iterations; ++$i) {
