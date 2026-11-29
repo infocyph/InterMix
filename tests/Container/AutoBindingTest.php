@@ -120,6 +120,11 @@ final class AutoBoundInstanceMethod
 
 final class AutoBoundPrivateMethod
 {
+    public static function create(mixed $value): self
+    {
+        return self::fromBoundValue($value);
+    }
+
     private static function fromBoundValue(mixed $value): self
     {
         return $value instanceof self ? $value : new self();
@@ -267,6 +272,11 @@ it('propagates conversion failures instead of silently autowiring another object
     expect(fn(): mixed => $runtime->invoke(static fn(AutoBoundWrongResult $logger) => $logger, ['logger' => 32]))
         ->toThrow(ContainerException::class, 'must return an instance');
 })->with(['dynamic', 'compiled', 'prevalidated']);
+
+it('allows private conversion helpers only through explicit class-owned factories', function (): void {
+    $instance = AutoBoundPrivateMethod::create(32);
+    expect(AutoBoundPrivateMethod::create($instance))->toBe($instance);
+});
 
 it('rejects invalid conversion method contracts', function (string $class) {
     $runtime = new ContainerBuilder()->enableAutoBind()->build();

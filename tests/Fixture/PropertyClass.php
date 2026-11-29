@@ -20,7 +20,7 @@ final class PropertyClass extends ParentPropertyClass
     private string $nothing = '';
 
     #[Inject]
-    private ?ClassA $classA = null;
+    private ?ClassA $classA;
 
     #[Inject('db.host')]
     private string $something = '';
@@ -30,6 +30,12 @@ final class PropertyClass extends ParentPropertyClass
 
     #[Inject(strtotime: ['last monday', 1678786990])]
     private int $yesterdayFromADate = 0;
+
+    public function __construct(bool $initialize = false)
+    {
+        parent::__construct();
+        $this->classA = $initialize ? new ClassA() : null;
+    }
 
     public function __get(string $key): mixed
     {

@@ -24,8 +24,11 @@ use Psr\Cache\InvalidArgumentException;
 use ReflectionException;
 use Throwable;
 
-/** @implements ArrayAccess<string, mixed> */
-class DefinitionManager implements ArrayAccess
+/**
+ * @implements ArrayAccess<string, mixed>
+ * @internal
+ */
+final class DefinitionManager implements ArrayAccess
 {
     use ManagerProxy;
 

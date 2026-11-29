@@ -378,23 +378,23 @@ it('factory binding is deferred until lifetime selection', function () {
         ->and($repo->getDefinitionLifetime('factory.db'))->toBe(LifetimeEnum::Scoped);
 });
 
-it('offers the same sugar directly on DefinitionManager', function () {
+it('offers the same sugar directly on DefinitionManager', function (string $objectId, string $valueId) {
     $c = new ConfigurationContainer(uniqid('mp_'));
     $def = $c->definitions();
 
     // (1) property assignment on the manager
-    $def->__set('fooSvc', fn(): stdClass => new stdClass());
+    $def->{$objectId} = fn(): stdClass => new stdClass();
 
     // (2) array assignment
-    $def['barSvc'] = fn(): string => 'BAR';
+    $def[$valueId] = fn(): string => 'BAR';
 
     // ------------- resolve through *container* -------------
-    expect($c->get('fooSvc'))
+    expect($c->get($objectId))
         ->toBeInstanceOf(stdClass::class)
-        ->and($c->get('barSvc'))->toBe('BAR')
-        ->and($def('fooSvc'))->toBe($c->get('fooSvc'))
-        ->and($def->__get('barSvc'))->toBe('BAR')
-        ->and($def['fooSvc'])->toBeInstanceOf(stdClass::class);
+        ->and($c->get($valueId))->toBe('BAR')
+        ->and($def($objectId))->toBe($c->get($objectId))
+        ->and($def->{$valueId})->toBe('BAR')
+        ->and($def[$objectId])->toBeInstanceOf(stdClass::class);
 
     // ------------- resolve directly through manager -------------
     // ArrayAccess on manager
@@ -408,7 +408,7 @@ it('offers the same sugar directly on DefinitionManager', function () {
 
     expect($result)->toBe($c)
         ->and($c->get('answer'))->toBe(42);
-});
+})->with([['fooSvc', 'barSvc'], ['service.object', 'service.value']]);
 
 it('generates a preload list', function () {
     $c = new ConfigurationContainer('intermix');

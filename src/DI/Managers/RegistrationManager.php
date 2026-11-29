@@ -15,8 +15,9 @@ use Infocyph\InterMix\Exceptions\ContainerException;
  * Handles registering closures, classes, methods, and properties.
  *
  * @implements ArrayAccess<string, mixed>
+ * @internal
  */
-class RegistrationManager implements ArrayAccess
+final class RegistrationManager implements ArrayAccess
 {
     use ManagerProxy;
 

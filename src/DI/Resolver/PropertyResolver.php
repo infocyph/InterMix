@@ -14,11 +14,10 @@ use ReflectionException;
 use ReflectionNamedType;
 use ReflectionProperty;
 
-class PropertyResolver
+/** @internal */
+final class PropertyResolver
 {
     private const int PROPERTY_PLAN_CACHE_LIMIT = 1024;
-
-    private ClassResolver $classResolver;
 
     /** @var array<string, array{properties: list<ReflectionProperty>, attributed: bool}> */
     private array $propertyPlanCache = [];
@@ -28,6 +27,7 @@ class PropertyResolver
      */
     public function __construct(
         private readonly Repository $repository,
+        private readonly ClassResolver $classResolver,
     ) {}
 
     /**
@@ -89,14 +89,6 @@ class PropertyResolver
         if ($value !== AttributeResolution::Unresolved) {
             $property->setValue($property->isStatic() ? null : $instance, $value);
         }
-    }
-
-    /**
-     * Complete the resolver wiring used to construct property injection dependencies.
-     */
-    public function setClassResolverInstance(ClassResolver $classResolver): void
-    {
-        $this->classResolver = $classResolver;
     }
 
     /**

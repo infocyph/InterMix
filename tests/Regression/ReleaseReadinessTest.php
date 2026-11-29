@@ -500,12 +500,12 @@ it('locks attribute resolver resolver hook and option mutation', function () {
         ->toThrow(ContainerException::class);
 });
 
-it('does not expose private Container methods through magic calls', function () {
+it('does not expose private or missing Container methods through magic calls', function (string $method) {
     $container = releaseContainer('proxy');
 
-    $method = 'parseClassMethodParts';
-    expect(is_callable([$container, $method]))->toBeFalse();
-});
+    expect(is_callable([$container, $method]))->toBeFalse()
+        ->and(fn(): mixed => $container->{$method}('strlen', '::'))->toThrow(Error::class);
+})->with(['parseClassMethodParts', 'missingMethod']);
 
 it('enforces explicit and bounded Closure deserialization', function () {
     $payload = ClosureSerializer::serialize(static fn() => 'safe');

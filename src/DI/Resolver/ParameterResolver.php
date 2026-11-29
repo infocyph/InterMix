@@ -27,7 +27,8 @@ use ReflectionNamedType;
 use ReflectionParameter;
 use ReflectionUnionType;
 
-class ParameterResolver
+/** @internal */
+final class ParameterResolver
 {
     use ResolvesAssociativeParameters;
     use ResolvesNumericAndVariadicParameters;
@@ -48,8 +49,6 @@ class ParameterResolver
 
     private readonly InvocationManager $invocationManager;
 
-    private ClassResolver $classResolver;
-
     /** @var array<string, array<int, ReflectionAttribute<Inject>>> */
     private array $injectCache = [];
 
@@ -65,8 +64,10 @@ class ParameterResolver
     /**
      * Reuse the container's invocation guard while resolving reflected parameter dependencies.
      */
-    public function __construct(private readonly Repository $repository)
-    {
+    public function __construct(
+        private readonly Repository $repository,
+        private readonly ClassResolver $classResolver,
+    ) {
         $this->invocationManager = ContainerAccess::invocationManager($repository->container());
     }
 
@@ -261,14 +262,6 @@ class ParameterResolver
     public function resolveContextualDependency(string $consumer, ReflectionClass $dependency): mixed
     {
         return $this->resolveContextualBinding($consumer, $dependency->getName());
-    }
-
-    /**
-     * Complete the resolver wiring used for autowired class dependencies.
-     */
-    public function setClassResolverInstance(ClassResolver $classResolver): void
-    {
-        $this->classResolver = $classResolver;
     }
 
     /**

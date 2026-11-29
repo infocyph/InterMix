@@ -40,24 +40,24 @@ it('unless() executes only on falsy', function () {
 });
 
 /* zero-argument proxy capture ------------------------------------ */
-it('proxy captures property for condition', function () {
+it('proxy captures property for condition', function (string $property, bool|string $value) {
     $u = new UserStub();
-    $u->active = true;
+    $u->{$property} = $value;
     $proxy = testRequireInstance($u->when(), ConditionalProxy::class);
-    $captured = testRequireInstance($proxy->__get('active'), ConditionalProxy::class);
+    $captured = testRequireInstance($proxy->{$property}, ConditionalProxy::class);
     expect($captured->__call('activate', []))->toBe($u);
-});
+})->with([['active', true], ['status', 'ready']]);
 
-it('proxy captures method for condition', function () {
+it('proxy captures method for condition', function (string $property, bool|string $value, bool|string $initial) {
     $u = new UserStub();
     $proxy = testRequireInstance($u->when(), ConditionalProxy::class);
     $captured = testRequireInstance($proxy->__call('isActive', []), ConditionalProxy::class);
-    $captured->__set('status', 'ok');
-    expect($u->status)->toBe('');       // isActive()==false so branch skipped
+    $captured->{$property} = $value;
+    expect($u->{$property})->toBe($initial);
 
     $u->activate();
     $active = testRequireInstance($u->when(), ConditionalProxy::class);
     $active = testRequireInstance($active->__call('isActive', []), ConditionalProxy::class);
-    $active->__set('status', 'ok');
-    expect($u->status)->toBe('ok');
-});
+    $active->{$property} = $value;
+    expect($u->{$property})->toBe($value);
+})->with([['status', 'ok', ''], ['active', false, false]]);

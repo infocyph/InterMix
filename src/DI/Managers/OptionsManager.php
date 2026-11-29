@@ -19,8 +19,9 @@ use Infocyph\InterMix\Exceptions\ContainerException;
  * Optionally environment / debug toggles if you want them all in one place.
  *
  * @implements ArrayAccess<string, mixed>
+ * @internal
  */
-class OptionsManager implements ArrayAccess
+final class OptionsManager implements ArrayAccess
 {
     use ManagerProxy;
 

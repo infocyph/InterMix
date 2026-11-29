@@ -11,6 +11,7 @@ final class NotificationService
     #[Inject(FileLogger::class)]
     public ?LoggerInterface $logger = null;
 
+    /** @throws \LogicException */
     public function notify(string $message): void
     {
         if ($this->logger === null) {

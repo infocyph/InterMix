@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\DI\Internal;
 
-use Infocyph\InterMix\DI\Invoker\InjectedCall;
+use Infocyph\InterMix\DI\Resolver\ClassResolver;
 use Infocyph\InterMix\DI\Resolver\ParameterResolver;
 use Infocyph\InterMix\DI\Resolver\PropertyResolver;
 use Infocyph\InterMix\DI\Resolver\Repository;
@@ -22,9 +22,7 @@ final readonly class RuntimeIslandResolver
      */
     public function __construct(private Repository $repository)
     {
-        [$classResolver, $this->parameterResolver] = new InjectedCall($repository)->reflectionResolvers();
-        $this->propertyResolver = new PropertyResolver($repository);
-        $this->propertyResolver->setClassResolverInstance($classResolver);
+        [$this->parameterResolver, $this->propertyResolver] = new ClassResolver($repository)->reflectionResolvers();
     }
 
     /**

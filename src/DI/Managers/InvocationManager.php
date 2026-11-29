@@ -21,8 +21,9 @@ use ReflectionException;
 
 /**
  * Handles get(), has(), getReturn(), call(), make().
+ * @internal
  */
-class InvocationManager
+final class InvocationManager
 {
     /** @var array<int|string, list<LifetimeEnum>> */
     private array $lifetimeStacks = [];

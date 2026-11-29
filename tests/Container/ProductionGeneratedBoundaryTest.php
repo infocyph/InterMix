@@ -25,6 +25,11 @@ final class GeneratedBoundaryTarget
 /** Exercise the base ABI used by emitted classes, independently of source generation. */
 final class GeneratedBoundaryRuntime extends ProductionContainer
 {
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[\Override]
     public function get(string $id): mixed
     {

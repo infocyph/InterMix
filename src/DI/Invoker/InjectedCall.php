@@ -9,7 +9,6 @@ use Infocyph\InterMix\DI\Internal\ClassResolution;
 use Infocyph\InterMix\DI\Resolver\ClassResolver;
 use Infocyph\InterMix\DI\Resolver\DefinitionResolver;
 use Infocyph\InterMix\DI\Resolver\ParameterResolver;
-use Infocyph\InterMix\DI\Resolver\PropertyResolver;
 use Infocyph\InterMix\DI\Resolver\Repository;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\ReflectionResource;
@@ -39,19 +38,10 @@ final readonly class InjectedCall
     ) {
         $this->parameterCountCache = new WeakMap();
         $this->definitionResolver = new DefinitionResolver($this->repository);
-        $this->parameterResolver = new ParameterResolver($this->repository);
-
-        $propertyResolver = new PropertyResolver($this->repository);
-
-        $this->classResolver = new ClassResolver(
-            $this->repository,
-            $this->parameterResolver,
-            $propertyResolver,
-        );
+        $this->classResolver = new ClassResolver($this->repository);
+        [$this->parameterResolver] = $this->classResolver->reflectionResolvers();
 
         $this->definitionResolver->setResolverInstance($this->classResolver, $this->parameterResolver);
-        $this->parameterResolver->setClassResolverInstance($this->classResolver);
-        $propertyResolver->setClassResolverInstance($this->classResolver);
     }
 
     /**

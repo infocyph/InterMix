@@ -12,9 +12,14 @@ use Infocyph\InterMix\Internal\ReflectionResource;
 use ReflectionClass;
 use ReflectionMethod;
 
-class ClassResolver
+/** @internal */
+final class ClassResolver
 {
     use TracksResolutionAncestry;
+
+    private readonly ParameterResolver $parameterResolver;
+
+    private readonly PropertyResolver $propertyResolver;
 
     /** @var array<int|string, array<int, string>> Tracing-only class ancestry by carrier. */
     private array $classStacks = [];
@@ -22,11 +27,17 @@ class ClassResolver
     /**
      * Share repository, parameter and property resolution state for reflected class construction.
      */
-    public function __construct(
-        private readonly Repository $repository,
-        private readonly ParameterResolver $parameterResolver,
-        private readonly PropertyResolver $propertyResolver,
-    ) {}
+    public function __construct(private readonly Repository $repository)
+    {
+        $this->parameterResolver = new ParameterResolver($repository, $this);
+        $this->propertyResolver = new PropertyResolver($repository, $this);
+    }
+
+    /** @return array{ParameterResolver, PropertyResolver} */
+    public function reflectionResolvers(): array
+    {
+        return [$this->parameterResolver, $this->propertyResolver];
+    }
 
     /**
      * Construct or reuse an instance and retain any requested post-construction method result
