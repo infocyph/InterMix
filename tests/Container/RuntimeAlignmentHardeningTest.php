@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
-use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+namespace Infocyph\InterMix\Tests\Container;
+
+use Fiber;
 use Infocyph\InterMix\DI\ContainerBuilder;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\ExecutionContext;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use RuntimeException;
+use stdClass;
 
 final class RuntimeAlignmentCompiledLeaf {}
 
@@ -41,11 +45,15 @@ it('keeps live Fiber carrier identities distinct', function () {
         $fiber = new Fiber(static function (): void {
             Fiber::suspend(ExecutionContext::id());
         });
-        $ids[] = $fiber->start();
+        $id = $fiber->start();
+        if (!is_string($id)) {
+            throw new RuntimeException('Expected a Fiber carrier identity.');
+        }
+        $ids[] = $id;
         $fibers[] = $fiber;
     }
 
-    expect(array_filter($ids, is_string(...)))->toHaveCount(64)
+    expect($ids)->toHaveCount(64)
         ->and(array_unique($ids))->toHaveCount(64);
 
     foreach ($fibers as $fiber) {
@@ -102,7 +110,7 @@ it('preserves compiled and fallback scoped identity after builder finalization',
         expect(fn() => $builder->value('late.value', 'blocked'))
             ->toThrow(ContainerException::class, 'ContainerBuilder is finalized');
 
-        $fiber = new Fiber(static fn(): array => $runtime->withinScopeContext(
+        $fiber = new Fiber(static fn(): mixed => $runtime->withinScopeContext(
             $context,
             static fn(RuntimeContainerInterface $active): array => [
                 $active->get('compiled'),
@@ -110,7 +118,11 @@ it('preserves compiled and fallback scoped identity after builder finalization',
             ],
         ));
         $fiber->start();
-        [$childCompiled, $childDynamic] = $fiber->getReturn();
+        $result = $fiber->getReturn();
+        if (!is_array($result) || !array_is_list($result) || count($result) !== 2) {
+            throw new RuntimeException('Expected both child scope results.');
+        }
+        [$childCompiled, $childDynamic] = $result;
 
         expect($childCompiled)->toBe($compiled)
             ->and($childDynamic)->toBe($dynamic);
@@ -156,10 +168,10 @@ it('keeps a finalized compiled graph immutable while a propagated child is attac
         testEnterScope($runtime, 'request');
         $context = $runtime->captureScopeContext();
 
-        $child = new Fiber(static fn(): RuntimeAlignmentCompiledLeaf => $runtime->withinScopeContext(
+        $child = new Fiber(static fn(): mixed => $runtime->withinScopeContext(
             $context,
             static function (RuntimeContainerInterface $active): RuntimeAlignmentCompiledLeaf {
-                $leaf = $active->get('compiled');
+                $leaf = testRequireInstance($active->get('compiled'), RuntimeAlignmentCompiledLeaf::class);
                 Fiber::suspend();
 
                 return $leaf;
