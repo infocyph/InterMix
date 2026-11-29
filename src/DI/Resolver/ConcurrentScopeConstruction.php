@@ -89,8 +89,8 @@ trait ConcurrentScopeConstruction
             }
         }
 
-        $scope = $this->currentScope;
-        if (!array_key_exists($id, $this->resolvedScoped[$scope] ?? [])) {
+        $scope = $this->getScope();
+        if ($scope === 'root' || !array_key_exists($id, $this->resolvedScoped[$scope] ?? [])) {
             return false;
         }
         $value = $this->resolvedScoped[$scope][$id];

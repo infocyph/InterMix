@@ -554,3 +554,26 @@ it('does not reset a sequential owner scope from a Fiber without its own scope',
         }
     }
 })->with(['dynamic', 'compiled']);
+
+it('does not expose or close a sequential scope from an idle dynamic Fiber', function (): void {
+    $container = ContainerBuilder::create()
+        ->autowire('leaf', ExecutionContextScopedLeaf::class, lifetime: LifetimeEnum::Scoped)
+        ->autowire('seeded', ExecutionContextScopedLeaf::class, lifetime: LifetimeEnum::Scoped)
+        ->build();
+    $seed = new ExecutionContextScopedLeaf();
+
+    $container->withinScope('request', static function (RuntimeContainerInterface $active) use ($seed): void {
+        $leaf = testRequireInstance($active->get('leaf'), ExecutionContextScopedLeaf::class);
+        $idle = new Fiber(static function () use ($active): void {
+            expect(fn(): mixed => $active->get('leaf'))
+                ->toThrow(\Infocyph\InterMix\Exceptions\ContainerException::class)
+                ->and(fn(): mixed => $active->get('seeded'))
+                ->toThrow(\Infocyph\InterMix\Exceptions\ContainerException::class);
+            testLeaveScope($active);
+        });
+        $idle->start();
+
+        expect($active->get('leaf'))->toBe($leaf)
+            ->and($active->get('seeded'))->toBe($seed);
+    }, ['seeded' => $seed]);
+});

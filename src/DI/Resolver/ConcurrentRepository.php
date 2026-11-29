@@ -224,13 +224,13 @@ final class ConcurrentRepository extends Repository
     public function leaveScope(): void
     {
         $store = $this->executionScopes;
-        if ($store instanceof ExecutionScopeStore) {
-            $context = $this->activeExecutionContext();
-            if ($context !== null) {
+        $context = $this->activeExecutionContext();
+        if ($context !== null) {
+            if ($store instanceof ExecutionScopeStore) {
                 $this->leaveExecutionScope($store, $context);
-
-                return;
             }
+
+            return;
         }
 
         $scope = $this->currentScope;

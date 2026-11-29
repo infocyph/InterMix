@@ -24,7 +24,7 @@ trait ConcurrentScopeLookup
             }
         }
 
-        if ($this->scopeSeeds === []) {
+        if ($this->scopeSeeds === [] || $this->activeExecutionContext() !== null) {
             return false;
         }
 
@@ -53,7 +53,9 @@ trait ConcurrentScopeLookup
             }
         }
 
-        return $this->resolvedScoped[$scope][$id] ?? null;
+        $value = $this->resolvedScoped[$scope][$id] ?? null;
+
+        return $value !== null && $this->activeExecutionContext() === null ? $value : null;
     }
 
     /**
@@ -69,7 +71,9 @@ trait ConcurrentScopeLookup
             }
         }
 
-        return $this->currentScope;
+        return $this->currentScope !== 'root' && $this->activeExecutionContext() !== null
+            ? 'root'
+            : $this->currentScope;
     }
 
     /**
@@ -87,7 +91,8 @@ trait ConcurrentScopeLookup
             }
         }
 
-        return array_key_exists($id, $this->resolvedScoped[$scope] ?? []);
+        return array_key_exists($id, $this->resolvedScoped[$scope] ?? [])
+            && $this->activeExecutionContext() === null;
     }
 
     /**
@@ -105,6 +110,6 @@ trait ConcurrentScopeLookup
             }
         }
 
-        return $this->scopeSeeds !== [];
+        return $this->scopeSeeds !== [] && $this->activeExecutionContext() === null;
     }
 }
