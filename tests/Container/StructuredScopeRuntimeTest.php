@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Fiber;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use RuntimeException;
+use stdClass;
 
 final class StructuredScopeLeaf {}
 
@@ -19,7 +23,7 @@ it('keeps nested child frames carrier-local while sharing the attached parent sc
     $parent = $container->get('leaf');
     $context = $container->captureScopeContext();
 
-    $child = static function () use ($container, $context): array {
+    $child = static function () use ($container, $context): mixed {
         return $container->withinScopeContext($context, static function (Container $active): array {
             testEnterScope($active, 'nested');
             $nested = $active->get('leaf');
@@ -56,10 +60,16 @@ it('keeps nested child frames carrier-local while sharing the attached parent sc
     $fiberA->resume();
     $fiberB->resume();
 
-    expect($fiberA->getReturn()[0])->toBe($nestedA)
-        ->and($fiberA->getReturn()[1])->toBe($parent)
-        ->and($fiberB->getReturn()[0])->toBe($nestedB)
-        ->and($fiberB->getReturn()[1])->toBe($parent);
+    $resultA = $fiberA->getReturn();
+    $resultB = $fiberB->getReturn();
+    if (!is_array($resultA) || !array_is_list($resultA) || count($resultA) !== 2
+        || !is_array($resultB) || !array_is_list($resultB) || count($resultB) !== 2) {
+        throw new RuntimeException('Expected two scope results from each carrier.');
+    }
+    expect($resultA[0])->toBe($nestedA)
+        ->and($resultA[1])->toBe($parent)
+        ->and($resultB[0])->toBe($nestedB)
+        ->and($resultB[1])->toBe($parent);
 
     testLeaveScope($container);
 });
@@ -76,10 +86,10 @@ it('rejects owner close while a child attachment is live without firing the owne
     $parent = $container->get('leaf');
     $context = $container->captureScopeContext();
 
-    $child = new Fiber(static fn(): StructuredScopeLeaf => $container->withinScopeContext(
+    $child = new Fiber(static fn(): mixed => $container->withinScopeContext(
         $context,
         static function (Container $active): StructuredScopeLeaf {
-            $leaf = $active->get('leaf');
+            $leaf = testRequireInstance($active->get('leaf'), StructuredScopeLeaf::class);
             Fiber::suspend();
 
             return $leaf;
@@ -118,16 +128,16 @@ it('fails deterministically when sibling carriers cold-resolve the same scoped s
     testEnterScope($container, 'request');
     $context = $container->captureScopeContext();
 
-    $first = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+    $first = new Fiber(static fn(): mixed => $container->withinScopeContext(
         $context,
-        static fn(Container $active): stdClass => $active->get('cold'),
+        static fn(Container $active): stdClass => testRequireInstance($active->get('cold'), stdClass::class),
     ));
     $first->start();
     expect($first->isSuspended())->toBeTrue();
 
-    $second = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+    $second = new Fiber(static fn(): mixed => $container->withinScopeContext(
         $context,
-        static fn(Container $active): stdClass => $active->get('cold'),
+        static fn(Container $active): stdClass => testRequireInstance($active->get('cold'), stdClass::class),
     ));
     expect(fn(): mixed => $second->start())
         ->toThrow(ContainerException::class, 'already being constructed by another execution carrier');
@@ -161,16 +171,16 @@ it('clears a failed scoped construction guard so a later carrier can retry', fun
     testEnterScope($container, 'request');
     $context = $container->captureScopeContext();
 
-    $first = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+    $first = new Fiber(static fn(): mixed => $container->withinScopeContext(
         $context,
-        static fn(Container $active): stdClass => $active->get('cold'),
+        static fn(Container $active): stdClass => testRequireInstance($active->get('cold'), stdClass::class),
     ));
     expect(fn(): mixed => $first->start())
         ->toThrow(ContainerException::class);
 
-    $second = new Fiber(static fn(): stdClass => $container->withinScopeContext(
+    $second = new Fiber(static fn(): mixed => $container->withinScopeContext(
         $context,
-        static fn(Container $active): stdClass => $active->get('cold'),
+        static fn(Container $active): stdClass => testRequireInstance($active->get('cold'), stdClass::class),
     ));
     $second->start();
 
@@ -231,7 +241,7 @@ it('resets an attached carrier by unwinding child frames and detaching without c
         });
 
         testEnterScope($container, 'independent');
-        $fresh = $container->get('leaf');
+        $fresh = testRequireInstance($container->get('leaf'), StructuredScopeLeaf::class);
         testLeaveScope($container);
 
         return $fresh;

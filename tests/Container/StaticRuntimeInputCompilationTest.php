@@ -57,6 +57,7 @@ final readonly class CompiledIndirectCapturingSingleton
 {
     public CompiledExecutionInput $input;
 
+    /** @throws RuntimeException */
     public function __construct(ContainerInterface $container, string $operation)
     {
         $runtime = testRequireInstance($container, RuntimeContainerInterface::class);
@@ -73,6 +74,7 @@ final readonly class CompiledInputCapturingSingleton
     /**
      * @throws \Psr\Container\NotFoundExceptionInterface
      * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws RuntimeException
      */
     public function __construct(ContainerInterface $container)
     {
@@ -89,6 +91,25 @@ function loadInputArtifact(string $loader, string $path, array $report): Product
     return $loader === 'compiled'
         ? ContainerBuilder::loadProductionArtifact($path, $report['graph'])
         : new StaticRuntimeGenerator()->loadPrevalidated($path, $report['digest']);
+}
+
+/**
+ * @return array<int|string, mixed>
+ * @throws RuntimeException
+ * @throws \JsonException
+ */
+function readInputManifest(string $path): array
+{
+    $contents = file_get_contents($path);
+    if ($contents === false) {
+        throw new RuntimeException('Unable to read the input artifact manifest.');
+    }
+    $manifest = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+    if (!is_array($manifest)) {
+        throw new RuntimeException('Expected an input artifact manifest array.');
+    }
+
+    return $manifest;
 }
 
 beforeEach(function () {
@@ -115,6 +136,7 @@ afterEach(function () {
         RecursiveIteratorIterator::CHILD_FIRST,
     );
     foreach ($entries as $entry) {
+        $entry = testRequireInstance($entry, \SplFileInfo::class);
         $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
     }
     rmdir($root);
@@ -122,7 +144,7 @@ afterEach(function () {
 
 it('loads declared inputs and their dependants without a builder or release identity', function (string $loader) {
     $runtime = loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report));
-    $manifest = json_decode(file_get_contents(dirname(testRequireCompilationReport($this->report)['artifact']) . '/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+    $manifest = readInputManifest(dirname(testRequireCompilationReport($this->report)['artifact']) . '/manifest.json');
 
     expect(testRequireCompilationReport($this->report)['compiled'])->toContain(CompiledExecutionInput::class, CompiledInputConsumer::class, 'execution', 'nullable')
         ->and(testRequireCompilationReport($this->report)['skipped'])->toBe([])
@@ -143,6 +165,9 @@ it('loads declared inputs and their dependants without a builder or release iden
 })->with(['compiled', 'prevalidated']);
 
 it('preserves declared input selection for compound dependencies', function (string $loader, string $consumer) {
+    if ($consumer !== CompiledUnionInputConsumer::class && $consumer !== CompiledIntersectionInputConsumer::class) {
+        throw new RuntimeException('Unexpected compound consumer fixture.');
+    }
     $builder = ContainerBuilder::create(uniqid('compound_input_'))
         ->input(CompiledCompoundInput::class)
         ->autowire($consumer, $consumer, lifetime: LifetimeEnum::Scoped);
@@ -152,7 +177,7 @@ it('preserves declared input selection for compound dependencies', function (str
 
     expect($report['skipped'])->toBe([]);
     $runtime->withinScope('request', function (RuntimeContainerInterface $active) use ($consumer, $input): void {
-        expect($active->get($consumer)->input)->toBe($input);
+        expect(testRequireInstance($active->get($consumer), $consumer)->input)->toBe($input);
     }, [CompiledCompoundInput::class => $input]);
     expect(fn(): mixed => $runtime->withinScope('request', fn(RuntimeContainerInterface $active): mixed => $active->get($consumer)))
         ->toThrow(ContainerException::class, 'was not supplied');
@@ -174,14 +199,20 @@ it('proves autowire declarations and contextual service references for compound 
 
 it('rejects validly shaped manifest mutations through the immutable build identity', function (string $loader, string $field) {
     $path = dirname(testRequireCompilationReport($this->report)['artifact']) . '/manifest.json';
-    $manifest = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+    $manifest = readInputManifest($path);
+    $fallback = $manifest['fallback'] ?? null;
+    if (!is_array($fallback)) {
+        throw new RuntimeException('Expected fallback metadata.');
+    }
     match ($field) {
         'compiled' => $manifest['compiled'] = [],
         'skipped' => $manifest['skipped'] = ['hidden' => 'unsupported'],
-        'fallback' => $manifest['fallback']['required'] = true,
-        'identity' => $manifest['fallback']['identity_required'] = true,
+        'fallback' => $fallback['required'] = true,
+        'identity' => $fallback['identity_required'] = true,
         'environment' => $manifest['environment'] = 'tampered',
+        default => throw new RuntimeException('Unexpected manifest mutation.'),
     };
+    $manifest['fallback'] = $fallback;
     file_put_contents($path, json_encode($manifest, JSON_THROW_ON_ERROR));
     expect(fn() => loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report)))
         ->toThrow(ContainerException::class, 'build identity');
@@ -380,6 +411,7 @@ it('shares declared input seeds only through an explicitly attached scope contex
 
         return $context;
     }, [CompiledExecutionInput::class => $input]);
+    $context = testRequireInstance($context, \Infocyph\InterMix\DI\ScopeContext::class);
     expect(fn(): mixed => $runtime->withinScopeContext($context, static fn(RuntimeContainerInterface $active): mixed => $active->get(CompiledExecutionInput::class)))
         ->toThrow(ContainerException::class, 'no longer active');
 })->with(['compiled', 'prevalidated']);
@@ -442,8 +474,12 @@ it('loads and seeds an input artifact in a fresh process with no source graph', 
         $value = $runtime->withinScope('job', static fn($active) => $active->get('nullable'), ['nullable' => 'fresh']);
         fwrite(STDOUT, $value);
         PHP;
+    $autoload = realpath(__DIR__ . '/../../vendor/autoload.php');
+    if ($autoload === false) {
+        throw new RuntimeException('Unable to locate the autoloader.');
+    }
     $process = new Process([
-        PHP_BINARY, '-r', $code, realpath(__DIR__ . '/../../vendor/autoload.php'), $this->path,
+        PHP_BINARY, '-r', $code, $autoload, $this->path,
         testRequireCompilationReport($this->report)[$loader === 'compiled' ? 'graph' : 'digest'], $loader,
     ]);
     $process->run();
@@ -453,7 +489,7 @@ it('loads and seeds an input artifact in a fresh process with no source graph', 
 
 it('rejects manifest tampering and incompatible artifact versions with native inputs', function (string $loader, string $field, mixed $value) {
     $manifestPath = dirname(testRequireCompilationReport($this->report)['artifact']) . '/manifest.json';
-    $manifest = json_decode(file_get_contents($manifestPath), true, flags: JSON_THROW_ON_ERROR);
+    $manifest = readInputManifest($manifestPath);
     $manifest[$field] = $value;
     file_put_contents($manifestPath, json_encode($manifest, JSON_THROW_ON_ERROR));
     expect(fn() => loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report)))->toThrow(ContainerException::class);
@@ -491,6 +527,7 @@ it('preserves fallback and matching release identity requirements for dynamic fa
         'resolving' => $builder->onResolving(CompiledExecutionInput::class, static fn() => null),
         'resolved' => $builder->onResolved(CompiledExecutionInput::class, static fn() => null),
         'scope-leave' => $builder->onScopeLeave('request', static fn() => null),
+        default => throw new RuntimeException('Unexpected hybrid fixture feature.'),
     };
     $report = $builder->compile($this->path);
     expect(fn() => ContainerBuilder::loadProductionArtifact($this->path, $report['graph']))
