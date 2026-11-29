@@ -40,7 +40,7 @@ final class MethodRuntimeParameterInvocation
 
 final class MethodVariadicInvocation
 {
-    /** @return list<string> */
+    /** @return array<int|string, string> */
     public function run(string ...$labels): array
     {
         return $labels;
@@ -93,13 +93,13 @@ it('compiles deterministic constructor arguments through the canonical graph', f
             ['label' => 'compiled-constructor'],
         );
 
-    $development = $builder->build()->get(MethodRegisteredConstructor::class);
+    $development = testRequireInstance($builder->build()->get(MethodRegisteredConstructor::class), MethodRegisteredConstructor::class);
     $path = methodCompilationArtifactPath();
 
     try {
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
-        $service = $runtime->get(MethodRegisteredConstructor::class);
+        $service = testRequireInstance($runtime->get(MethodRegisteredConstructor::class), MethodRegisteredConstructor::class);
 
         expect($report['compiled'])->toContain(MethodRegisteredConstructor::class)
             ->and($development->label)->toBe('compiled-constructor')
@@ -121,7 +121,7 @@ it('invokes instance methods with injection and caller overrides in both runtime
 
     $development = $builder->build();
     $developmentResult = $development->invoke(
-        [$development->make(MethodRuntimeParameterInvocation::class), 'run'],
+        [testRequireInstance($development->make(MethodRuntimeParameterInvocation::class), MethodRuntimeParameterInvocation::class), 'run'],
         ['label' => 'runtime-named'],
     );
     $path = methodCompilationArtifactPath();
@@ -130,14 +130,20 @@ it('invokes instance methods with injection and caller overrides in both runtime
         $builder->compile($path);
         $runtime = $builder->production($path);
         $named = $runtime->invoke(
-            [$runtime->make(MethodRuntimeParameterInvocation::class), 'run'],
+            [testRequireInstance($runtime->make(MethodRuntimeParameterInvocation::class), MethodRuntimeParameterInvocation::class), 'run'],
             ['label' => 'runtime-named'],
         );
         $override = new MethodCompiledDependency();
         $positional = $runtime->invoke(
-            [$runtime->make(MethodRuntimeParameterInvocation::class), 'run'],
+            [testRequireInstance($runtime->make(MethodRuntimeParameterInvocation::class), MethodRuntimeParameterInvocation::class), 'run'],
             [0 => $override, 1 => 'runtime-positional'],
         );
+
+        if (!is_array($developmentResult) || !array_is_list($developmentResult) || count($developmentResult) !== 2
+            || !is_array($named) || !array_is_list($named) || count($named) !== 2
+        ) {
+            throw new RuntimeException('Expected the dependency and label invocation results.');
+        }
 
         expect($developmentResult[1])->toBe('runtime-named')
             ->and($named[0])->toBe($runtime->get(MethodCompiledDependency::class))
@@ -163,7 +169,7 @@ it('invokes static and variadic callables explicitly', function () {
 
         $runtime->invoke([MethodStaticInvocation::class, 'boot'], ['label' => 'compiled-static']);
         $variadic = $runtime->invoke(
-            [$runtime->get(MethodVariadicInvocation::class), 'run'],
+            [testRequireInstance($runtime->get(MethodVariadicInvocation::class), MethodVariadicInvocation::class), 'run'],
             ['first', 'second'],
         );
 
@@ -188,11 +194,12 @@ it('does not infer post-construction methods', function () {
     try {
         $builder->compile($path);
         $runtime = $builder->production($path);
-        $registered = $runtime->get(MethodRegisteredInvocation::class);
-        $callOn = $runtime->get(MethodCallOnInvocation::class);
+        $registered = testRequireInstance($runtime->get(MethodRegisteredInvocation::class), MethodRegisteredInvocation::class);
+        $callOn = testRequireInstance($runtime->get(MethodCallOnInvocation::class), MethodCallOnInvocation::class);
 
-        expect(method_exists($builder, 'registerMethod'))->toBeFalse()
-            ->and(method_exists($builder, 'setDefaultMethod'))->toBeFalse()
+        $reflection = new ReflectionClass($builder);
+        expect($reflection->hasMethod('registerMethod'))->toBeFalse()
+            ->and($reflection->hasMethod('setDefaultMethod'))->toBeFalse()
             ->and($registered->calls)->toBe(0)
             ->and($callOn->dependency)->toBeNull();
 

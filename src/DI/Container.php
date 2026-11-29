@@ -76,7 +76,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Capture a verbose resolution trace and restore the prior tracing settings after errors.
      *
-     * @return array<int|string, mixed>
+     * @return array<int, array{ts: string, level: string, msg: string, ctx: array<int|string, mixed>, file: ?string, line: int, Δus: int}>
      */
     public function debug(string $id): array
     {
@@ -399,7 +399,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Return the traced dependency graph, optionally resolving an entry before exporting.
      *
-     * @return array<string, mixed>
+     * @return array{nodes: array<int, string>, edges: array<int, array{from: string, to: string, type: string, count: int}>}
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Throwable
@@ -425,7 +425,7 @@ class Container implements RuntimeContainerInterface
     /**
      * Resolve all entries currently associated with the tag.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Throwable

@@ -176,7 +176,7 @@ final class ConfigurationContainer extends Container
     /**
      * Return the traced dependency graph, optionally resolving an entry before exporting.
      *
-     * @return array<string, mixed>
+     * @return array{nodes: array<int, string>, edges: array<int, array{from: string, to: string, type: string, count: int}>}
      */
     #[\Override]
     public function exportGraph(?string $warmFromId = null, bool $clear = false): array
@@ -196,7 +196,7 @@ final class ConfigurationContainer extends Container
     /**
      * Resolve all entries currently associated with the tag.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     #[\Override]
     public function findByTag(string $tag): array

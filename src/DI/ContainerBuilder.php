@@ -332,7 +332,7 @@ final class ContainerBuilder
     /**
      * Build an isolated runtime and export its optionally warmed dependency trace.
      *
-     * @return array<string, mixed>
+     * @return array{nodes: array<int, string>, edges: array<int, array{from: string, to: string, type: string, count: int}>}
      * @throws \Exception
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException

@@ -31,7 +31,7 @@ final class ContainerAccess extends Container
     /**
      * Export the container's dependency trace without exposing mutation APIs publicly.
      *
-     * @return array<string, mixed>
+     * @return array{nodes: array<int, string>, edges: array<int, array{from: string, to: string, type: string, count: int}>}
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Throwable

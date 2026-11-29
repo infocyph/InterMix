@@ -107,12 +107,12 @@ final class DebugTracer
         $nodes = [];
 
         foreach ($edges as $edge) {
-            $nodes[$edge['from']] = true;
-            $nodes[$edge['to']] = true;
+            $nodes[$edge['from']] = $edge['from'];
+            $nodes[$edge['to']] = $edge['to'];
         }
 
         $graph = [
-            'nodes' => array_keys($nodes),
+            'nodes' => array_values($nodes),
             'edges' => $edges,
         ];
 

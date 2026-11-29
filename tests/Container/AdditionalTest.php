@@ -250,8 +250,9 @@ it('switches concrete by environment', function () {
 
     $gw = $c->make(PaymentGateway::class);
 
-    expect($gw)->toBeInstanceOf(StripeGateway::class)
-        ->and($gw->pay(10))->toBe('stripe:10');
+    expect($gw)->toBeInstanceOf(StripeGateway::class);
+    $gateway = testRequireInstance($gw, StripeGateway::class);
+    expect($gateway->pay(10))->toBe('stripe:10');
 });
 
 it('defers initialisation when lazy-loading is enabled', function () {
@@ -370,7 +371,7 @@ it('factory binding is deferred until lifetime selection', function () {
 
     $pending = $c->factory(
         'factory.db',
-        static fn(Container $container): stdClass => $container->get(stdClass::class),
+        static fn(Container $container): stdClass => testRequireInstance($container->get(stdClass::class), stdClass::class),
     );
 
     expect($repo->hasFunctionReference('factory.db'))->toBeFalse();
@@ -482,14 +483,14 @@ it('resolves findByTag() eagerly and tagged() lazily', function () {
     $resolved = $c->findByTag('event.eager');
     expect($eagerBuilt)->toBe(1)
         ->and($resolved['event.eager'])->toBeInstanceOf(TaggedListener::class)
-        ->and($resolved['event.eager']->handle($event))->toBe('eager:' . TagEvent::class);
+        ->and(testRequireInstance($resolved['event.eager'], TaggedListener::class)->handle($event))->toBe('eager:' . TagEvent::class);
 
     $lazyResolvers = $c->tagged('event.lazy');
     expect($lazyBuilt)->toBe(0);
 
     foreach ($lazyResolvers as $listener) {
         expect($listener)->toBeInstanceOf(TaggedListener::class)
-            ->and($listener->handle($event))->toBe('lazy:' . TagEvent::class);
+            ->and(testRequireInstance($listener, TaggedListener::class)->handle($event))->toBe('lazy:' . TagEvent::class);
     }
 
     expect($lazyBuilt)->toBe(1);
@@ -504,16 +505,16 @@ it('lets me wire and use services in one-liners', function () {
     // the manager can re-use them transparently
     $def = $c->definitions();
     $def->bind('greeter', function () use ($c) {
-        $c->get('logger')->log('greeted');
+        testRequireInstance($c->get('logger'), DummyLogger::class)->log('greeted');
 
-        return 'Hello @ ' . $c->get('now')->format('c');
+        return 'Hello @ ' . testRequireInstance($c->get('now'), DateTimeImmutable::class)->format('c');
     });
 
     $msg = $c->get('greeter');
 
     expect($msg)
         ->toStartWith('Hello @ ')
-        ->and($c->get('logger')->records)->toHaveCount(1);
+        ->and(testRequireInstance($c->get('logger'), DummyLogger::class)->records)->toHaveCount(1);
 });
 
 it('applies environment-scoped lifetime/tag overrides', function () {
@@ -533,7 +534,7 @@ it('applies environment-scoped lifetime/tag overrides', function () {
     expect($a)->not->toBe($b)
         ->and($c->findByTag('env-only'))->toHaveKey('svc')
         ->and($c->findByTag('base'))->not->toHaveKey('svc')
-        ->and($c->findByTag('env-only')['123'])->toBeInstanceOf(stdClass::class)
+        ->and($c->findByTag('env-only')[123])->toBeInstanceOf(stdClass::class)
         ->and($c->findByTag('base'))->not->toHaveKey('123');
 });
 
@@ -571,7 +572,7 @@ it('exposes seeded instances only inside their scope', function () {
 
     $inside = $c->withinScope(
         'request',
-        static fn(Container $container): object => $container->get('runtime.value'),
+        static fn(Container $container): mixed => $container->get('runtime.value'),
         ['runtime.value' => $scoped],
     );
 
@@ -585,7 +586,7 @@ it('injects seeded instances by type without registering definitions', function 
 
     $resolved = $c->withinScope(
         'request',
-        static fn(Container $container): ScopeSeedDependency => $container->call(
+        static fn(ConfigurationContainer $container): mixed => $container->call(
             static fn(ScopeSeedDependency $dependency): ScopeSeedDependency => $dependency,
         ),
         [ScopeSeedDependency::class => $seeded],
@@ -606,7 +607,7 @@ it('supports null scope seeds and restores outer seeds after nesting', function 
     testEnterScope($c, 'outer', ['value' => $outer, 'nullable' => null]);
     $innerResolved = $c->withinScope(
         'inner',
-        static fn(Container $container): object => $container->get('value'),
+        static fn(Container $container): mixed => $container->get('value'),
         ['value' => $inner],
     );
 
@@ -669,6 +670,12 @@ it('exports a dependency graph from tracer instrumentation', function () {
         ->and($hasEdge)->toBeTrue();
 });
 
+it('preserves numeric service identifiers as strings in exported graph nodes', function (): void {
+    $tracer = newTracer();
+    $tracer->recordDependency('0', '123');
+    expect($tracer->dependencyGraph()['nodes'])->toBe(['0', '123']);
+});
+
 it('accumulates dependency edge counts and clears graph state', function () {
     $c = new ConfigurationContainer(uniqid('graph_counts_'));
     $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
@@ -726,7 +733,7 @@ it('keeps the repository tracing gate synchronized with direct tracer changes', 
 it('does not leak resolved-resource state when make() fails', function () {
     $c = new ConfigurationContainer(uniqid('make_leak_'));
 
-    $target = $c->make(FailingMakeTarget::class);
+    $target = testRequireInstance($c->make(FailingMakeTarget::class), FailingMakeTarget::class);
     expect(fn(): mixed => $c->invoke([$target, 'required']))
         ->toThrow(ContainerException::class);
 
@@ -770,8 +777,8 @@ it('supports contextual binding per consumer', function () {
     $c->when(OrderService::class)->needs(ContextLogger::class)->give(OrderLogger::class);
     $c->when(BillingService::class)->needs(ContextLogger::class)->give(BillingLogger::class);
 
-    $order = $c->make(OrderService::class);
-    $billing = $c->make(BillingService::class);
+    $order = testRequireInstance($c->make(OrderService::class), OrderService::class);
+    $billing = testRequireInstance($c->make(BillingService::class), BillingService::class);
 
     expect($order->logger->channel())->toBe('order')
         ->and($billing->logger->channel())->toBe('billing');

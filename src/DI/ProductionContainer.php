@@ -353,7 +353,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Try native eager tag resolution; null requests generic tag dispatch.
      *
-     * @return array<string, mixed>|null
+     * @return array<int|string, mixed>|null
      */
     protected function compiledTagged(string $tag): ?array
     {
@@ -473,7 +473,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Combine native and fallback tagged values, preferring native entries with matching
      * identifiers.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Throwable
