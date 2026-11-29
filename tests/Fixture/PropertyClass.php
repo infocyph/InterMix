@@ -35,7 +35,7 @@ final class PropertyClass extends ParentPropertyClass
         return $this->{$key};
     }
 
-    public function getStaticValue(): ?string
+    public function getStaticValue(): string
     {
         return self::$staticValue;
     }

@@ -379,7 +379,7 @@ it('keeps reflection resolvers lazy for compiled-only resolution', function () {
 
     $dynamic = testRequireInstance($container->get('dynamic'), CompiledResolverVariadic::class);
 
-    expect($dynamic->dependencies)->toBeArray()
+    expect($dynamic->dependencies)->toBe([])
         ->and($dynamicResolver->getValue($resolver))->toBeInstanceOf(InjectedCall::class);
 });
 

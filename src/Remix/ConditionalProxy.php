@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Remix;
 
+/**
+ * Public conditional forwarding result returned by the documented fluent helpers.
+ * @api
+ */
 class ConditionalProxy
 {
     protected ?bool $condition = null;

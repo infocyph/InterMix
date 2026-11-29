@@ -308,7 +308,7 @@ it('returns exact explicit method results and rejects missing methods', function
     $target = testRequireInstance($container->make(ReleaseMethodTarget::class), ReleaseMethodTarget::class);
     expect($container->invoke([$target, 'value']))->toBe('method-value')
         ->and($container->invoke([$target, 'nullable']))->toBeNull()
-        ->and(is_callable([$target, 'missing']))->toBeFalse();
+        ->and(fn(): mixed => new ReflectionMethod($container, 'invoke')->invoke($container, [$target, 'missing']))->toThrow(TypeError::class);
 });
 
 it('keeps PSR has and get semantics consistent', function () {

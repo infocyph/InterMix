@@ -78,7 +78,7 @@ final class ReflectionResource
     /**
      * Normalize supported callable forms into cached function or method reflection metadata.
      *
-     * @param array<array-key, mixed>|string|object $callable
+     * @param callable|array<array-key, mixed>|string|object $callable
      * @throws InvalidArgumentException|ReflectionException
      */
     public static function getCallableReflection(
@@ -102,7 +102,11 @@ final class ReflectionResource
             return self::resolveArrayCallable($callable[0], $callable[1]);
         }
 
-        return self::resolveObjectCallable($callable);
+        if (is_object($callable)) {
+            return self::resolveObjectCallable($callable);
+        }
+
+        throw new InvalidArgumentException('Invalid callable provided.');
     }
 
     /**
@@ -157,6 +161,7 @@ final class ReflectionResource
 
     /**
      * Reuse reflection metadata for named functions without retaining closure instances.
+     * @throws \ReflectionException
      */
     public static function getFunctionReflection(string|Closure $function): ReflectionFunction
     {
@@ -166,6 +171,9 @@ final class ReflectionResource
         }
 
         if (!isset(self::$reflectionCache['functions'][$function])) {
+            if (!function_exists($function)) {
+                throw new ReflectionException("Function {$function}() does not exist");
+            }
             self::rememberCachedEntry(
                 self::$reflectionCache['functions'],
                 $function,
@@ -249,6 +257,7 @@ final class ReflectionResource
     }
 
     /**
+     * @param class-string|object $class
      * @throws \InvalidArgumentException
      */
     private static function rememberMethod(
@@ -281,6 +290,9 @@ final class ReflectionResource
         if (isset(self::$reflectionCache['methods'][$key])) {
             return self::$reflectionCache['methods'][$key];
         }
+        if (is_string($class) && !class_exists($class) && !interface_exists($class, false) && !trait_exists($class, false)) {
+            throw new InvalidArgumentException("Method '$method' does not exist in class '$className'.");
+        }
         if (!method_exists($class, $method)) {
             throw new InvalidArgumentException("Method '$method' does not exist in class '$className'.");
         }
@@ -310,20 +322,17 @@ final class ReflectionResource
      */
     private static function resolveStaticMethodCallable(string $callable): ReflectionMethod
     {
-        [$className, $method] = explode('::', $callable, 2);
-        $key = "$className::$method";
-        if (isset(self::$reflectionCache['methods'][$key])) {
-            return self::$reflectionCache['methods'][$key];
-        }
-        if (!method_exists($className, $method)) {
-            throw new InvalidArgumentException("Method '$method' does not exist in class '$className'.");
+        $parts = explode('::', $callable, 2);
+        if (count($parts) !== 2) {
+            throw new InvalidArgumentException('Invalid callable provided.');
         }
 
-        return self::rememberMethod($key, $className, $method);
+        return self::resolveArrayCallable($parts[0], $parts[1]);
     }
 
     /**
      * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     private static function resolveStringCallable(string $callable): ReflectionMethod|ReflectionFunction
     {
