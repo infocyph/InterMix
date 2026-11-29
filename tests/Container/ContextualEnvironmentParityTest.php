@@ -9,7 +9,7 @@ interface BatchBEnvironmentService {}
 final class BatchBDefaultService implements BatchBEnvironmentService {}
 final class BatchBSelectedService implements BatchBEnvironmentService {}
 
-final readonly class BatchBConsumer
+readonly class BatchBConsumer
 {
     public function __construct(
         public BatchBEnvironmentService $service,
@@ -18,6 +18,8 @@ final readonly class BatchBConsumer
         public ?string $label,
     ) {}
 }
+
+final readonly class BatchBReportConsumer extends BatchBConsumer {}
 
 test('named contextual literals and environment aliases have dynamic and compiled parity', function (): void {
     $path = sys_get_temp_dir() . '/intermix-batch-b-' . bin2hex(random_bytes(8)) . '.php';
@@ -28,10 +30,15 @@ test('named contextual literals and environment aliases have dynamic and compile
         ->alias('environment-service', BatchBEnvironmentService::class)
         ->value('limit', 99)
         ->autowire('123', BatchBDefaultService::class)
-        ->autowire(BatchBConsumer::class, BatchBConsumer::class);
+        ->autowire(BatchBConsumer::class, BatchBConsumer::class, tags: ['batch-b-contextual'])
+        ->autowire(BatchBReportConsumer::class, BatchBReportConsumer::class, arguments: ['enabled' => true], tags: ['batch-b-contextual'])
+        ->alias('contextual-report', BatchBReportConsumer::class);
     $builder->when(BatchBConsumer::class)->needs('$limit')->giveValue(0);
     $builder->when(BatchBConsumer::class)->needs('$enabled')->giveValue(false);
     $builder->when(BatchBConsumer::class)->needs('$label')->giveValue(null);
+    $builder->when(BatchBReportConsumer::class)->needs('$limit')->giveValue(100);
+    $builder->when(BatchBReportConsumer::class)->needs('$enabled')->giveValue(false);
+    $builder->when(BatchBReportConsumer::class)->needs('$label')->giveValue('report');
     $report = $builder->compile($path, strict: true);
     try {
         foreach ([$builder->build(), $builder->production($path)] as $runtime) {
@@ -39,7 +46,17 @@ test('named contextual literals and environment aliases have dynamic and compile
             if (!$consumer instanceof BatchBConsumer) {
                 throw new RuntimeException('Expected contextual consumer.');
             }
-            expect($consumer->limit)->toBe(0)
+            $reportConsumer = testRequireInstance($runtime->get(BatchBReportConsumer::class), BatchBReportConsumer::class);
+            $tagged = iterator_to_array($runtime->tagged('batch-b-contextual'));
+            expect($reportConsumer->limit)->toBe(100)
+                ->and($reportConsumer->enabled)->toBeTrue()
+                ->and($reportConsumer->label)->toBe('report')
+                ->and($reportConsumer->service)->toBe($consumer->service)
+                ->and($runtime->get('contextual-report'))->toBe($reportConsumer)
+                ->and($tagged)->toHaveCount(2)
+                ->and($tagged[BatchBConsumer::class])->toBe($consumer)
+                ->and($tagged[BatchBReportConsumer::class])->toBe($reportConsumer)
+                ->and($consumer->limit)->toBe(0)
                 ->and($consumer->enabled)->toBeFalse()
                 ->and($consumer->label)->toBeNull()
                 ->and($consumer->service)->toBeInstanceOf(BatchBSelectedService::class)
