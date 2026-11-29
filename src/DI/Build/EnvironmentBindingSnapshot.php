@@ -114,22 +114,6 @@ final class EnvironmentBindingSnapshot
     }
 
     /**
-     * @param array<array-key, mixed> $definition
-     * @param list<string> $pending
-     * @throws \ReflectionException
-     */
-    private function appendRecipeTypes(Repository $repository, array $definition, array &$pending): void
-    {
-        $class = $definition[0] ?? null;
-        if (!is_string($class) || !class_exists($class)) {
-            return;
-        }
-
-        $pending[] = $class;
-        $this->appendMethodTypes($repository, ReflectionResource::getClassReflection($class), $definition[1] ?? null, $pending);
-    }
-
-    /**
      * Discover the same built-in attribute targets as the static property planner.
      * @param ReflectionClass<object> $class
      * @param list<string> $pending
@@ -151,6 +135,22 @@ final class EnvironmentBindingSnapshot
                 }
             }
         }
+    }
+
+    /**
+     * @param array<array-key, mixed> $definition
+     * @param list<string> $pending
+     * @throws \ReflectionException
+     */
+    private function appendRecipeTypes(Repository $repository, array $definition, array &$pending): void
+    {
+        $class = $definition[0] ?? null;
+        if (!is_string($class) || !class_exists($class)) {
+            return;
+        }
+
+        $pending[] = $class;
+        $this->appendMethodTypes($repository, ReflectionResource::getClassReflection($class), $definition[1] ?? null, $pending);
     }
 
     /**

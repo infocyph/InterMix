@@ -41,6 +41,7 @@ class ClassResolver
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function resolve(
         ReflectionClass $class,
@@ -112,6 +113,7 @@ class ClassResolver
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     public function resolveClassInstance(ReflectionClass $class): object
     {
@@ -462,6 +464,7 @@ class ClassResolver
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveMethod(
         ReflectionClass $class,

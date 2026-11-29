@@ -17,8 +17,10 @@ final class ExampleAttrResolver implements AttributeResolverInterface
         Reflector $target,
         RuntimeContainerInterface $container
     ): mixed {
-        if (!$attributeInstance instanceof ExampleAttr) {
-            throw new \InvalidArgumentException('Expected ExampleAttr.');
+        if (!$attributeInstance instanceof ExampleAttr
+            || (!$target instanceof \ReflectionProperty && !$target instanceof \ReflectionParameter)
+        ) {
+            throw new \InvalidArgumentException('Expected ExampleAttr on a property or parameter in ' . $container::class . '.');
         }
 
         return strtoupper($attributeInstance->value);

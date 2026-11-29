@@ -12,6 +12,7 @@ require_once __DIR__ . '/../src/functions.php';
  * Package-internal access retained only for migrated low-level scope-store tests.
  *
  * @param array<string, mixed> $instances
+ * @throws \ReflectionException
  */
 function testEnterScope(
     RuntimeContainerInterface $runtime,
@@ -21,32 +22,21 @@ function testEnterScope(
     $owner = $runtime instanceof ProductionContainer
         ? ProductionContainer::class
         : Container::class;
-    $enter = Closure::bind(
-        function (string $scope, array $instances): void {
-            $this->enterScope($scope, $instances);
-        },
-        $runtime,
-        $owner,
-    );
-    $enter($scope, $instances);
+    new ReflectionMethod($owner, 'enterScope')->invoke($runtime, $scope, $instances);
 
     return $runtime;
 }
 
-/** Package-internal access retained only for migrated low-level scope-store tests. */
+/**
+ * Package-internal access retained only for migrated low-level scope-store tests.
+ * @throws \ReflectionException
+ */
 function testLeaveScope(RuntimeContainerInterface $runtime): RuntimeContainerInterface
 {
     $owner = $runtime instanceof ProductionContainer
         ? ProductionContainer::class
         : Container::class;
-    $leave = Closure::bind(
-        function (): void {
-            $this->leaveScope();
-        },
-        $runtime,
-        $owner,
-    );
-    $leave();
+    new ReflectionMethod($owner, 'leaveScope')->invoke($runtime);
 
     return $runtime;
 }

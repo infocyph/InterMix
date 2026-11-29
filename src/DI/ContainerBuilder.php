@@ -185,6 +185,7 @@ final class ContainerBuilder
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function compile(string $path, bool $strict = false): array
     {
@@ -444,6 +445,7 @@ final class ContainerBuilder
      * Load the artifact against this finalized graph and lock its matching fallback runtime.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function production(string $path): ProductionContainer
     {
@@ -466,6 +468,7 @@ final class ContainerBuilder
      * Load with an expected digest while retaining graph and fallback identity validation.
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function productionPrevalidated(string $path, string $digest): ProductionContainer
     {

@@ -10,6 +10,7 @@ use Infocyph\InterMix\DI\Attribute\Inject;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
+use Infocyph\InterMix\Tests\Fixture\DummyLogger;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttr;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttrResolver;
 use Infocyph\InterMix\Tests\Fixture\LogicOnlyAttr;
@@ -122,9 +123,11 @@ it('supports logic-only custom attribute', function () {
         propertyAttributes: true,
     );
 
-    // Expect no failure (resolved, no injection)
-    $instance = $c->get(LogicOnlyTarget::class);
-    expect($instance)->toBeInstanceOf(LogicOnlyTarget::class);
+    $logger = new DummyLogger();
+    $c->definitions()->bind(DummyLogger::class, $logger);
+    $instance = testRequireInstance($c->get(LogicOnlyTarget::class), LogicOnlyTarget::class);
+    expect($instance->value)->toBe('unchanged')
+        ->and($logger->records)->toBe(['debug: value']);
 });
 
 it('returns the first positional Inject method argument when requested explicitly', function () {

@@ -234,6 +234,7 @@ class InvocationManager
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function invoke(callable $callable, array $arguments = []): mixed
     {
@@ -287,6 +288,7 @@ class InvocationManager
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function callCallable(callable $callable, string|bool|null $method): mixed
     {
@@ -328,6 +330,7 @@ class InvocationManager
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     private function callClosureResource(string $alias, string|bool|null $method): mixed
     {
@@ -459,6 +462,7 @@ class InvocationManager
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveAndCacheDirect(string $id, bool $cacheable, ?string $scope): mixed
     {

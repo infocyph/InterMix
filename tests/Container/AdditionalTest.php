@@ -176,9 +176,7 @@ final class SpyCachePool implements CacheItemPoolInterface
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
-            if (is_string($key)) {
-                unset($this->items[$key]);
-            }
+            unset($this->items[$key]);
         }
 
         return true;
@@ -194,14 +192,13 @@ final class SpyCachePool implements CacheItemPoolInterface
         return $this->items[$key];
     }
 
+    /** @return iterable<string, CacheItemInterface> */
     #[\Override]
     public function getItems(array $keys = []): iterable
     {
         $items = [];
         foreach ($keys as $key) {
-            if (is_string($key)) {
-                $items[$key] = $this->getItem($key);
-            }
+            $items[$key] = $this->getItem($key);
         }
 
         return $items;

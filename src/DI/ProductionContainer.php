@@ -87,6 +87,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Exception
      */
     #[\Override]
     final public function invoke(callable $callable, array $arguments = []): mixed

@@ -12,6 +12,11 @@ final class NamespacedClosureFactory
     /**
      * @return array{0:string,1:stdClass}
      * @throws \RuntimeException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \Exception
      */
     public static function invoke(Container $container): array
     {

@@ -402,6 +402,7 @@ final class ConfigurationContainer extends Container
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     public function resolveNow(string|Closure|callable|array|null $spec, array $parameters = []): mixed
     {

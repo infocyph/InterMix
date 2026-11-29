@@ -196,6 +196,7 @@ class DefinitionResolver
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     private function resolveArrayDefinition(array $definition): mixed
     {
@@ -237,6 +238,7 @@ class DefinitionResolver
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     private function resolveAutowireDefinition(
         string $name,
@@ -261,6 +263,7 @@ class DefinitionResolver
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     private function resolveClassDefinition(string $name, string $definition): mixed
     {
