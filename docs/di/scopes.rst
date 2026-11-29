@@ -28,19 +28,34 @@ See :ref:`di.compiled-resolvers` for source-free artifact loading.
 Child work
 ----------
 
-Capture the active ScopeContext and attach it around borrowed child work:
+Capture ScopeContext inside the owner's active scope and attach it in a separate
+execution carrier. Reattaching on the owning carrier is rejected.
 
 .. code-block:: php
 
-   $context = $runtime->captureScopeContext();
+   use Infocyph\InterMix\DI\RuntimeContainerInterface;
 
-   $childResult = $runtime->withinScopeContext(
-       $context,
-       static fn ($active) => $active->get(RequestService::class),
+   $childResult = $runtime->withinScope(
+       'request-42',
+       static function (RuntimeContainerInterface $owner): mixed {
+           $context = $owner->captureScopeContext();
+           $child = new \Fiber(static fn (): mixed => $owner->withinScopeContext(
+               $context,
+               static fn (RuntimeContainerInterface $borrower): mixed =>
+                   $borrower->get(RequestService::class),
+           ));
+
+           $child->start();
+
+           return $child->getReturn();
+       },
+       [RequestContext::class => $requestContext],
    );
 
 Borrowers attach/detach only. They do not close the owner's scope.
-The host must join borrowed child work before the owner leaves its scope.
+The child in this example does not suspend, so ``start()`` runs it to completion
+before ``getReturn()`` reads its result. When child work can suspend, the host
+must resume or join it before the owner callback returns and closes the scope.
 
 Cleanup
 -------
