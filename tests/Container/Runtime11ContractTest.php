@@ -30,6 +30,8 @@ final readonly class Runtime11Captive
  * @return array{RuntimeContainerInterface, callable(): void}
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
+ * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function runtime11Production(ContainerBuilder $builder): array
 {

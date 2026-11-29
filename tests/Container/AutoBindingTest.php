@@ -140,6 +140,7 @@ final class AutoBoundReferenceMethod
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
  * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function autoBindingRuntime(ContainerBuilder $builder, string $mode, string $path): RuntimeContainerInterface
 {

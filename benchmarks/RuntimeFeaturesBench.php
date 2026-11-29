@@ -289,6 +289,10 @@ final class RuntimeInvokable
     }
 }
 
+/**
+ * @method int instanceMacro()
+ * @method static int staticMacro()
+ */
 final class RuntimeLockedMacros
 {
     use MacroMix;
@@ -317,6 +321,10 @@ final class RuntimeStaticTarget
     }
 }
 
+/**
+ * @method int instanceMacro()
+ * @method static int staticMacro()
+ */
 final class RuntimeUnlockedMacros
 {
     use MacroMix;

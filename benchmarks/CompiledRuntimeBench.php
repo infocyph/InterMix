@@ -6,7 +6,6 @@ namespace Infocyph\InterMix\Benchmarks;
 
 use Infocyph\InterMix\DI\Build\DefinitionGraph;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
-use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
@@ -21,7 +20,7 @@ final class CompiledRuntimeBench
 {
     private int $sequence = 0;
 
-    private mixed $sink;
+    private mixed $sink = null;
 
     /**
      * @throws \Exception
@@ -33,6 +32,7 @@ final class CompiledRuntimeBench
     #[Revs(1000)]
     public function benchArrayMapTransientGraph(): void
     {
+        /** @var CompiledBenchArrayMapContainer|null $container */
         static $container;
         $container ??= new CompiledBenchArrayMapContainer();
         $this->sink = $container->get('root');
@@ -46,6 +46,7 @@ final class CompiledRuntimeBench
     #[Revs(1000)]
     public function benchCompiledTransientGraph(): void
     {
+        /** @var ConfigurationContainer|null $container */
         static $container;
         $container ??= $this->compiledTransientContainer();
         $this->sink = $container->get('root');
@@ -59,6 +60,7 @@ final class CompiledRuntimeBench
     #[Revs(1000)]
     public function benchCompiledWarmSingleton(): void
     {
+        /** @var ConfigurationContainer|null $container */
         static $container;
         $container ??= $this->compiledSingletonContainer();
         $this->sink = $container->get('root');
@@ -72,6 +74,7 @@ final class CompiledRuntimeBench
     #[Revs(1000)]
     public function benchDynamicTransientGraph(): void
     {
+        /** @var ConfigurationContainer|null $container */
         static $container;
         $container ??= $this->dynamicTransientContainer();
         $this->sink = $container->get('root');
@@ -85,6 +88,7 @@ final class CompiledRuntimeBench
     #[Revs(1000)]
     public function benchDynamicWarmSingleton(): void
     {
+        /** @var ConfigurationContainer|null $container */
         static $container;
         $container ??= $this->dynamicSingletonContainer();
         $this->sink = $container->get('root');
@@ -105,6 +109,7 @@ final class CompiledRuntimeBench
     #[Revs(1000)]
     public function benchStaticTransientGraph(): void
     {
+        /** @var ContainerInterface|null $container */
         static $container;
         $container ??= $this->staticTransientContainer();
         $this->sink = $container->get('root');
@@ -117,6 +122,7 @@ final class CompiledRuntimeBench
     #[Revs(1000)]
     public function benchStaticWarmSingleton(): void
     {
+        /** @var ContainerInterface|null $container */
         static $container;
         $container ??= $this->staticSingletonContainer();
         $this->sink = $container->get('root');
@@ -139,7 +145,7 @@ final class CompiledRuntimeBench
      * @throws \ReflectionException
      * @throws \Throwable
      */
-    private function compiledSingletonContainer(): Container
+    private function compiledSingletonContainer(): ConfigurationContainer
     {
         $container = $this->registeredGraph('compiled-singleton', LifetimeEnum::Singleton);
         $path = $this->compiledPath();
@@ -156,7 +162,7 @@ final class CompiledRuntimeBench
      * @throws \RuntimeException
      * @throws \InvalidArgumentException
      */
-    private function compiledTransientContainer(): Container
+    private function compiledTransientContainer(): ConfigurationContainer
     {
         $container = $this->registeredGraph('compiled-transient', LifetimeEnum::Transient);
         $path = $this->compiledPath();
@@ -171,7 +177,7 @@ final class CompiledRuntimeBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Throwable
      */
-    private function dynamicSingletonContainer(): Container
+    private function dynamicSingletonContainer(): ConfigurationContainer
     {
         $container = $this->registeredGraph('dynamic-singleton', LifetimeEnum::Singleton);
         $container->get('root');
@@ -183,7 +189,7 @@ final class CompiledRuntimeBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      */
-    private function dynamicTransientContainer(): Container
+    private function dynamicTransientContainer(): ConfigurationContainer
     {
         return $this->registeredGraph('dynamic-transient', LifetimeEnum::Transient);
     }
@@ -192,7 +198,7 @@ final class CompiledRuntimeBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      */
-    private function registeredGraph(string $purpose, LifetimeEnum $lifetime): Container
+    private function registeredGraph(string $purpose, LifetimeEnum $lifetime): ConfigurationContainer
     {
         $container = new ConfigurationContainer($this->alias($purpose));
         $container->bind(CompiledBenchLeaf::class, CompiledBenchLeaf::class, $lifetime);

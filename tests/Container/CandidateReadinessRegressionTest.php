@@ -56,6 +56,7 @@ function candidateReadinessRemoveArtifact(?string $path): void
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
  * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function candidateReadinessRuntime(ContainerBuilder $builder, bool $production): array
 {
@@ -179,6 +180,7 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
 /**
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function candidateReadinessAssertReleasedPayload(bool $production): void
 {

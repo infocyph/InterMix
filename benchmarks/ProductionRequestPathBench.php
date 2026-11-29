@@ -41,6 +41,7 @@ final class ProductionRequestPathBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[Revs(500)]
     public function benchCompiledControllerInvocation(): void
@@ -59,6 +60,7 @@ final class ProductionRequestPathBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[Revs(500)]
     public function benchCompiledControllerRuntimeParameter(): void
@@ -182,6 +184,7 @@ final class ProductionRequestPathBench
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[Revs(500)]
     public function benchCompiledStaticMethodPath(): void
@@ -242,6 +245,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     #[Revs(1000)]
     public function benchCompiledWarmSingleton(): void
@@ -383,6 +387,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     #[Revs(500)]
     public function benchProductionScopedFiber(): void

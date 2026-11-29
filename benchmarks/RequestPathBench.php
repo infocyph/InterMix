@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Benchmarks;
 
+use Closure;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
@@ -17,7 +18,7 @@ final class RequestPathBench
 {
     private int $sequence = 0;
 
-    private mixed $sink;
+    private mixed $sink = null;
 
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
@@ -85,6 +86,7 @@ final class RequestPathBench
     {
         $container = $this->graphBuilder($this->alias('first-closure'))->build();
         $handler = static fn(RequestBenchRoot $root): int => $root->handle();
+        /** @var Closure(RequestBenchLeaf): int $handler */
         $this->sink = $container->invoke($handler);
     }
 
@@ -99,6 +101,7 @@ final class RequestPathBench
     public function benchFirstMethodInvocation(): void
     {
         $container = $this->graphBuilder($this->alias('first-method'), includeController: true)->build();
+        /** @var RequestBenchController $controller */
         $controller = $container->get(RequestBenchController::class);
         $this->sink = $container->invoke([$controller, 'handle']);
     }
@@ -147,6 +150,7 @@ final class RequestPathBench
     #[Revs(1000)]
     public function benchHotOneDependencyClosure(): void
     {
+        /** @var Container|null $container */
         static $container;
         static $handler;
         if (!$container instanceof Container) {
@@ -189,6 +193,7 @@ final class RequestPathBench
     #[Revs(1000)]
     public function benchHotSingletonResolution(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->hotContainer();
         $this->sink = $container->get('root');

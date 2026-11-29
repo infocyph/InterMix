@@ -90,6 +90,7 @@ function exercisePersistentAttachedScopeChurn(object $container, int $iterations
 /**
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \RuntimeException
+ * @throws \ReflectionException
  */
 function exerciseMeasuredStructuredScopeChurn(Container $container, int $iterations): void
 {

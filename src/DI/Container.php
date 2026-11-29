@@ -171,6 +171,7 @@ class Container implements RuntimeContainerInterface
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     #[\Override]
     public function make(string $class, array $arguments = []): object

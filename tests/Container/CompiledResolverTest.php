@@ -198,11 +198,11 @@ it('rejects non-declarative factory inputs at their registration boundary', func
     // Invalid external values intentionally cross the runtime registration boundary.
     $construct = new ReflectionMethod(FactoryDefinition::class, 'construct');
     try {
-        expect(fn() => $construct->invoke(null, CompiledResolverProduct::class, ['named' => 'value']))
+        expect(fn(): mixed => $construct->invoke(null, CompiledResolverProduct::class, ['named' => 'value']))
             ->toThrow(InvalidArgumentException::class)
-            ->and(fn() => $construct->invoke(null, CompiledResolverProduct::class, [static fn() => null]))
+            ->and(fn(): mixed => $construct->invoke(null, CompiledResolverProduct::class, [static fn() => null]))
             ->toThrow(InvalidArgumentException::class)
-            ->and(fn() => $construct->invoke(null, CompiledResolverProduct::class, [$resource]))
+            ->and(fn(): mixed => $construct->invoke(null, CompiledResolverProduct::class, [$resource]))
             ->toThrow(InvalidArgumentException::class)
             ->and(fn() => new ServiceReference(''))
             ->toThrow(InvalidArgumentException::class);
@@ -215,7 +215,7 @@ it('rejects invalid declarative targets during configuration', function () {
     $construct = new ReflectionMethod(FactoryDefinition::class, 'construct');
     expect(fn() => FactoryDefinition::staticFactory(CompiledResolverProduct::class, 'nonStatic'))
         ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => $construct->invoke(null, 'Missing\\DeclarativeFactoryTarget'))
+        ->and(fn(): mixed => $construct->invoke(null, 'Missing\\DeclarativeFactoryTarget'))
         ->toThrow(InvalidArgumentException::class);
 });
 

@@ -60,6 +60,7 @@ final class HostAcceptance
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \RuntimeException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public static function main(array $arguments): void
     {

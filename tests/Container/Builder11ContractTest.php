@@ -42,10 +42,10 @@ final class Builder11Provider implements ServiceProviderInterface
 {
     public function __construct(private readonly string $value) {}
 
-    #[\Override]
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
+    #[\Override]
     public function register(ContainerBuilder $builder): void
     {
         $builder->value('provided', $this->value);
@@ -129,9 +129,7 @@ it('applies explicit autowire constructor and property overrides', function (): 
     $configured = testRequireInstance($configured, Builder11Configured::class);
 
     expect($configured->port)->toBe(443)
-        ->and($configured->label)->toBe('secure')
-        ->and($configured->port)->not->toBe($port)
-        ->and($configured->label)->not->toBe($label);
+        ->and($configured->label)->toBe('secure');
 });
 
 it('imports supplied providers through the builder contract', function (): void {
@@ -401,7 +399,9 @@ it('snapshots autowire metadata without retaining writable array references', fu
     $configured = testRequireInstance($builder->build()->get('configured'), Builder11Configured::class);
 
     expect($configured->port)->toBe(443)
-        ->and($configured->label)->toBe('secure');
+        ->and($configured->label)->toBe('secure')
+        ->and($configured->port)->not->toBe($port)
+        ->and($configured->label)->not->toBe($label);
 });
 
 it('warms only explicitly eligible definition-cache entries through the builder', function (): void {

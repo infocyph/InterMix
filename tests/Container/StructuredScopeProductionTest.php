@@ -44,6 +44,8 @@ function removeStructuredProductionArtifact(string $path): void
  * @return array{ProductionContainer, string}
  * @throws \Infocyph\InterMix\Exceptions\ContainerException
  * @throws \ReflectionException
+ * @throws \RuntimeException
+ * @throws \InvalidArgumentException
  */
 function structuredProductionRuntime(bool $cold = false): array
 {

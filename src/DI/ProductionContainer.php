@@ -112,6 +112,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * @throws \InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
      */
     #[\Override]
     final public function make(string $class, array $arguments = []): object
