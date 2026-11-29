@@ -35,57 +35,6 @@ final class CompiledResolverBench
     private string $validatedDigest;
 
     /**
-     * @throws \Exception
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     * @throws \Psr\Cache\InvalidArgumentException
-     * @throws \Throwable
-     */
-    public function setUp(): void
-    {
-        $this->artifact = sys_get_temp_dir() . '/intermix-compiled-resolver-bench-' . (string) getmypid() . '.php';
-        $source = $this->builder('source', 100);
-        $report = $source->compile($this->artifact);
-        $this->validatedDigest = $report['digest'];
-
-        $this->dynamicRuntime = $this->builder('dynamic-runtime', 1)->build();
-        $this->dynamicRuntime->get('compiled.root.0');
-
-        $compiledBuilder = $this->builder('compiled-runtime', 1);
-        $runtimeArtifact = $this->artifact . '.runtime';
-        $compiledBuilder->compile($runtimeArtifact);
-        $this->compiledRuntime = $compiledBuilder->production($runtimeArtifact);
-        $this->compiledRuntime->get('compiled.root.0');
-
-        $this->hotRuntime = ContainerBuilder::create($this->alias('hot-runtime'))
-            ->autowire(CompiledResolverBenchLeaf::class, CompiledResolverBenchLeaf::class)
-            ->autowire('hot.singleton', CompiledResolverBenchRoot::class)
-            ->autowire('hot.scoped', CompiledResolverBenchRoot::class, lifetime: LifetimeEnum::Scoped)
-            ->build();
-        $this->hotRuntime->get('hot.singleton');
-    }
-
-    public function tearDown(): void
-    {
-        // Release retained service graphs before removing their build artifacts.
-        if (is_object($this->sink) || is_array($this->sink)) {
-            $this->sink = null;
-        }
-        foreach ([
-            $this->artifact,
-            $this->artifact . '.meta.json',
-            $this->artifact . '.runtime',
-            $this->artifact . '.runtime.meta.json',
-        ] as $file) {
-            if (is_link($file) || is_file($file)) {
-                unlink($file);
-            }
-        }
-        foreach ([$this->artifact, $this->artifact . '.runtime'] as $path) {
-            $this->removeBuilds($path . '.builds');
-        }
-    }
-
-    /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
@@ -236,6 +185,57 @@ final class CompiledResolverBench
         $this->sink = $this->hotRuntime->get('hot.singleton');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    public function setUp(): void
+    {
+        $this->artifact = sys_get_temp_dir() . '/intermix-compiled-resolver-bench-' . (string) getmypid() . '.php';
+        $source = $this->builder('source', 100);
+        $report = $source->compile($this->artifact);
+        $this->validatedDigest = $report['digest'];
+
+        $this->dynamicRuntime = $this->builder('dynamic-runtime', 1)->build();
+        $this->dynamicRuntime->get('compiled.root.0');
+
+        $compiledBuilder = $this->builder('compiled-runtime', 1);
+        $runtimeArtifact = $this->artifact . '.runtime';
+        $compiledBuilder->compile($runtimeArtifact);
+        $this->compiledRuntime = $compiledBuilder->production($runtimeArtifact);
+        $this->compiledRuntime->get('compiled.root.0');
+
+        $this->hotRuntime = ContainerBuilder::create($this->alias('hot-runtime'))
+            ->autowire(CompiledResolverBenchLeaf::class, CompiledResolverBenchLeaf::class)
+            ->autowire('hot.singleton', CompiledResolverBenchRoot::class)
+            ->autowire('hot.scoped', CompiledResolverBenchRoot::class, lifetime: LifetimeEnum::Scoped)
+            ->build();
+        $this->hotRuntime->get('hot.singleton');
+    }
+
+    public function tearDown(): void
+    {
+        // Release retained service graphs before removing their build artifacts.
+        if (is_object($this->sink) || is_array($this->sink)) {
+            $this->sink = null;
+        }
+        foreach ([
+            $this->artifact,
+            $this->artifact . '.meta.json',
+            $this->artifact . '.runtime',
+            $this->artifact . '.runtime.meta.json',
+        ] as $file) {
+            if (is_link($file) || is_file($file)) {
+                unlink($file);
+            }
+        }
+        foreach ([$this->artifact, $this->artifact . '.runtime'] as $path) {
+            $this->removeBuilds($path . '.builds');
+        }
+    }
+
     private function alias(string $purpose): string
     {
         return '__compiled_bench_' . $purpose . '_' . (++$this->containerCounter);
@@ -259,6 +259,16 @@ final class CompiledResolverBench
         return $builder;
     }
 
+    private function removeBuildFiles(string $build): void
+    {
+        foreach (['runtime.php', 'manifest.json'] as $name) {
+            $file = $build . DIRECTORY_SEPARATOR . $name;
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+    }
+
     private function removeBuilds(string $root): void
     {
         if (!is_dir($root) || is_link($root)) {
@@ -277,15 +287,6 @@ final class CompiledResolverBench
         rmdir($root);
     }
 
-    private function removeBuildFiles(string $build): void
-    {
-        foreach (['runtime.php', 'manifest.json'] as $name) {
-            $file = $build . DIRECTORY_SEPARATOR . $name;
-            if (is_file($file)) {
-                unlink($file);
-            }
-        }
-    }
 }
 
 final class CompiledResolverBenchLeaf {}

@@ -174,9 +174,11 @@ test('scope cleanup runs every hook and reports bounded compound failure data', 
     $work = new LogicException('work');
 
     $failure = testRequireThrown(
-        static fn(): mixed => $runtime->withinScope('request', static function () use ($work): void {
-            throw $work;
-        }),
+        static function () use ($runtime, $work): void {
+            $runtime->withinScope('request', static function () use ($work): void {
+                throw $work;
+            });
+        },
         ScopeCleanupException::class,
     );
     expect($failure->cleanupFailureCount)->toBe(35)

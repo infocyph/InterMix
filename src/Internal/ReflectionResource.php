@@ -78,11 +78,11 @@ final class ReflectionResource
     /**
      * Normalize supported callable forms into cached function or method reflection metadata.
      *
-     * @param array<array-key, mixed>|string|object $callable
+     * @param callable|array<array-key, mixed>|string|object $callable
      * @throws InvalidArgumentException|ReflectionException
      */
     public static function getCallableReflection(
-        array|string|object $callable,
+        callable|array|string|object $callable,
     ): ReflectionMethod|ReflectionFunction {
         if ($callable instanceof Closure) {
             return self::getFunctionReflection($callable);
@@ -102,6 +102,8 @@ final class ReflectionResource
             return self::resolveArrayCallable($callable[0], $callable[1]);
         }
 
+        // Every remaining native callable representation is an object.
+        /** @var object $callable */
         return self::resolveObjectCallable($callable);
     }
 
