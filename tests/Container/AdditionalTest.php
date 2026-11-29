@@ -940,3 +940,19 @@ it('toArray() adds Δus between subsequent events', function () {
         ->and($arr[1]['Δus'])->toBeGreaterThan(0)
         ->and($t->getEntries())->toBeEmpty();
 });
+
+it('dispatches explicit legacy manager call forms with their original precedence', function (): void {
+    $container = new ConfigurationContainer(uniqid('manager_call_'));
+    $manager = $container->invocation();
+    $container->bind('named', static fn(): string => 'definition');
+    $container->registration()->registerClosure('registered', static fn(string $value): string => $value, ['value' => 'resource']);
+    $container->options()->bindInterfaceForEnv('prod', PaymentGateway::class, StripeGateway::class);
+    $container->setEnvironment('prod');
+
+    expect($manager->call('named'))->toBe('definition')
+        ->and($manager->call(static fn(): string => 'callable'))->toBe('callable')
+        ->and($manager->call('registered'))->toBe('resource')
+        ->and($manager->call(PaymentGateway::class, false))->toBeInstanceOf(StripeGateway::class);
+    expect(fn(): mixed => $manager->call(static fn(): string => 'callable', 'invalid'))
+        ->toThrow(ContainerException::class);
+});

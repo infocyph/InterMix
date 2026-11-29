@@ -81,24 +81,7 @@ final class CompiledResolverBench
             }
         }
         foreach ([$this->artifact, $this->artifact . '.runtime'] as $path) {
-            $root = $path . '.builds';
-            if (!is_dir($root) || is_link($root)) {
-                continue;
-            }
-            $builds = glob($root . '/*', GLOB_ONLYDIR);
-            foreach ($builds === false ? [] : $builds as $build) {
-                if (is_link($build)) {
-                    continue;
-                }
-                foreach (['runtime.php', 'manifest.json'] as $name) {
-                    $file = $build . DIRECTORY_SEPARATOR . $name;
-                    if (is_file($file)) {
-                        unlink($file);
-                    }
-                }
-                rmdir($build);
-            }
-            rmdir($root);
+            $this->removeBuildDirectory($path . '.builds');
         }
     }
 
@@ -274,6 +257,34 @@ final class CompiledResolverBench
         }
 
         return $builder;
+    }
+
+    private function removeBuildDirectory(string $root): void
+    {
+        if (!is_dir($root) || is_link($root)) {
+            return;
+        }
+
+        $builds = glob($root . '/*', GLOB_ONLYDIR);
+        foreach ($builds === false ? [] : $builds as $build) {
+            if (is_link($build)) {
+                continue;
+            }
+
+            $this->removeBuildFiles($build);
+            rmdir($build);
+        }
+        rmdir($root);
+    }
+
+    private function removeBuildFiles(string $build): void
+    {
+        foreach (['runtime.php', 'manifest.json'] as $name) {
+            $file = $build . DIRECTORY_SEPARATOR . $name;
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
     }
 }
 

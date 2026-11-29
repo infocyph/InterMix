@@ -30,7 +30,7 @@ final class StaticBatchCallableService
 final class StaticBatchAttributedPropertyService
 {
     #[Inject]
-    public StaticBatchStableService $stable;
+    public ?StaticBatchStableService $stable = null;
 }
 
 function staticBatchArtifactPath(): string

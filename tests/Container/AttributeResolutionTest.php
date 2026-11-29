@@ -39,7 +39,7 @@ final class NullInjectionResolver implements AttributeResolverInterface
 final class NullableAttributeTarget
 {
     #[NullInjection]
-    public ?string $value;
+    public ?string $value = 'not injected';
 }
 
 beforeEach(function () {

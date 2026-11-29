@@ -12,8 +12,8 @@ final class MixedAttributeExample
     public ?stdClass $std = null;
 
     #[Inject('name')]
-    public string $name;
+    public string $name = 'not injected';
 
     #[ExampleAttr('TEST')]
-    public string $custom;
+    public string $custom = 'not injected';
 }

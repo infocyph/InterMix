@@ -19,7 +19,7 @@ final class AdvancedRegisteredProperty
 final class AdvancedInjectedProperty
 {
     #[Inject]
-    public AdvancedCompiledDependency $dependency;
+    public ?AdvancedCompiledDependency $dependency = null;
 }
 
 final readonly class AdvancedConstructorAttribute

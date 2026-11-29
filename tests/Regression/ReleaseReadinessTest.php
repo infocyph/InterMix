@@ -84,7 +84,7 @@ final class ReleaseStaticProperty
 final class ReleaseGlobalProperty
 {
     #[Inject]
-    public ReleasePropertyContract $dependency;
+    public ?ReleasePropertyContract $dependency = null;
 }
 
 class ReleaseGrandparent

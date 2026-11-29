@@ -268,3 +268,30 @@ it('discovers explicit injection targets in legacy invocation recipes without fa
         removeStaticRuntimeArtifact($path);
     }
 });
+
+it('keeps the declared default implementation outside the selected environment', function (): void {
+    $container = new ConfigurationContainer(uniqid('static_runtime_default_environment_'));
+    $container->singleton(StaticRuntimeContract::class, StaticRuntimeDefaultService::class);
+    $container->singleton('consumer', StaticRuntimeContractConsumer::class);
+    $container->options()->bindInterfaceForEnv(
+        'production',
+        StaticRuntimeContract::class,
+        StaticRuntimeEnvironmentService::class,
+    );
+    $container->setEnvironment('test');
+
+    $path = staticRuntimeArtifactPath();
+    try {
+        $generated = new StaticRuntimeGenerator()->generate(
+            DefinitionGraph::from($container->getRepository()),
+            $path,
+        );
+        $compiled = testRequireInstance($generated['runtime']->get('consumer'), StaticRuntimeContractConsumer::class);
+        $dynamic = testRequireInstance($container->get('consumer'), StaticRuntimeContractConsumer::class);
+
+        expect($compiled->service)->toBeInstanceOf(StaticRuntimeDefaultService::class)
+            ->and($dynamic->service)->toBeInstanceOf(StaticRuntimeDefaultService::class);
+    } finally {
+        removeStaticRuntimeArtifact($path);
+    }
+});

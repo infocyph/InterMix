@@ -43,7 +43,7 @@ final class MissingResolutionMethodTarget
 final class MissingResolutionPropertyTarget
 {
     #[Inject]
-    public MissingResolutionContract $service;
+    public ?MissingResolutionContract $service = null;
 }
 
 final class MissingResolutionNamedPropertyTarget
