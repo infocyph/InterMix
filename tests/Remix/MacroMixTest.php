@@ -4,6 +4,20 @@ declare(strict_types=1);
 
 use Infocyph\InterMix\Remix\MacroMix;
 
+/**
+ * @method static string sayHello()
+ * @method self setName(string $name)
+ * @method string greet(string $name)
+ * @method string whisper(string $message)
+ * @method string ping()
+ * @method string uppercase(string $value)
+ * @method string reverse(string $value)
+ * @method string shout(string $value)
+ * @method static int lockedDirect()
+ * @method static int lockedA()
+ * @method static int lockedB()
+ * @method static string lockFreeRead()
+ */
 final class MacroTestClass
 {
     use MacroMix;
@@ -11,8 +25,22 @@ final class MacroTestClass
     public const ENABLE_LOCK = true;
 
     public string $name = '';
+
+    /** @return Closure(string): self */
+    public function nameMacro(): Closure
+    {
+        return function (string $name): self {
+            $this->name = $name;
+
+            return $this;
+        };
+    }
 }
 
+/**
+ * @method static string direct()
+ * @method static string configured()
+ */
 final class UnlockedMacroTestClass
 {
     use MacroMix;
@@ -41,25 +69,23 @@ it('detects & removes macros', function () {
 });
 
 it('supports method chaining in macros', function () {
-    // Use a block closure that returns $this, not an arrow that returns the assignment result
-    MacroTestClass::macro('setName', function (string $name) {
-        $this->name = $name;
-        return $this; // Ensure method chaining
-    });
+    $origin = new MacroTestClass();
+    MacroTestClass::macro('setName', $origin->nameMacro());
 
     $object = new MacroTestClass();
     $object->setName('MacroMix')->setName('Chained!');
-    expect($object->name)->toBe('Chained!');
+    expect($object->name)->toBe('Chained!')
+        ->and($origin->name)->toBe('');
 });
 
 it('mixes methods from another class', function () {
     $mixin = new class {
-        public function greet($name)
+        public function greet(string $name): string
         {
             return "Hello, $name!";
         }
 
-        protected function whisper($message)
+        protected function whisper(string $message): string
         {
             return "psst... $message";
         }
@@ -98,7 +124,7 @@ it('loads macros from annotations', function () {
         /**
          * @Macro("shout")
          */
-        public function shout($value)
+        public function shout(string $value): string
         {
             return strtoupper($value).'!';
         }
