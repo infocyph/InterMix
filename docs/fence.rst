@@ -46,6 +46,13 @@ Caller-provided keys are used until the configured limit is reached.
 - ``FENCE_KEYED`` – Whether class uses keyed instances (bool)
 - ``FENCE_LIMIT`` – Maximum instances allowed (int)
 
+Compatibility change: the wrapper traits now declare native ``bool`` and
+``int`` constant types. If a consuming class redeclares either constant,
+remove the redundant declaration or use the same native type, visibility and
+value as its trait. Subclass overrides must obey PHP's constant type rules.
+Using the core ``Fence`` trait directly still permits consumer-defined policy
+constants, subject to its existing runtime validation.
+
 **Requirement Checking**
 
 ``::instance()`` accepts optional constraints array with ``extensions`` and/or

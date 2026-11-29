@@ -12,10 +12,10 @@ trait Limit
     /**
      * Multiton: keyed instances allowed.
      */
-    public const FENCE_KEYED = true;
+    public const bool FENCE_KEYED = true;
 
     /**
      * Default limit (can be overridden via setLimit()).
      */
-    public const FENCE_LIMIT = 2;
+    public const int FENCE_LIMIT = 2;
 }

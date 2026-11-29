@@ -36,25 +36,25 @@ test('it clears all instances', function () {
     expect(MultiTraitTest::getInstances())->toBeEmpty();
 });
 
-final class LegacyMultiConstantConsumer
+final class TypedMultiConstantConsumer
 {
     use Multi;
 
-    public const FENCE_KEYED = true;
-    public const FENCE_LIMIT = PHP_INT_MAX;
+    public const bool FENCE_KEYED = true;
+    public const int FENCE_LIMIT = PHP_INT_MAX;
 }
 
-test('preserves composition with existing untyped multiton constants', function (): void {
-    LegacyMultiConstantConsumer::reset();
+test('preserves composition with matching typed multiton constants', function (): void {
+    TypedMultiConstantConsumer::reset();
 
     try {
-        $first = LegacyMultiConstantConsumer::instance('first');
-        $second = LegacyMultiConstantConsumer::instance('second');
+        $first = TypedMultiConstantConsumer::instance('first');
+        $second = TypedMultiConstantConsumer::instance('second');
 
         expect($first)->not->toBe($second)
-            ->and(LegacyMultiConstantConsumer::instance('first'))->toBe($first)
-            ->and(LegacyMultiConstantConsumer::countInstances())->toBe(2);
+            ->and(TypedMultiConstantConsumer::instance('first'))->toBe($first)
+            ->and(TypedMultiConstantConsumer::countInstances())->toBe(2);
     } finally {
-        LegacyMultiConstantConsumer::reset();
+        TypedMultiConstantConsumer::reset();
     }
 });

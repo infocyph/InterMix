@@ -12,10 +12,10 @@ trait Single
     /**
      * Always singleton (ignore key).
      */
-    public const FENCE_KEYED = false;
+    public const bool FENCE_KEYED = false;
 
     /**
      * Only one instance allowed.
      */
-    public const FENCE_LIMIT = 1;
+    public const int FENCE_LIMIT = 1;
 }
