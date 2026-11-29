@@ -102,7 +102,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Construct a fresh instance through the runtime invoker without reusing lifetime caches.
      *
+     * @template T of object
+     * @param class-string<T> $class
      * @param array<int|string, mixed> $arguments
+     * @return T
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \InvalidArgumentException
      * @throws \ReflectionException

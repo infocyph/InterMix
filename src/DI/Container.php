@@ -160,7 +160,10 @@ class Container implements RuntimeContainerInterface
     /**
      * Construct a fresh instance without reusing the service lifetime cache.
      *
+     * @template T of object
+     * @param class-string<T> $class
      * @param array<int|string, mixed> $arguments
+     * @return T
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException

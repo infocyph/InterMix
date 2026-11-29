@@ -23,8 +23,10 @@ interface RuntimeContainerInterface extends ContainerInterface
     /**
      * Construct a fresh instance without reusing the service lifetime cache.
      *
-     * @param class-string $class
+     * @template T of object
+     * @param class-string<T> $class
      * @param array<int|string, mixed> $arguments
+     * @return T
      */
     public function make(string $class, array $arguments = []): object;
 

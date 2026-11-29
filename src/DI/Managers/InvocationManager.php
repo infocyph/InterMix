@@ -242,7 +242,10 @@ class InvocationManager
     /**
      * Construct a fresh class instance without returning its cached lifetime instance.
      *
+     * @template T of object
+     * @param class-string<T> $class
      * @param array<int|string, mixed> $arguments
+     * @return T
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
@@ -257,7 +260,10 @@ class InvocationManager
             constructorParameters: $arguments,
         );
 
-        return $fresh->instance;
+        /** @var T $instance */
+        $instance = $fresh->instance;
+
+        return $instance;
     }
 
     /**

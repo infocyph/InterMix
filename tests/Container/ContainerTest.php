@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Tests\Container;
 
-use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Tests\Fixture\BasicClass;
@@ -27,6 +26,7 @@ use Infocyph\InterMix\Tests\Fixture\ServiceA;
 use Infocyph\InterMix\Tests\Fixture\ServiceB;
 use Infocyph\InterMix\Tests\Fixture\TestLoggerStorage;
 use Infocyph\InterMix\Tests\Fixture\UserService;
+use RuntimeException;
 
 
 // -------------------------------------------------------------------------
@@ -83,9 +83,7 @@ test('Constructor Injection: interface & scalar param', function () {
             'dbName' => 'test_database',
         ])->end();
 
-    /** @var UserService $service */
-    $service = $container->get(UserService::class);
-    expect($service)->toBeInstanceOf(UserService::class);
+    $service = testRequireInstance($container->get(UserService::class), UserService::class);
 
     $service->createUser(['name' => 'Alice']);
     expect(TestLoggerStorage::$logs[0])->toContain('Creating user in test_database');
@@ -122,7 +120,6 @@ test('Constructor injection: multiple interfaces + scalar', function () {
 });
 
 test('Constructor injection: singletons vs. make for ClassInit', function () {
-    /** @var \Infocyph\InterMix\DI\Container $container */
     $container = new ConfigurationContainer('class_init_test')
         ->options()
         ->setOptions(true, true)
@@ -134,22 +131,30 @@ test('Constructor injection: singletons vs. make for ClassInit', function () {
         ])->end();
 
     // 1) The first .get() call is stored as a singleton by default
-    $inst1 = $container->get(ClassInit::class);
+    $inst1 = testRequireInstance($container->get(ClassInit::class), ClassInit::class);
     $rand1 = $inst1->getValues()['random'];
 
     // 2) Another .get() => same instance => same random
-    $inst2 = $container->get(ClassInit::class);
+    $inst2 = testRequireInstance($container->get(ClassInit::class), ClassInit::class);
     $rand2 = $inst2->getValues()['random'];
     expect($rand1)->toEqual($rand2);
 
     // 3) .make() => fresh new instance => different random
     $newInstance = $container->make(ClassInit::class);
-    $rand3 = $container->invoke([$newInstance, 'getValues'])['random'];
+    $values3 = $container->invoke([$newInstance, 'getValues']);
+    if (!is_array($values3) || !array_key_exists('random', $values3)) {
+        throw new RuntimeException('Expected a random value from the invocation.');
+    }
+    $rand3 = $values3['random'];
     expect($rand3)->not->toEqual($rand1);
 
     // Another .make() => another fresh
     $newInstance2 = $container->make(ClassInit::class);
-    $rand4 = $container->invoke([$newInstance2, 'getValues'])['random'];
+    $values4 = $container->invoke([$newInstance2, 'getValues']);
+    if (!is_array($values4) || !array_key_exists('random', $values4)) {
+        throw new RuntimeException('Expected a random value from the invocation.');
+    }
+    $rand4 = $values4['random'];
     expect($rand4)->not->toEqual($rand3);
 });
 
@@ -248,8 +253,10 @@ test('Method injection with attribute Inject (ClassA->resolveIt)', function () {
             'parameterB' => 'ghi',  // associative => => param named $parameterB
         ])->end();
 
-    /** @var array $result */
     $result = $container->getReturn(ClassA::class);
+    if (!is_array($result)) {
+        throw new RuntimeException('Expected an array from the registered method.');
+    }
     // "getReturn()" calls the method and returns its result
 
     // 'classB' => instance of ClassB
@@ -278,6 +285,9 @@ test('Method injection with attribute supply from definition (ClassA->resolveIt)
     // parameterB => 'db.host' => '127.0.0.1'
 
     $result = $container->getReturn(ClassA::class);
+    if (!is_array($result)) {
+        throw new RuntimeException('Expected an array from the registered method.');
+    }
 
     expect($result['classB'])
         ->toBeInstanceOf(ClassB::class)
@@ -301,8 +311,7 @@ test('Closure definitions for a custom service', function () {
         })
         ->end();
 
-    $closureObj = $container->get('example.closure'); // returns new ClosureExample
-    expect($closureObj)->toBeInstanceOf(ClosureExample::class);
+    $closureObj = testRequireInstance($container->get('example.closure'), ClosureExample::class);
 
     // If we treat the object as an invokable:
     $result = $closureObj('Hello');

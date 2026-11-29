@@ -6,6 +6,12 @@ namespace Infocyph\InterMix\Tests\Fixture;
 
 use Infocyph\InterMix\DI\Attribute\Inject;
 
+/**
+ * @property-read string $nothing
+ * @property-read string $something
+ * @property-read int $yesterday
+ * @property-read int $yesterdayFromADate
+ */
 final class PropertyClass extends ParentPropertyClass
 {
     public static string $staticValue;
