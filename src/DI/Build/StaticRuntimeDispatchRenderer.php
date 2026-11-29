@@ -34,6 +34,11 @@ final class StaticRuntimeDispatchRenderer
             $call = '$this->s' . $slots[$id] . '()';
             if ($plan['lifetime'] === LifetimeEnum::Singleton) {
                 $call = '$this->resolveCompiledSingleton(fn(): mixed => ' . $call . ')';
+            } elseif ($plan['lifetime'] === LifetimeEnum::Scoped) {
+                $slot = $slots[$id];
+                $call = '(!$this->requiresCarrierLookup && !$this->compiledSingletonResolutionActive'
+                    . ' && !$this->scope->hasSeeds && \\Fiber::getCurrent() === null)'
+                    . ' ? ($this->scope->resolved[' . $slot . '] ?? ' . $call . ') : ' . $call;
             }
             $source .= '            ' . var_export($id, true) . ' => ' . $call . ",\n";
         }

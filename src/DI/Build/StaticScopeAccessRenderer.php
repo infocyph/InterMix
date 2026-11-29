@@ -57,7 +57,7 @@ final class StaticScopeAccessRenderer
         bool $guardCaptive = true,
     ): string {
         if ($lifetime === LifetimeEnum::Scoped) {
-            $source = "        \$scope = \$this->contextScopesActive ? \$this->compiledScope() : \$this->scope;\n";
+            $source = "        \$scope = (\$this->requiresCarrierLookup || \\Fiber::getCurrent() !== null) ? \$this->compiledScope() : \$this->scope;\n";
             if ($guardCaptive) {
                 $serviceId = var_export($id ?? '', true);
                 $source .= "        if (\$this->compiledSingletonResolutionActive) {\n"
@@ -71,7 +71,7 @@ final class StaticScopeAccessRenderer
                 . "        }\n\n";
         }
 
-        return "        if (\$this->contextScopesActive) {\n"
+        return "        if (\$this->requiresCarrierLookup || (\$this->scope->hasSeeds && \\Fiber::getCurrent() !== null)) {\n"
             . "            \$scope = \$this->compiledScope();\n"
             . "            if (\$scope->hasSeeds && array_key_exists({$slot}, \$scope->seeds)) {\n"
             . "                return \$scope->seeds[{$slot}];\n"

@@ -54,7 +54,7 @@ final class StaticScopedConstructionGuard
                 . "        if (\$this->compiledSingletonResolutionActive) {\n"
                 . "            \$this->assertCompiledScopedResolution({$exportedId});\n"
                 . "        }\n"
-                . "        \$scope = \$this->contextScopesActive ? \$this->compiledScope() : \$this->scope;\n"
+                . "        \$scope = (\$this->requiresCarrierLookup || \\Fiber::getCurrent() !== null) ? \$this->compiledScope() : \$this->scope;\n"
                 . "        if (\$scope->hasSeeds && array_key_exists({$slot}, \$scope->seeds)) {\n"
                 . "            return \$scope->seeds[{$slot}];\n"
                 . "        }\n"
