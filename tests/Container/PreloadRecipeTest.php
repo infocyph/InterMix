@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
+use Infocyph\InterMix\Tests\Container\Fixtures\PreloadRecipeFixture;
+
+require_once __DIR__ . '/Fixtures/PreloadRecipeFixture.php';
 
 it('includes explicit autowire and factory class files in preload metadata', function (): void {
     $root = sys_get_temp_dir() . '/intermix-preload-' . bin2hex(random_bytes(8));
     mkdir($root, 0700);
-    $classFile = $root . '/service.php';
+    $classFile = __DIR__ . '/Fixtures/PreloadRecipeFixture.php';
     $artifact = $root . '/preload.php';
-    $class = 'PreloadFixture' . bin2hex(random_bytes(8));
+    $class = PreloadRecipeFixture::class;
 
     try {
-        file_put_contents($classFile, '<?php final class ' . $class . ' {}');
-        require $classFile;
-        if (!class_exists($class, false)) {
-            throw new RuntimeException('Preload fixture class was not loaded.');
-        }
         ContainerBuilder::create()
             ->autowire('service', $class)
             ->factory('factory', FactoryDefinition::construct($class))
@@ -28,10 +26,8 @@ it('includes explicit autowire and factory class files in preload metadata', fun
         }
         expect(substr_count($source, $classFile))->toBe(1);
     } finally {
-        foreach ([$artifact, $classFile] as $file) {
-            if (is_file($file)) {
-                unlink($file);
-            }
+        if (is_file($artifact)) {
+            unlink($artifact);
         }
         rmdir($root);
     }

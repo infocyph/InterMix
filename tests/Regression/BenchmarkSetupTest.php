@@ -19,8 +19,17 @@ it('validates compiled resolver setup and subject results before teardown', func
     $benchmark = new CompiledResolverBench();
     $benchmark->setUp();
     $result = new ReflectionProperty($benchmark, 'sink');
+    $artifact = new ReflectionProperty($benchmark, 'artifact')->getValue($benchmark);
+    if (!is_string($artifact)) {
+        throw new \RuntimeException('Expected a compiled benchmark artifact path.');
+    }
 
     try {
+        expect(is_link($artifact))->toBeTrue()
+            ->and(is_dir($artifact . '.builds'))->toBeTrue()
+            ->and(is_link($artifact . '.runtime'))->toBeTrue()
+            ->and(is_dir($artifact . '.runtime.builds'))->toBeTrue();
+
         $benchmark->benchCacheGeneration();
         expect($result->getValue($benchmark))->toBeArray()->toHaveKey('digest');
 
@@ -65,6 +74,11 @@ it('validates compiled resolver setup and subject results before teardown', func
     } finally {
         $benchmark->tearDown();
     }
+
+    expect(is_link($artifact))->toBeFalse()
+        ->and(is_dir($artifact . '.builds'))->toBeFalse()
+        ->and(is_link($artifact . '.runtime'))->toBeFalse()
+        ->and(is_dir($artifact . '.runtime.builds'))->toBeFalse();
 });
 
 it('runs definition cache subjects with their actual setup', function (): void {

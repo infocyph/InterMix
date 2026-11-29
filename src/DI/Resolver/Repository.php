@@ -1117,7 +1117,7 @@ class Repository
         array $tags = [],
     ): void {
         $this->checkIfLocked();
-        $normalizedTags = array_map(static fn(mixed $tag): string => (string) $tag, $tags);
+        $normalizedTags = array_map(strval(...), $tags);
         $meta = ['lifetime' => $lifetime, 'tags' => $normalizedTags];
         $definitionChanged = !array_key_exists($id, $this->functionReference)
             || $this->functionReference[$id] !== $definition;

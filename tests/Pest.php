@@ -59,6 +59,26 @@ function testRequireInstance(mixed $value, string $class): object
 }
 
 /**
+ * Capture an expected exception without losing its concrete type or accepting a successful call.
+ *
+ * @template T of Throwable
+ * @param callable(): mixed $operation
+ * @param class-string<T> $class
+ * @return T
+ * @throws \RuntimeException
+ */
+function testRequireThrown(callable $operation, string $class): Throwable
+{
+    try {
+        $operation();
+    } catch (Throwable $failure) {
+        return testRequireInstance($failure, $class);
+    }
+
+    throw new RuntimeException('Expected exception ' . $class . '.');
+}
+
+/**
  * Validate compilation reports retrieved from dynamically typed test state.
  *
  * @return array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string}

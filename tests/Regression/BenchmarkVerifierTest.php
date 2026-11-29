@@ -7,6 +7,7 @@ namespace Infocyph\InterMix\Benchmarks;
 use RuntimeException;
 
 require_once __DIR__ . '/../../benchmarks/CompiledRuntimeBench.php';
+require_once __DIR__ . '/../../benchmarks/HostAcceptance.php';
 require_once __DIR__ . '/../../benchmarks/IntermixBench.php';
 require_once __DIR__ . '/../../benchmarks/ProductionRequestPathBench.php';
 require_once __DIR__ . '/../../benchmarks/RequestPathBench.php';
@@ -188,4 +189,17 @@ it('validates production request path benchmark subjects outside the timed runne
 
     $benchmark->benchRuntimeIslandMethodPath();
     $benchmark->verifyResult();
+});
+
+it('verifies host acceptance dispatch uses the bound request identity', function (): void {
+    $request = new HostAcceptanceRequest();
+    $request->id = 'first';
+    $handler = new HostAcceptanceHandler($request);
+    $leaf = new HostAcceptanceLeaf();
+
+    expect($handler->handle($leaf))->toBe('first:leaf');
+
+    $request->id = 'second';
+    $leaf->marker = 'updated';
+    expect($handler->handle($leaf))->toBe('second:updated');
 });
