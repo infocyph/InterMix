@@ -9,7 +9,7 @@ use Exception;
 /**
  * Multi-arg constructor + random property to test single-instance vs make().
  */
-class ClassInit
+final class ClassInit
 {
     private string $dbS;
     private string $random;
@@ -24,6 +24,7 @@ class ClassInit
         $this->random = base64_encode(random_bytes(10));
     }
 
+    /** @return array{classA: ClassA, myString: string, dbS: string, random: string} */
     public function getValues(): array
     {
         return [

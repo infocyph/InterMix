@@ -12,9 +12,14 @@ use Infocyph\InterMix\Internal\ReflectionResource;
 use ReflectionClass;
 use ReflectionMethod;
 
-class ClassResolver
+/** @internal */
+final class ClassResolver
 {
     use TracksResolutionAncestry;
+
+    private readonly ParameterResolver $parameterResolver;
+
+    private readonly PropertyResolver $propertyResolver;
 
     /** @var array<int|string, array<int, string>> Tracing-only class ancestry by carrier. */
     private array $classStacks = [];
@@ -22,11 +27,17 @@ class ClassResolver
     /**
      * Share repository, parameter and property resolution state for reflected class construction.
      */
-    public function __construct(
-        private readonly Repository $repository,
-        private readonly ParameterResolver $parameterResolver,
-        private readonly PropertyResolver $propertyResolver,
-    ) {}
+    public function __construct(private readonly Repository $repository)
+    {
+        $this->parameterResolver = new ParameterResolver($repository, $this);
+        $this->propertyResolver = new PropertyResolver($repository, $this);
+    }
+
+    /** @return array{ParameterResolver, PropertyResolver} */
+    public function reflectionResolvers(): array
+    {
+        return [$this->parameterResolver, $this->propertyResolver];
+    }
 
     /**
      * Construct or reuse an instance and retain any requested post-construction method result
@@ -36,6 +47,12 @@ class ClassResolver
      * @param array<int|string, mixed> $constructorParameters
      * @param array<int|string, mixed> $methodParameters
      * @param array<string, mixed> $propertyParameters
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     public function resolve(
         ReflectionClass $class,
@@ -47,7 +64,8 @@ class ClassResolver
         array $propertyParameters = [],
     ): ClassResolution {
         $requestedClassName = $class->getName();
-        $activated = $class->isInterface()
+        $isInterface = $class->isInterface();
+        $activated = $isInterface
             && $this->repository->getEnvConcrete($requestedClassName) === null
             && $this->repository->hasMissingHooks()
                 ? $this->resolveMissingInterface($requestedClassName)
@@ -69,7 +87,7 @@ class ClassResolver
             );
         }
 
-        $class = $this->getConcreteClassForInterface($class, $supplied);
+        $class = $isInterface ? $this->getConcreteClassForInterface($class, $supplied) : $class;
         $className = $class->getName();
         $traceOwner = $this->beginTrace($className);
 
@@ -90,7 +108,9 @@ class ClassResolver
                     $methodParameters,
                     $propertyParameters,
                 );
-            $this->repository->markResolved($requestedClassName);
+            if ($requestedClassName !== $className) {
+                $this->repository->markResolved($requestedClassName);
+            }
             $this->repository->markResolved($className);
 
             return $resolved;
@@ -103,6 +123,12 @@ class ClassResolver
      * Resolve the reflected class using current resources and return only its instance.
      *
      * @param ReflectionClass<object> $class
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
      */
     public function resolveClassInstance(ReflectionClass $class): object
     {
@@ -112,6 +138,9 @@ class ClassResolver
     /**
      * Resolve an explicit injection target, returning the unresolved marker when no target is
      * applicable.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function resolveInject(Inject $inject): mixed
     {
@@ -173,13 +202,11 @@ class ClassResolver
     /**
      * @param ReflectionClass<object> $class
      * @return ReflectionClass<object>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function getConcreteClassForInterface(ReflectionClass $class, mixed $supplied): ReflectionClass
     {
-        if (!$class->isInterface()) {
-            return $class;
-        }
-
         $className = $class->getName();
         $envConcrete = $this->repository->getEnvConcrete($className);
         if ($envConcrete !== null) {
@@ -209,6 +236,12 @@ class ClassResolver
 
     /**
      * @param array<int|string, mixed> $supplied
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     private function invokeResolvedMethod(
         string $className,
@@ -267,6 +300,12 @@ class ClassResolver
      * @param array<int|string, mixed> $constructorParameters
      * @param array<int|string, mixed> $methodParameters
      * @param array<string, mixed> $propertyParameters
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveClassResources(
         ReflectionClass $class,
@@ -304,7 +343,9 @@ class ClassResolver
         string $className,
         string|bool|null $callMethod,
     ): ?string {
-        $method = $callMethod ?: $this->readConfiguredMethod($className);
+        $method = $callMethod === null || $callMethod === false || $callMethod === '' || $callMethod === '0'
+            ? $this->readConfiguredMethod($className)
+            : $callMethod;
 
         return is_string($method) && $class->hasMethod($method) ? $method : null;
     }
@@ -312,6 +353,11 @@ class ClassResolver
     /**
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $supplied
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveConstructor(ReflectionClass $class, array $supplied = []): object
     {
@@ -330,10 +376,16 @@ class ClassResolver
                 $constructor,
                 $supplied + $this->readConstructorParams($className),
                 'constructor',
+                $className,
             ),
         );
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function resolveInjectFromClassOrInterface(string $type): mixed
     {
         if ($this->repository->hasFunctionReference($type)) {
@@ -371,6 +423,11 @@ class ClassResolver
 
     /**
      * @param array<int|string, mixed> $data
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveInjectFromFunction(string $type, array $data): mixed
     {
@@ -388,6 +445,12 @@ class ClassResolver
      * @param array<int|string, mixed> $constructorParameters
      * @param array<int|string, mixed> $methodParameters
      * @param array<string, mixed> $propertyParameters
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveMake(
         ReflectionClass $class,
@@ -410,6 +473,12 @@ class ClassResolver
     /**
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $methodParameters
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveMethod(
         ReflectionClass $class,
@@ -437,6 +506,11 @@ class ClassResolver
     /**
      * @param array<int|string, mixed> $supplied
      * @return array<int|string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveMethodArguments(
         string $className,
@@ -447,9 +521,16 @@ class ClassResolver
             $refMethod,
             $supplied + $this->readMethodParams($className),
             'method',
+            $className,
         );
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function resolveMissingInterface(string $interface): ?ClassResolution
     {
         if (!$this->repository->tryResolveMissing($interface)
@@ -468,6 +549,7 @@ class ClassResolver
 
     /**
      * @param ReflectionClass<object> $class
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function resolveTargetMethod(
         ReflectionClass $class,

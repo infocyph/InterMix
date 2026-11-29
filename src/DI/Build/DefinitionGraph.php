@@ -31,12 +31,12 @@ use Psr\Container\ContainerInterface;
 final readonly class DefinitionGraph
 {
     /**
-     * @param array<string, mixed> $definitions
-     * @param array<string, array{lifetime: LifetimeEnum, tags: array<int, string>}> $definitionMeta
+     * @param array<int|string, mixed> $definitions
+     * @param array<int|string, array{lifetime: LifetimeEnum, tags: array<int, string>}> $definitionMeta
      * @param array<string, array<string, mixed>> $classResources
      * @param array<string, array{on: callable, params: array<int|string, mixed>}> $closureResources
      * @param array<string, array<string, mixed>> $contextualBindings
-     * @param array<string, string> $environmentBindings
+     * @param array<string, class-string> $environmentBindings
      * @param array<class-string, class-string> $attributeResolvers
      * @param array<string, true> $dynamicServiceIds
      * @param array<string, true> $resolvingHookIds
@@ -71,6 +71,8 @@ final readonly class DefinitionGraph
      * @param array<int, string> $resolvingHookIds
      * @param array<int, string> $resolvedHookIds
      * @param array<int, string> $scopeLeaveHookScopes
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public static function from(
         Repository $repository,
@@ -215,7 +217,7 @@ final readonly class DefinitionGraph
     /**
      * Expose effective lifetime and tag metadata captured for this environment.
      *
-     * @return array<string, array{lifetime: LifetimeEnum, tags: array<int, string>}>
+     * @return array<int|string, array{lifetime: LifetimeEnum, tags: array<int, string>}>
      */
     public function definitionMeta(): array
     {
@@ -235,7 +237,7 @@ final readonly class DefinitionGraph
     /**
      * Expose frozen recipes without executing factories or resolving instances.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     public function definitions(): array
     {
@@ -263,7 +265,7 @@ final readonly class DefinitionGraph
     /**
      * Expose reachable interface implementations captured from environment overrides.
      *
-     * @return array<string, string>
+     * @return array<string, class-string>
      */
     public function environmentBindings(): array
     {
@@ -272,6 +274,8 @@ final readonly class DefinitionGraph
 
     /**
      * Read the frozen implementation for a type, or null when no override applies.
+     *
+     * @return class-string|null
      */
     public function environmentConcrete(string $type): ?string
     {

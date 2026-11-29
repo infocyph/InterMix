@@ -15,8 +15,9 @@ use Infocyph\InterMix\Exceptions\ContainerException;
  * Handles registering closures, classes, methods, and properties.
  *
  * @implements ArrayAccess<string, mixed>
+ * @internal
  */
-class RegistrationManager implements ArrayAccess
+final class RegistrationManager implements ArrayAccess
 {
     use ManagerProxy;
 
@@ -45,18 +46,13 @@ class RegistrationManager implements ArrayAccess
     }
 
     /**
-     * Imports a service provider into the container.
-     *
-     * The provider may be passed as a class name (string) or an instance of
-     * ServiceProviderInterface. The provider is then registered with the
-     * container, and its definitions are added to the container.
+     * Reject provider imports after runtime finalization.
      *
      * @param string|ServiceProviderInterface $provider The service provider to import.
      *
-     * @return self The registration manager instance.
      * @throws ContainerException
      */
-    public function import(string|ServiceProviderInterface $provider): self
+    public function import(string|ServiceProviderInterface $provider): never
     {
         unset($provider);
 

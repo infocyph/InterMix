@@ -16,7 +16,7 @@ final class ExecutionScopeState
     /** @var array<string, array<string, mixed>> */
     public array $resolvedScoped = [];
 
-    /** @var array<string, array<string, mixed>> */
+    /** @var array<string, array<int|string, mixed>> */
     public array $scopeSeeds = [];
 
     /** @var array<int, string> */

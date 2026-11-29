@@ -26,7 +26,7 @@ function removeStaticGenericArtifact(string $path): void
 }
 
 test('the public injection-disabled mode is removed', function () {
-    expect(method_exists(ContainerBuilder::class, 'enableInjection'))->toBeFalse();
+    expect(new \ReflectionClass(ContainerBuilder::class)->hasMethod('enableInjection'))->toBeFalse();
 });
 
 test('ordinary PHP invocation remains available when injection is unwanted', function () {
@@ -47,7 +47,7 @@ test('compiled runtimes retain ordinary explicit autowire recipes', function () 
 
         expect($report['compiled'])->toContain('empty', 'optional')
             ->and($runtime->get('empty'))->toBeInstanceOf(StaticGenericEmptyService::class)
-            ->and($runtime->get('optional')->value)->toBe(7);
+            ->and(testRequireInstance($runtime->get('optional'), StaticGenericOptionalService::class)->value)->toBe(7);
     } finally {
         removeStaticGenericArtifact($path);
     }

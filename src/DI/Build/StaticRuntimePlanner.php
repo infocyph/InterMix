@@ -12,6 +12,7 @@ use Infocyph\InterMix\DI\Support\AutowireDefinition;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\InputDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use Infocyph\InterMix\DI\Support\ServiceReference;
 use Infocyph\InterMix\DI\Support\ValueDefinition;
 use Infocyph\InterMix\Internal\ReflectionResource;
 use Psr\Container\ContainerInterface;
@@ -19,15 +20,25 @@ use ReflectionClass;
 
 /**
  * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
- * @phpstan-type PropertyPlan array{declaring: class-string<object>, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}
- * @phpstan-type MethodPlan array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, runtime?: bool}
+ * @psalm-type ServiceArgument = array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
+ * @phpstan-type PropertyPlan array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}
+ * @psalm-type PropertyPlan = array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}
+ * @phpstan-type MethodPlan array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}
+ * @psalm-type MethodPlan = array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}
  * @phpstan-type AliasPlan array{kind: 'alias', target: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
- * @phpstan-type ClassPlan array{kind: 'class', class: class-string<object>, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}
- * @phpstan-type FactoryPlan array{kind: 'factory', class: class-string<object>, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
- * @phpstan-type InvocationPlan array{kind: 'invocation', class: class-string<object>, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}
+ * @psalm-type AliasPlan = array{kind: 'alias', target: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
+ * @phpstan-type ClassPlan array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}
+ * @psalm-type ClassPlan = array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}
+ * @phpstan-type FactoryPlan array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
+ * @psalm-type FactoryPlan = array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
+ * @phpstan-type InvocationPlan array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}
+ * @psalm-type InvocationPlan = array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}
  * @phpstan-type ValuePlan array{kind: 'value', code: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
+ * @psalm-type ValuePlan = array{kind: 'value', code: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
  * @phpstan-type InputPlan array{kind: 'input', lifetime: LifetimeEnum::Scoped, arguments: array{}, properties: array{}, dependencies: array{}}
+ * @psalm-type InputPlan = array{kind: 'input', lifetime: LifetimeEnum::Scoped, arguments: array{}, properties: array{}, dependencies: array{}}
  * @phpstan-type ServicePlan AliasPlan|ClassPlan|FactoryPlan|InvocationPlan|ValuePlan|InputPlan
+ * @psalm-type ServicePlan = AliasPlan|ClassPlan|FactoryPlan|InvocationPlan|ValuePlan|InputPlan
  * @internal
  */
 final class StaticRuntimePlanner
@@ -36,7 +47,8 @@ final class StaticRuntimePlanner
      * Expand explicit plans with reachable implicit classes before final availability and cycle
      * pruning.
      *
-     * @return array<string, ServicePlan>
+     * @return array<int|string, ServicePlan>
+     * @throws \ReflectionException
      */
     public function dependencyPlans(DefinitionGraph $graph): array
     {
@@ -49,7 +61,8 @@ final class StaticRuntimePlanner
      * Build native plans, remove unavailable or cyclic dependencies and retain skip reasons for
      * fallback validation.
      *
-     * @return array{plans: array<string, ServicePlan>, skipped: array<string, string>}
+     * @return array{plans: array<int|string, ServicePlan>, skipped: array<int|string, string>}
+     * @throws \ReflectionException
      */
     public function plan(DefinitionGraph $graph): array
     {
@@ -63,7 +76,7 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, mixed> $definitions
+     * @param array<int|string, mixed> $definitions
      * @return list<string>
      */
     private function aliasCycleIds(array $definitions, string $current): array
@@ -82,7 +95,10 @@ final class StaticRuntimePlanner
         return [];
     }
 
-    /** @return array{array<string, ServicePlan>, array<string, string>} */
+    /**
+     * @return array{array<int|string, ServicePlan>, array<int|string, string>}
+     * @throws \ReflectionException
+     */
     private function buildPlans(DefinitionGraph $graph): array
     {
         $plans = [];
@@ -112,10 +128,22 @@ final class StaticRuntimePlanner
     }
 
     /**
+     * @param array<int|string, mixed> $definition
+     * @return class-string|null
+     */
+    private function callableArrayClass(array $definition): ?string
+    {
+        $class = $definition[0] ?? null;
+
+        return is_string($class) && class_exists($class) ? $class : null;
+    }
+
+    /**
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $constructorParameters
      * @param array<string, mixed> $propertyParameters
-     * @return ClassPlan|string
+     * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|string
+     * @throws \ReflectionException
      */
     private function classPlan(
         DefinitionGraph $graph,
@@ -131,7 +159,7 @@ final class StaticRuntimePlanner
             return $this->genericClassPlan($graph, $id, $class);
         }
 
-        $dynamicReason = new StaticFeatureClassifier()->dynamicReason($graph, $class);
+        $dynamicReason = $this->dynamicReason($graph, $class);
         if ($dynamicReason !== null) {
             return $dynamicReason;
         }
@@ -164,8 +192,8 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, mixed> $definitions
-     * @return array<string, true>
+     * @param array<int|string, mixed> $definitions
+     * @return array<int|string, true>
      */
     private function detectAliasCycles(array $definitions): array
     {
@@ -185,9 +213,28 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
-     * @return array<string, ServicePlan>
+     * Explain class features requiring runtime resolution, or return null when native planning is
+     * permitted.
+     *
+     * @param ReflectionClass<object> $class
+     */
+    private function dynamicReason(DefinitionGraph $graph, ReflectionClass $class): ?string
+    {
+        if (!$graph->injectionEnabled()) {
+            return 'injection-off class requires generic runtime';
+        }
+
+        return array_diff_key(
+            $graph->classResourcesFor($class->getName()),
+            ['constructor' => true, 'method' => true, 'property' => true],
+        ) !== [] ? 'class has registered runtime resources' : null;
+    }
+
+    /**
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
+     * @return array<int|string, ServicePlan>
+     * @throws \ReflectionException
      */
     private function expandImplicitClasses(
         DefinitionGraph $graph,
@@ -216,8 +263,41 @@ final class StaticRuntimePlanner
     }
 
     /**
+     * Translate an exportable constructor or static factory into literal and service-slot
+     * arguments.
+     *
+     * @return array{kind: 'factory', class: class-string, method: string|null, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}
+     */
+    private function factoryPlan(DefinitionGraph $graph, string $id, FactoryDefinition $definition): array
+    {
+        $arguments = [];
+        $dependencies = [];
+
+        foreach ($definition->arguments as $argument) {
+            if (!$argument instanceof ServiceReference) {
+                $arguments[] = ['kind' => 'value', 'code' => var_export($argument, true)];
+
+                continue;
+            }
+
+            $arguments[] = ['kind' => 'service', 'id' => $argument->id];
+            $dependencies[$argument->id] = $argument->id;
+        }
+
+        return [
+            'kind' => 'factory',
+            'class' => $definition->class,
+            'method' => $definition->method,
+            'lifetime' => $graph->definitionMetaFor($id)['lifetime'],
+            'arguments' => $arguments,
+            'properties' => [],
+            'dependencies' => array_values($dependencies),
+        ];
+    }
+
+    /**
      * @param ReflectionClass<object> $class
-     * @return ClassPlan|string
+     * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|string
      */
     private function genericClassPlan(
         DefinitionGraph $graph,
@@ -231,8 +311,7 @@ final class StaticRuntimePlanner
             return 'injection-off class has a configured default method';
         }
 
-        $constructor = $class->getConstructor();
-        if ($constructor !== null && $constructor->getNumberOfRequiredParameters() > 0) {
+        if (($class->getConstructor()?->getNumberOfRequiredParameters() ?? 0) > 0) {
             return 'injection-off class requires constructor parameters';
         }
 
@@ -248,21 +327,21 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, array{dependencies: list<string>}> $plans
-     * @param array<string, true> $remaining
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, true> $remaining
      */
     private function hasRemainingDependency(array $plans, array $remaining, string $id): bool
     {
-        foreach ($plans[$id]['dependencies'] as $dependency) {
-            if (isset($remaining[$dependency])) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            $plans[$id]['dependencies'],
+            static fn(string $dependency): bool => isset($remaining[$dependency]),
+        );
     }
 
-    /** @return ClassPlan|string */
+    /**
+     * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|string
+     * @throws \ReflectionException
+     */
     private function implicitDependencyPlan(DefinitionGraph $graph, string $dependency): array|string
     {
         if (!class_exists($dependency)) {
@@ -276,17 +355,52 @@ final class StaticRuntimePlanner
         );
     }
 
-    /** @param array<int|string, mixed> $definition */
-    private function isCallableArrayDefinition(array $definition): bool
+    /**
+     * Plan a callable definition's construction and invocation, retaining unsupported reasons.
+     *
+     * @param ReflectionClass<object> $class
+     * @return array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}|string
+     * @throws \ReflectionException
+     */
+    private function invocationPlan(DefinitionGraph $graph, string $id, ReflectionClass $class, string $methodName): array|string
     {
-        return isset($definition[0])
-            && is_string($definition[0])
-            && class_exists($definition[0]);
+        if (!$class->isInstantiable()) {
+            return 'invocation class is not instantiable';
+        }
+
+        $dynamicReason = $this->dynamicReason($graph, $class);
+        if ($dynamicReason !== null) {
+            return $dynamicReason;
+        }
+
+        $constructor = new StaticParameterPlanner()->constructorPlan($graph, $class);
+        if (is_string($constructor)) {
+            return $constructor;
+        }
+        $property = new StaticPropertyPlanner()->plan($graph, $class);
+        $invocation = new StaticMethodPlanner()->explicitPlan($graph, $class, $methodName);
+        if (is_string($invocation)) {
+            return $invocation;
+        }
+
+        return [
+            'kind' => 'invocation',
+            'class' => $class->getName(),
+            'lifetime' => $graph->definitionMetaFor($id)['lifetime'],
+            'arguments' => $constructor['arguments'],
+            'properties' => $property['properties'],
+            'invocation' => $invocation,
+            'dependencies' => array_values(array_unique([
+                ...$constructor['dependencies'],
+                ...$property['dependencies'],
+                ...$invocation['dependencies'],
+            ])),
+        ];
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
      */
     private function isKnownDependency(
         DefinitionGraph $graph,
@@ -299,7 +413,7 @@ final class StaticRuntimePlanner
             || $graph->hasDefinition($dependency);
     }
 
-    /** @return AliasPlan */
+    /** @return array{kind: 'alias', target: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} */
     private function planAlias(
         DefinitionGraph $graph,
         AliasDefinition $definition,
@@ -323,28 +437,24 @@ final class StaticRuntimePlanner
 
     /**
      * @param array<int|string, mixed> $definition
-     * @return ClassPlan|InvocationPlan|string
+     * @param class-string $className
+     * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|InvocationPlan|string
+     * @throws \ReflectionException
      */
-    private function planArrayDefinition(DefinitionGraph $graph, string $id, array $definition): array|string
+    private function planArrayDefinition(DefinitionGraph $graph, string $id, array $definition, string $className): array|string
     {
-        $className = $definition[0] ?? null;
-        if (!is_string($className) || !class_exists($className)) {
-            return 'array definition requires the dynamic runtime';
-        }
-
+        $class = ReflectionResource::getClassReflection($className);
         $methodName = $definition[1] ?? null;
-        if (!is_string($methodName)) {
-            return $this->classPlan(
-                $graph,
-                $id,
-                ReflectionResource::getClassReflection($className),
-            );
-        }
 
-        return new StaticInvocationPlanner()->plan($graph, $id, $className, $methodName);
+        return is_string($methodName)
+            ? $this->invocationPlan($graph, $id, $class, $methodName)
+            : $this->classPlan($graph, $id, $class);
     }
 
-    /** @return ServicePlan|string */
+    /**
+     * @return ServicePlan|string
+     * @throws \ReflectionException
+     */
     private function planDefinition(DefinitionGraph $graph, string $id, mixed $definition): array|string
     {
         if ($graph->requiresDynamicService($id)) {
@@ -367,20 +477,20 @@ final class StaticRuntimePlanner
             return $this->classPlan(
                 $graph,
                 $id,
-                ReflectionResource::getClassReflection($definition->class),
+                ReflectionResource::getClassReflection($graph->environmentConcrete($id) ?? $definition->class),
                 $definition->arguments,
                 $definition->properties,
             );
         }
         if ($definition instanceof FactoryDefinition) {
-            return new StaticFactoryPlanner()->plan($graph, $id, $definition);
+            return $this->factoryPlan($graph, $id, $definition);
         }
         if ($definition instanceof ValueDefinition) {
             return $this->valuePlan($graph, $id, $definition->value, true)
                 ?? 'literal value requires the frozen dynamic fallback';
         }
-        if (is_array($definition) && $this->isCallableArrayDefinition($definition)) {
-            return $this->planArrayDefinition($graph, $id, $definition);
+        if (is_array($definition) && ($className = $this->callableArrayClass($definition)) !== null) {
+            return $this->planArrayDefinition($graph, $id, $definition, $className);
         }
 
         $valuePlan = $this->valuePlan($graph, $id, $definition);
@@ -399,9 +509,9 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
-     * @return array<string, ServicePlan>
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
+     * @return array<int|string, ServicePlan>
      */
     private function pruneCycles(array $plans, array &$skipped): array
     {
@@ -428,9 +538,9 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
-     * @return array<string, ServicePlan>
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
+     * @return array<int|string, ServicePlan>
      */
     private function pruneUnavailableDependencies(array $plans, array &$skipped): array
     {
@@ -454,7 +564,7 @@ final class StaticRuntimePlanner
         return $plans;
     }
 
-    /** @return ValuePlan|null */
+    /** @return array{kind: 'value', code: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>}|null */
     private function valuePlan(
         DefinitionGraph $graph,
         string $id,
@@ -474,7 +584,7 @@ final class StaticRuntimePlanner
             ];
         }
         if (!BoundedValueInspector::isScalarNullArray($definition)
-            || (!$literal && is_array($definition) && $this->isCallableArrayDefinition($definition))
+            || (!$literal && is_array($definition) && $this->callableArrayClass($definition) !== null)
         ) {
             return null;
         }

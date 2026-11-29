@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Tests\Fixture;
 
-class BarService
+final class BarService
 {
     public function __construct(public FooService $foo)
     {

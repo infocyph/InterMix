@@ -51,7 +51,13 @@ function candidateReadinessRemoveArtifact(?string $path): void
     }
 }
 
-/** @return array{RuntimeContainerInterface, string|null} */
+/**
+ * @return array{RuntimeContainerInterface, string|null}
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
+ * @throws \InvalidArgumentException
+ */
 function candidateReadinessRuntime(ContainerBuilder $builder, bool $production): array
 {
     if (!$production) {
@@ -64,6 +70,12 @@ function candidateReadinessRuntime(ContainerBuilder $builder, bool $production):
     return [$builder->production($path), $path];
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
+ * @throws \InvalidArgumentException
+ */
 function candidateReadinessAssertFullRecovery(bool $production, bool $fiber): void
 {
     $leaves = [];
@@ -99,18 +111,28 @@ function candidateReadinessAssertFullRecovery(bool $production, bool $fiber): vo
                 $fiber = new Fiber($work);
                 $fiber->start();
 
-                return $fiber->getReturn();
+                $result = $fiber->getReturn();
+                if (!is_array($result) || !array_is_list($result) || count($result) !== 2) {
+                    throw new RuntimeException('Expected cleanup failure and observed scope leaves.');
+                }
+                return [$result[0], $result[1]];
             })()
             : $work();
 
-        expect($failure)->toBeInstanceOf(ScopeCleanupException::class)
-            ->and($failure->cleanupFailureCount)->toBe(2)
+        $failure = testRequireInstance($failure, ScopeCleanupException::class);
+        expect($failure->cleanupFailureCount)->toBe(2)
             ->and($observed)->toBe(['inner', 'outer']);
     } finally {
         candidateReadinessRemoveArtifact($path);
     }
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
+ * @throws \InvalidArgumentException
+ */
 function candidateReadinessAssertDrainingAdmission(bool $production): void
 {
     $builder = ContainerBuilder::create(uniqid('candidate-draining-', true));
@@ -122,42 +144,47 @@ function candidateReadinessAssertDrainingAdmission(bool $production): void
 
         $ownerFailure = null;
         try {
-            $runtime->withinScope('owner', static function ($active) use (&$context, &$child): void {
+            $runtime->withinScope('owner', static function (RuntimeContainerInterface $active) use (&$context, &$child): void {
                 $context = $active->captureScopeContext();
-                $child = new Fiber(static fn() => $active->withinScopeContext(
-                    $context,
-                    static function (): void {
-                        Fiber::suspend();
-                    },
-                ));
+                $child = new Fiber(static function () use ($active, $context): void {
+                    $active->withinScopeContext($context, static function (): void {
+                        expect(Fiber::suspend())->toBeNull();
+                    });
+                });
                 $child->start();
             });
         } catch (ContainerException $exception) {
             $ownerFailure = $exception;
         }
 
-        expect($ownerFailure)->toBeInstanceOf(ContainerException::class)
-            ->and($ownerFailure->getMessage())->toContain('child execution carriers are still attached')
-            ->and($context)->not->toBeNull()
-            ->and($child)->toBeInstanceOf(Fiber::class);
+        $ownerFailure = testRequireInstance($ownerFailure, ContainerException::class);
+        $context = testRequireInstance($context, \Infocyph\InterMix\DI\ScopeContext::class);
+        $child = testRequireInstance($child, Fiber::class);
+        expect($ownerFailure->getMessage())->toContain('child execution carriers are still attached');
 
-        $late = new Fiber(static fn() => $runtime->withinScopeContext(
+        $late = new Fiber(static fn(): mixed => $runtime->withinScopeContext(
             $context,
             static fn() => 'unexpected',
         ));
-        expect(fn() => $late->start())
+        expect(fn(): mixed => $late->start())
             ->toThrow(ContainerException::class, 'draining');
 
         $child->resume();
         $runtime->resetCurrentExecutionScope();
 
-        expect(fn() => $runtime->withinScopeContext($context, static fn() => 'stale'))
+        expect(fn(): mixed => $runtime->withinScopeContext($context, static fn() => 'stale'))
             ->toThrow(ContainerException::class);
     } finally {
         candidateReadinessRemoveArtifact($path);
     }
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
+ * @throws \InvalidArgumentException
+ */
 function candidateReadinessAssertReleasedPayload(bool $production): void
 {
     $builder = ContainerBuilder::create(uniqid('candidate-release-', true))
@@ -169,21 +196,23 @@ function candidateReadinessAssertReleasedPayload(bool $production): void
         $weak = WeakReference::create($seed);
         $iterator = $runtime->withinScope(
             'request',
-            static fn($active) => $active->tagged('empty'),
+            static fn(RuntimeContainerInterface $active): mixed => $active->tagged('empty'),
             ['request' => $seed],
         );
 
         unset($seed);
         gc_collect_cycles();
 
-        expect($iterator)->toBeIterable()
-            ->and($weak->get())->toBeNull();
+        expect($weak->get())->toBeNull();
+        expect(iterator_to_array((static function () use ($iterator): \Generator {
+            yield from $iterator;
+        })()))->toBe([]);
 
         $seed = new stdClass();
         $weak = WeakReference::create($seed);
         $context = $runtime->withinScope(
             'request',
-            static fn($active) => $active->captureScopeContext(),
+            static fn(RuntimeContainerInterface $active): mixed => $active->captureScopeContext(),
             ['request' => $seed],
         );
 
@@ -232,10 +261,11 @@ it('applies method-level Inject consistently across callable forms and supplied 
         try {
             $target = new CandidateReadinessMethodProbe();
 
+            $method = $target->run(...);
             expect($runtime->invoke([$target, 'run']))->toBe('attribute')
                 ->and($runtime->invoke([CandidateReadinessMethodProbe::class, 'staticRun']))->toBe('static-attribute')
                 ->and($runtime->invoke($target))->toBe('attribute')
-                ->and($runtime->invoke($target->run(...)))->toBe('attribute')
+                ->and($runtime->invoke($method))->toBe('attribute')
                 ->and($runtime->invoke([$target, 'run'], ['value' => 'supplied']))->toBe('supplied');
         } finally {
             candidateReadinessRemoveArtifact($path);

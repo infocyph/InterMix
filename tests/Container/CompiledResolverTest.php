@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use Closure;
 use Infocyph\InterMix\DI\Attribute\Inject;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
@@ -15,6 +18,11 @@ use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\AtomicFileWriter;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttr;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttrResolver;
+use InvalidArgumentException;
+use ReflectionMethod;
+use ReflectionProperty;
+use RuntimeException;
+use stdClass;
 
 final class CompiledResolverDependency {}
 
@@ -40,7 +48,13 @@ final class CompiledResolverAlternative {}
 
 final class CompiledResolverVariadic
 {
-    public function __construct(CompiledResolverDependency ...$dependencies) {}
+    /** @var array<int|string, CompiledResolverDependency> */
+    public readonly array $dependencies;
+
+    public function __construct(CompiledResolverDependency ...$dependencies)
+    {
+        $this->dependencies = $dependencies;
+    }
 }
 
 final class CompiledResolverContextConsumer
@@ -167,12 +181,15 @@ it('resolves declarative constructors and static factories dynamically and when 
     $path = compiledResolverPath();
     $container->compileTo($path, load: true);
     $compiled = $container->get('constructed');
-    $static = $container->get('static');
+    $static = testRequireInstance($container->get('static'), CompiledResolverProduct::class);
 
-    expect($dynamic)->toBeInstanceOf(CompiledResolverProduct::class)
-        ->and($dynamic->dependency)->toBeInstanceOf(CompiledResolverDependency::class)
+    expect($dynamic)->toBeInstanceOf(CompiledResolverProduct::class);
+    expect($compiled)->toBeInstanceOf(CompiledResolverProduct::class);
+    $dynamic = testRequireInstance($dynamic, CompiledResolverProduct::class);
+    $compiled = testRequireInstance($compiled, CompiledResolverProduct::class);
+
+    expect($dynamic->dependency)->toBeInstanceOf(CompiledResolverDependency::class)
         ->and($dynamic->value)->toBe($literal)
-        ->and($compiled)->toBeInstanceOf(CompiledResolverProduct::class)
         ->and($compiled->dependency)->toBeInstanceOf(CompiledResolverDependency::class)
         ->and($compiled->value)->toBe($literal)
         ->and($static->value)->toBe(['nested' => ['safe' => true]]);
@@ -180,25 +197,31 @@ it('resolves declarative constructors and static factories dynamically and when 
 
 it('rejects non-declarative factory inputs at their registration boundary', function () {
     $resource = fopen('php://memory', 'rb');
+    if ($resource === false) {
+        throw new RuntimeException('Unable to open the resource fixture.');
+    }
 
-    expect(fn() => FactoryDefinition::construct(CompiledResolverProduct::class, ['named' => 'value']))
-        ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => FactoryDefinition::construct(CompiledResolverProduct::class, [static fn() => null]))
-        ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => FactoryDefinition::construct(CompiledResolverProduct::class, [$resource]))
-        ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => new ServiceReference(''))
-        ->toThrow(InvalidArgumentException::class);
-
-    if (is_resource($resource)) {
+    // Invalid external values intentionally cross the runtime registration boundary.
+    $construct = new ReflectionMethod(FactoryDefinition::class, 'construct');
+    try {
+        expect(fn(): mixed => $construct->invoke(null, CompiledResolverProduct::class, ['named' => 'value']))
+            ->toThrow(InvalidArgumentException::class)
+            ->and(fn(): mixed => $construct->invoke(null, CompiledResolverProduct::class, [static fn() => null]))
+            ->toThrow(InvalidArgumentException::class)
+            ->and(fn(): mixed => $construct->invoke(null, CompiledResolverProduct::class, [$resource]))
+            ->toThrow(InvalidArgumentException::class)
+            ->and(fn() => new ServiceReference(''))
+            ->toThrow(InvalidArgumentException::class);
+    } finally {
         fclose($resource);
     }
 });
 
 it('rejects invalid declarative targets during configuration', function () {
+    $construct = new ReflectionMethod(FactoryDefinition::class, 'construct');
     expect(fn() => FactoryDefinition::staticFactory(CompiledResolverProduct::class, 'nonStatic'))
         ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => FactoryDefinition::construct('Missing\\DeclarativeFactoryTarget'))
+        ->and(fn(): mixed => $construct->invoke(null, 'Missing\\DeclarativeFactoryTarget'))
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -212,9 +235,11 @@ it('reports compiled and deliberately dynamic definitions', function () {
     $container->compileTo(compiledResolverPath());
 
     $report = $container->compilationReport();
+    if ($report === null) {
+        throw new RuntimeException('Expected a legacy compilation report.');
+    }
 
-    expect($report)->not->toBeNull()
-        ->and($report['compiled'])->toContain('compiled')
+    expect($report['compiled'])->toContain('compiled')
         ->and($report['skipped'])->toHaveKeys(['closure', 'direct', 'literal', 'variadic'])
         ->and($container->getRepository()->getCompiledResolver('compiled'))->toBeNull();
 });
@@ -275,17 +300,23 @@ it('falls back before automatic compilation can bypass dynamic injection semanti
     $defaultContainer->compileTo(compiledResolverPath(), load: true);
 
     $report = $container->compilationReport();
-    $contextualConsumer = $container->get('contextual');
-    $namedConsumer = $container->get('named-consumer');
-    $propertyConsumer = $container->get('attributed.property');
-    $customPropertyConsumer = $container->get('attributed.custom-property');
-    $resourceConsumer = $container->get('registered.resource');
-    $registeredProperty = $container->get('registered.property');
-    $registeredMethod = $container->get('registered.method');
-    $invokable = $container->get('invokable');
-    $callOn = $container->get('call-on');
-    $defaultMethod = $defaultContainer->get('default-method');
+    if ($report === null) {
+        throw new RuntimeException('Expected a legacy compilation report.');
+    }
+    $contextualConsumer = testRequireInstance($container->get('contextual'), CompiledResolverContextConsumer::class);
+    $namedConsumer = testRequireInstance($container->get('named-consumer'), CompiledResolverNamedConsumer::class);
+    $propertyConsumer = testRequireInstance($container->get('attributed.property'), CompiledResolverAttributedProperty::class);
+    $customPropertyConsumer = testRequireInstance($container->get('attributed.custom-property'), CompiledResolverCustomAttributedProperty::class);
+    $resourceConsumer = testRequireInstance($container->get('registered.resource'), CompiledResolverProduct::class);
+    $registeredProperty = testRequireInstance($container->get('registered.property'), CompiledResolverRegisteredProperty::class);
+    $registeredMethod = testRequireInstance($container->get('registered.method'), CompiledResolverRegisteredMethod::class);
+    $invokable = testRequireInstance($container->get('invokable'), CompiledResolverInvokable::class);
+    $callOn = testRequireInstance($container->get('call-on'), CompiledResolverCallOn::class);
+    $defaultMethod = testRequireInstance($defaultContainer->get('default-method'), CompiledResolverDefaultMethod::class);
     $defaultReport = $defaultContainer->compilationReport();
+    if ($defaultReport === null) {
+        throw new RuntimeException('Expected a default-method compilation report.');
+    }
 
     expect($report['compiled'])->toContain('invokable', 'call-on')
         ->and($report['skipped']['contextual'])->toContain('contextual binding')
@@ -346,9 +377,10 @@ it('keeps reflection resolvers lazy for compiled-only resolution', function () {
         ->and($container->get('compiled'))->toBeInstanceOf(CompiledResolverDependency::class)
         ->and($dynamicResolver->getValue($resolver))->toBeNull();
 
-    $container->get('dynamic');
+    $dynamic = testRequireInstance($container->get('dynamic'), CompiledResolverVariadic::class);
 
-    expect($dynamicResolver->getValue($resolver))->toBeInstanceOf(InjectedCall::class);
+    expect($dynamic->dependencies)->toBe([])
+        ->and($dynamicResolver->getValue($resolver))->toBeInstanceOf(InjectedCall::class);
 });
 
 it('preserves singleton transient and scoped lifetimes around compiled recipes', function () {
@@ -380,18 +412,21 @@ it('preserves tag lookup around compiled recipes', function () {
         FactoryDefinition::construct(CompiledResolverProduct::class),
         tags: ['compiled'],
     );
+    $container->bind('123', FactoryDefinition::construct(CompiledResolverProduct::class), tags: ['compiled']);
     $container->compileTo(compiledResolverPath(), load: true);
 
     $tagged = $container->findByTag('compiled');
 
     expect($tagged)->toHaveKey('tagged.service')
-        ->and($tagged['tagged.service'])->toBeInstanceOf(CompiledResolverProduct::class);
+        ->and($tagged['tagged.service'])->toBeInstanceOf(CompiledResolverProduct::class)
+        ->and($tagged['123'])->toBeInstanceOf(CompiledResolverProduct::class)
+        ->and($container->get('123'))->toBe($tagged['123']);
 });
 
 it('preserves hooks tracing and cycle detection around compiled recipes', function () {
     $container = new ConfigurationContainer(uniqid('compiled_lifecycle_'));
     $events = [];
-    $container->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
+    $container->options()->enableDebugTracing(true, TraceLevelEnum::Verbose);
     $container->bind('dependency', CompiledResolverDependency::class, LifetimeEnum::Transient);
     $container->bind(
         'root',
@@ -427,7 +462,7 @@ it('preserves hooks tracing and cycle detection around compiled recipes', functi
         LifetimeEnum::Transient,
     );
     $cycle->compileTo(compiledResolverPath(), load: true);
-    expect(fn() => $cycle->get('cycle'))->toThrow(ContainerException::class, 'Circular dependency');
+    expect(fn(): mixed => $cycle->get('cycle'))->toThrow(ContainerException::class, 'Circular dependency');
 });
 
 it('rejects stale artifacts before replacing an active resolver map', function () {
@@ -488,7 +523,11 @@ it('loads a deployment-prevalidated artifact and rejects a mismatched manifest f
     $source->bind('service', CompiledResolverDependency::class, LifetimeEnum::Transient);
     $path = compiledResolverPath();
     $source->compileTo($path);
-    $fingerprint = (string) $source->compilationReport()['fingerprint'];
+    $report = $source->compilationReport();
+    if ($report === null) {
+        throw new RuntimeException('Expected a compilation report before reading the fingerprint.');
+    }
+    $fingerprint = $report['fingerprint'];
 
     $runtime = new ConfigurationContainer(uniqid('prevalidated_runtime_'));
     $runtime->bind('service', CompiledResolverDependency::class, LifetimeEnum::Transient);

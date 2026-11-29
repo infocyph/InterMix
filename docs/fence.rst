@@ -46,6 +46,13 @@ Caller-provided keys are used until the configured limit is reached.
 - ``FENCE_KEYED`` – Whether class uses keyed instances (bool)
 - ``FENCE_LIMIT`` – Maximum instances allowed (int)
 
+Compatibility change: the wrapper traits now declare native ``bool`` and
+``int`` constant types. If a consuming class redeclares either constant,
+remove the redundant declaration or use the same native type, visibility and
+value as its trait. Subclass overrides must obey PHP's constant type rules.
+Using the core ``Fence`` trait directly still permits consumer-defined policy
+constants, subject to its existing runtime validation.
+
 **Requirement Checking**
 
 ``::instance()`` accepts optional constraints array with ``extensions`` and/or
@@ -65,6 +72,9 @@ constructor still permits direct ``new`` construction outside Fence's registry.
 To make Fence the only construction route, give the consuming class a non-public
 zero-argument constructor where that is compatible with the application. The
 current factory itself expects a zero-argument constructor.
+Inherited Fence consumers maintain separate instance registries and runtime
+limit overrides per concrete class. ``getKeys()`` returns string keys even for
+decimal-string slots; ``getInstances()`` follows PHP's native array key rules.
 
 **Singleton (Single)**
 

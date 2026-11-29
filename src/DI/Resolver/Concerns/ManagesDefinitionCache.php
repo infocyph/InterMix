@@ -122,6 +122,7 @@ trait ManagesDefinitionCache
 
     /**
      * Configure the pool and cache isolation policy, rejecting empty explicit identities.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefinitionCache(
         CacheItemPoolInterface $cache,
@@ -163,6 +164,7 @@ trait ManagesDefinitionCache
 
     /**
      * Opt an entry into or out of explicit-only persistent caching.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefinitionCacheEligible(string $id, bool $eligible = true): void
     {
@@ -195,6 +197,7 @@ trait ManagesDefinitionCache
 
     /**
      * @return array{lifetime: LifetimeEnum, alias: AliasDefinition|null}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function definitionLifetimeFor(string $id): array
     {

@@ -45,9 +45,10 @@ it('separates build configuration from the generated production runtime', functi
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
 
-        expect($runtime)->toBeInstanceOf(ProductionContainer::class)
-            ->and($runtime->get('root'))->toBe($runtime->get('root'))
-            ->and($runtime->get('root')->middle->leaf)->toBeInstanceOf(ProductionRuntimeLeaf::class)
+        testRequireInstance($runtime, ProductionContainer::class);
+        $root = testRequireInstance($runtime->get('root'), ProductionRuntimeRoot::class);
+        testRequireInstance($root->middle->leaf, ProductionRuntimeLeaf::class);
+        expect($runtime->get('root'))->toBe($root)
             ->and($runtime->get('app.name'))->toBe('InterMix')
             ->and($report['compiled'])->toContain(
                 'root',
@@ -60,10 +61,13 @@ it('separates build configuration from the generated production runtime', functi
     }
 });
 
-it('specializes scoped identity and scope seeds in production', function () {
+it('specializes scoped identity and scope seeds in production', function (bool $withSingleton): void {
     $builder = ContainerBuilder::create(uniqid('production_scope_'))
         ->releaseIdentity('intermix-test')
         ->autowire('leaf', ProductionRuntimeLeaf::class, lifetime: LifetimeEnum::Scoped);
+    if ($withSingleton) {
+        $builder->autowire('singleton', ProductionRuntimeLeaf::class);
+    }
 
     $path = productionRuntimeArtifactPath();
 
@@ -71,33 +75,36 @@ it('specializes scoped identity and scope seeds in production', function () {
         $builder->compile($path);
         $source = file_get_contents($path);
         expect($source)->toBeString()
-            ->toContain('$scope = $this->contextScopesActive ? $this->compiledScope() : $this->scope;')
+            ->toContain('$scope = ($this->requiresCarrierLookup || \\Fiber::getCurrent() !== null) ? $this->compiledScope() : $this->scope;')
+            ->toContain($withSingleton
+                ? '!$this->requiresCarrierLookup && !$this->compiledSingletonResolutionActive && \\Fiber::getCurrent() === null'
+                : '!$this->requiresCarrierLookup && \\Fiber::getCurrent() === null')
             ->toContain('$scope->hasSeeds && array_key_exists(');
 
         $runtime = $builder->production($path);
-        expect(fn() => $runtime->get('leaf'))->toThrow(ContainerException::class);
+        expect(fn(): mixed => $runtime->get('leaf'))->toThrow(ContainerException::class);
 
         $requestA = $runtime->withinScope('request-a', static function (ProductionContainer $active): object {
             $leaf = $active->get('leaf');
             expect($active->get('leaf'))->toBe($leaf);
 
-            return $leaf;
+            return testRequireInstance($leaf, ProductionRuntimeLeaf::class);
         });
 
         $seed = new ProductionRuntimeLeaf();
         $requestB = $runtime->withinScope(
             'request-b',
-            static fn(ProductionContainer $active): object => $active->get('leaf'),
+            static fn(ProductionContainer $active): object => testRequireInstance($active->get('leaf'), ProductionRuntimeLeaf::class),
             ['leaf' => $seed],
         );
 
         expect($requestB)->toBe($seed)
             ->and($requestA)->not->toBe($requestB)
-            ->and(fn() => $runtime->get('leaf'))->toThrow(ContainerException::class);
+            ->and(fn(): mixed => $runtime->get('leaf'))->toThrow(ContainerException::class);
     } finally {
         removeProductionRuntimeArtifact($path);
     }
-});
+})->with([false, true]);
 
 it('keeps dynamic definitions and arbitrary classes as cold fallback islands', function () {
     $builder = ContainerBuilder::create(uniqid('production_dynamic_'))

@@ -8,16 +8,20 @@ use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Psr\Container\ContainerInterface;
 
-/** @internal */
+/**
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
+ * @internal
+ */
 final class StaticRuntimeDispatchRenderer
 {
     /**
      * Emit native identifier dispatch with singleton capture tracking and fallback handling.
      *
-     * @param array<string, array{kind: string, lifetime: LifetimeEnum}> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
      */
-    public function renderGet(array $plans, array $slots): string
+    public function renderGet(array $plans, array $slots, bool $guardCaptive): string
     {
         $source = "    /** {@inheritDoc} */\n    public function get(string \$id): mixed\n    {\n";
         $source .= "        return match (\$id) {\n";
@@ -30,6 +34,12 @@ final class StaticRuntimeDispatchRenderer
             $call = '$this->s' . $slots[$id] . '()';
             if ($plan['lifetime'] === LifetimeEnum::Singleton) {
                 $call = '$this->resolveCompiledSingleton(fn(): mixed => ' . $call . ')';
+            } elseif ($plan['lifetime'] === LifetimeEnum::Scoped) {
+                $slot = $slots[$id];
+                $call = '(!$this->requiresCarrierLookup'
+                    . ($guardCaptive ? ' && !$this->compiledSingletonResolutionActive' : '')
+                    . ' && \\Fiber::getCurrent() === null)'
+                    . ' ? ($this->scope->resolved[' . $slot . '] ?? ' . $call . ') : ' . $call;
             }
             $source .= '            ' . var_export($id, true) . ' => ' . $call . ",\n";
         }
@@ -41,7 +51,7 @@ final class StaticRuntimeDispatchRenderer
     /**
      * Emit declaration presence dispatch without constructing native services.
      *
-     * @param array<string, array{kind: string, lifetime: LifetimeEnum}> $plans
+     * @param array<int|string, ServicePlan> $plans
      */
     public function renderHas(array $plans): string
     {

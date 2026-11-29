@@ -26,7 +26,13 @@ final readonly class Runtime11Captive
     public function __construct(public Runtime11Scoped $scoped) {}
 }
 
-/** @return array{RuntimeContainerInterface, callable(): void} */
+/**
+ * @return array{RuntimeContainerInterface, callable(): void}
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
+ * @throws \InvalidArgumentException
+ */
 function runtime11Production(ContainerBuilder $builder): array
 {
     $path = sys_get_temp_dir() . '/intermix-runtime11-' . uniqid('', true) . '.php';
@@ -45,11 +51,11 @@ test('dynamic runtime exposes the canonical execution vocabulary', function () {
         ->autowire(Runtime11Service::class, Runtime11Service::class)
         ->build();
 
-    expect($runtime)->toBeInstanceOf(RuntimeContainerInterface::class)
-        ->and($runtime->has(Runtime11Service::class))->toBeTrue()
+    testRequireInstance($runtime, RuntimeContainerInterface::class);
+    testRequireInstance($runtime->make(Runtime11Service::class), Runtime11Service::class);
+    expect($runtime->has(Runtime11Service::class))->toBeTrue()
         ->and($runtime->has(stdClass::class))->toBeFalse()
         ->and($runtime->get(Runtime11Service::class))->toBeInstanceOf(Runtime11Service::class)
-        ->and($runtime->make(Runtime11Service::class))->toBeInstanceOf(Runtime11Service::class)
         ->and($runtime->make(Runtime11Service::class))->not->toBe($runtime->make(Runtime11Service::class))
         ->and($runtime->invoke(static fn(Runtime11Dependency $dependency): object => $dependency))
         ->toBeInstanceOf(Runtime11Dependency::class);
@@ -58,12 +64,14 @@ test('dynamic runtime exposes the canonical execution vocabulary', function () {
 test('declared failures are container errors while absent requested IDs are not found', function () {
     $runtime = ContainerBuilder::create()
         ->factory('broken', static fn(RuntimeContainerInterface $runtime): mixed => $runtime->get('missing'))
-        ->factory('user-not-found', static fn(): mixed => throw new NotFoundException('factory'))
+        ->factory('user-not-found', static function (): void {
+            throw new NotFoundException('factory');
+        })
         ->build();
 
     try {
         $runtime->get('missing');
-        test()->fail('Expected missing ID failure.');
+        throw new LogicException('Expected missing ID failure.');
     } catch (Throwable $throwable) {
         expect($throwable)->toBeInstanceOf(NotFoundExceptionInterface::class);
     }
@@ -71,7 +79,7 @@ test('declared failures are container errors while absent requested IDs are not 
     foreach (['broken', 'user-not-found'] as $id) {
         try {
             $runtime->get($id);
-            test()->fail("Expected '$id' to fail.");
+            throw new LogicException("Expected '$id' to fail.");
         } catch (Throwable $throwable) {
             expect($throwable)->toBeInstanceOf(ContainerException::class)
                 ->not->toBeInstanceOf(NotFoundExceptionInterface::class)
@@ -87,8 +95,8 @@ test('scoped entries require a frame and seeds can only override declared scoped
         ->value('singleton', new stdClass())
         ->build();
 
-    expect(fn() => $runtime->get(Runtime11Scoped::class))->toThrow(ContainerException::class)
-        ->and(fn() => $runtime->withinScope('request', static fn() => null, ['singleton' => new stdClass()]))
+    expect(fn(): mixed => $runtime->get(Runtime11Scoped::class))->toThrow(ContainerException::class)
+        ->and(fn(): mixed => $runtime->withinScope('request', static fn() => null, ['singleton' => new stdClass()]))
         ->toThrow(ContainerException::class);
 
     $seed = new Runtime11Scoped();
@@ -110,14 +118,14 @@ test('singleton construction cannot capture scoped values even after warming a s
         ->factory(
             'captive',
             static fn(RuntimeContainerInterface $runtime): object => new Runtime11Captive(
-                $runtime->get(Runtime11Scoped::class),
+                testRequireInstance($runtime->get(Runtime11Scoped::class), Runtime11Scoped::class),
             ),
         )
         ->build();
 
     $runtime->withinScope('request', function (RuntimeContainerInterface $active): void {
         $active->get(Runtime11Scoped::class);
-        expect(fn() => $active->get('captive'))->toThrow(ContainerException::class);
+        expect(fn(): mixed => $active->get('captive'))->toThrow(ContainerException::class);
     });
 });
 
@@ -165,16 +173,19 @@ test('scope cleanup runs every hook and reports bounded compound failure data', 
     $runtime = $builder->build();
     $work = new LogicException('work');
 
-    try {
-        $runtime->withinScope('request', static fn() => throw $work);
-        test()->fail('Expected compound cleanup failure.');
-    } catch (ScopeCleanupException $exception) {
-        expect($exception->cleanupFailureCount)->toBe(35)
-            ->and($exception->cleanupFailures)->toHaveCount(32)
-            ->and($exception->getPrevious())->toBe($work);
-    }
+    $failure = testRequireThrown(
+        static function () use ($runtime, $work): void {
+            $runtime->withinScope('request', static function () use ($work): void {
+                throw $work;
+            });
+        },
+        ScopeCleanupException::class,
+    );
+    expect($failure->cleanupFailureCount)->toBe(35)
+        ->and($failure->cleanupFailures)->toHaveCount(32)
+        ->and($failure->getPrevious())->toBe($work);
 
-    expect(fn() => $runtime->withinScope('request', static fn(): string => 'recovered'))
+    expect(fn(): mixed => $runtime->withinScope('request', static fn(): string => 'recovered'))
         ->toThrow(ScopeCleanupException::class);
 });
 
@@ -186,11 +197,11 @@ test('production runtime implements canonical invocation and strict scope behavi
     [$runtime, $cleanup] = runtime11Production($builder);
 
     try {
-        expect($runtime)->toBeInstanceOf(ProductionContainer::class)
-            ->and($runtime)->toBeInstanceOf(RuntimeContainerInterface::class)
-            ->and($runtime->invoke(static fn(Runtime11Dependency $dependency): object => $dependency))
+        testRequireInstance($runtime, ProductionContainer::class);
+        testRequireInstance($runtime, RuntimeContainerInterface::class);
+        expect($runtime->invoke(static fn(Runtime11Dependency $dependency): object => $dependency))
             ->toBeInstanceOf(Runtime11Dependency::class)
-            ->and(fn() => $runtime->get(Runtime11Scoped::class))
+            ->and(fn(): mixed => $runtime->get(Runtime11Scoped::class))
             ->toThrow(ContainerException::class);
 
         $runtime->withinScope('request', function (RuntimeContainerInterface $active): void {

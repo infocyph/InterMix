@@ -9,7 +9,6 @@ use Infocyph\InterMix\DI\Internal\ClassResolution;
 use Infocyph\InterMix\DI\Resolver\ClassResolver;
 use Infocyph\InterMix\DI\Resolver\DefinitionResolver;
 use Infocyph\InterMix\DI\Resolver\ParameterResolver;
-use Infocyph\InterMix\DI\Resolver\PropertyResolver;
 use Infocyph\InterMix\DI\Resolver\Repository;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\ReflectionResource;
@@ -39,19 +38,10 @@ final readonly class InjectedCall
     ) {
         $this->parameterCountCache = new WeakMap();
         $this->definitionResolver = new DefinitionResolver($this->repository);
-        $this->parameterResolver = new ParameterResolver($this->repository);
-
-        $propertyResolver = new PropertyResolver($this->repository);
-
-        $this->classResolver = new ClassResolver(
-            $this->repository,
-            $this->parameterResolver,
-            $propertyResolver,
-        );
+        $this->classResolver = new ClassResolver($this->repository);
+        [$this->parameterResolver] = $this->classResolver->reflectionResolvers();
 
         $this->definitionResolver->setResolverInstance($this->classResolver, $this->parameterResolver);
-        $this->parameterResolver->setClassResolverInstance($this->classResolver);
-        $propertyResolver->setClassResolverInstance($this->classResolver);
     }
 
     /**
@@ -63,6 +53,10 @@ final readonly class InjectedCall
      * @param array<int|string, mixed> $constructorParameters Ephemeral constructor arguments.
      * @param array<int|string, mixed> $methodParameters Ephemeral method arguments.
      * @throws ReflectionException|ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     public function classSettler(
         string|object $class,
@@ -89,6 +83,9 @@ final readonly class InjectedCall
      * @return mixed The result of executing the closure/function.
      *
      * @throws ReflectionException|ContainerException|InvalidArgumentException
+     * @throws \InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     public function closureSettler(callable $closure, array $params = []): mixed
     {
@@ -134,13 +131,20 @@ final readonly class InjectedCall
      *
      * @return mixed The resolved value of the definition.
      * @throws ContainerException|InvalidArgumentException|ReflectionException
+     * @throws \Throwable
      */
     public function resolveByDefinition(string $name): mixed
     {
         return $this->definitionResolver->resolve($name);
     }
 
-    /** Resolve a warmup miss without another PSR-6 lookup. */
+    /**
+     * Resolve a warmup miss without another PSR-6 lookup.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     public function resolveDefinitionForWarmup(string $name): mixed
     {
         return $this->definitionResolver->resolveForDefinitionCacheWarmup($name);

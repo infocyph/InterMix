@@ -19,6 +19,7 @@ final class StaticRuntimePropertyAttribute {}
 
 final class StaticRuntimeParameterAttributeResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(object $attributeInstance, Reflector $target, RuntimeContainerInterface $container): mixed
     {
         return 'runtime';
@@ -27,6 +28,7 @@ final class StaticRuntimeParameterAttributeResolver implements AttributeResolver
 
 final class StaticRuntimePropertyAttributeResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(object $attributeInstance, Reflector $target, RuntimeContainerInterface $container): mixed
     {
         return 'runtime-property';
@@ -95,7 +97,7 @@ it('does not deoptimize methods for unregistered parameter attributes', function
 
     try {
         $report = $builder->compile($path);
-        $consumer = $builder->productionPrevalidated($path, $report['digest'])->get('consumer');
+        $consumer = testRequireInstance($builder->productionPrevalidated($path, $report['digest'])->get('consumer'), StaticIgnoredAttributeConsumer::class);
 
         expect($report['compiled'])->toContain('consumer')
             ->and($consumer->dependency)->toBeNull();
@@ -120,7 +122,7 @@ it('keeps registered custom method attribute resolvers as targeted runtime islan
     try {
         $report = $builder->compile($path);
         $source = file_get_contents($path);
-        $consumer = $builder->productionPrevalidated($path, $report['digest'])->get('consumer');
+        $consumer = testRequireInstance($builder->productionPrevalidated($path, $report['digest'])->get('consumer'), StaticRuntimeAttributeConsumer::class);
 
         expect($report['compiled'])->toContain('consumer')
             ->and($source)->not->toContain('invokeCompiledRuntimeMethod')
@@ -144,10 +146,10 @@ it('preserves development semantics by ignoring method attributes on constructor
     $path = staticAttributeArtifactPath();
 
     try {
-        expect($builder->build()->get('consumer')->value)->toBe('fallback');
+        expect(testRequireInstance($builder->build()->get('consumer'), StaticConstructorAttributeConsumer::class)->value)->toBe('fallback');
 
         $report = $builder->compile($path);
-        $consumer = $builder->productionPrevalidated($path, $report['digest'])->get('consumer');
+        $consumer = testRequireInstance($builder->productionPrevalidated($path, $report['digest'])->get('consumer'), StaticConstructorAttributeConsumer::class);
 
         expect($report['compiled'])->toContain('consumer')
             ->and($consumer->value)->toBe('fallback');
@@ -169,7 +171,7 @@ it('keeps registered custom property attribute resolvers as targeted runtime isl
     try {
         $report = $builder->compile($path);
         $source = file_get_contents($path);
-        $consumer = $builder->productionPrevalidated($path, $report['digest'])->get('consumer');
+        $consumer = testRequireInstance($builder->productionPrevalidated($path, $report['digest'])->get('consumer'), StaticRuntimePropertyConsumer::class);
 
         expect($report['compiled'])->toContain('consumer')
             ->and($source)->toContain('applyCompiledRuntimePropertyAttribute')

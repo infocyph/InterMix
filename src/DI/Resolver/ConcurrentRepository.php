@@ -31,7 +31,7 @@ final class ConcurrentRepository extends Repository
 
     private ?object $scopeContextOwner = null;
 
-    /** @var array<string, array<string, mixed>> */
+    /** @var array<string, array<int|string, mixed>> */
     private array $scopeSeeds = [];
 
     /** @var array<int, string> */
@@ -42,6 +42,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Reject iteration when the owner-bound scope is no longer current on this carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertCurrentScopeContext(ScopeContext $scopeContext): void
     {
@@ -58,6 +59,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Borrow an active container-owned scope without replacing this carrier's existing scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function attachScopeContext(ScopeContext $scopeContext): void
     {
@@ -84,6 +86,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Capture the active scope as a process-local handle owned by this repository.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function captureScopeContext(): ScopeContext
     {
@@ -105,6 +108,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Release the borrowed scope after checking ownership and nested-scope state.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function detachScopeContext(ScopeContext $scopeContext): void
     {
@@ -128,6 +132,7 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Release an attachment if it is still active on this carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function detachScopeContextIfAttached(ScopeContext $scopeContext): void
     {
@@ -143,8 +148,10 @@ final class ConcurrentRepository extends Repository
     /**
      * Push carrier-local state with seeds while preserving sequential root execution.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
+    #[\Override]
     public function enterScope(string $scope, array $instances = []): void
     {
         $context = $this->activeExecutionContext();
@@ -168,6 +175,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Invalidate class caches across sequential and carrier-local execution state.
      */
+    #[\Override]
     public function invalidateClass(string $class): void
     {
         parent::invalidateClass($class);
@@ -183,6 +191,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Invalidate definition caches across sequential and carrier-local execution state.
      */
+    #[\Override]
     public function invalidateDefinition(string $id): void
     {
         parent::invalidateDefinition($id);
@@ -198,6 +207,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Invalidate resolution metadata and all carrier-local cached results.
      */
+    #[\Override]
     public function invalidateResolutionConfiguration(): void
     {
         parent::invalidateResolutionConfiguration();
@@ -207,17 +217,20 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Run bounded cleanup, release carrier-local values and restore the parent frame.
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
+    #[\Override]
     public function leaveScope(): void
     {
         $store = $this->executionScopes;
-        if ($store instanceof ExecutionScopeStore) {
-            $context = $this->activeExecutionContext();
-            if ($context !== null) {
+        $context = $this->activeExecutionContext();
+        if ($context !== null) {
+            if ($store instanceof ExecutionScopeStore) {
                 $this->leaveExecutionScope($store, $context);
-
-                return;
             }
+
+            return;
         }
 
         $scope = $this->currentScope;
@@ -238,18 +251,22 @@ final class ConcurrentRepository extends Repository
      * Owned scopes are closed in LIFO order with normal leave hooks. An attached
      * carrier closes only its nested child frames and then releases its lease;
      * it never closes the shared owning scope.
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetCurrentExecutionScope(): void
     {
         $store = $this->executionScopes;
         $context = $this->activeExecutionContext();
-        if ($store instanceof ExecutionScopeStore && $context !== null && $store->hasState($context)) {
-            $result = $store->resetContext(
-                $context,
-                fn() => $this->leaveExecutionScope($store, $context),
-            );
-            $this->finishExecutionContext($store, $context);
-            $this->throwCleanupFailures($result['failures'], $result['count']);
+        if ($context !== null) {
+            if ($store instanceof ExecutionScopeStore && $store->hasState($context)) {
+                $result = $store->resetContext(
+                    $context,
+                    fn() => $this->leaveExecutionScope($store, $context),
+                );
+                $this->finishExecutionContext($store, $context);
+                $this->throwCleanupFailures($result['failures'], $result['count']);
+            }
 
             return;
         }
@@ -259,23 +276,20 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Drain or detach this carrier's execution scopes while retaining cleanup failures.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
+    #[\Override]
     public function resetScope(): void
     {
-        $store = $this->executionScopes;
-        if ($store instanceof ExecutionScopeStore) {
-            $context = $this->activeExecutionContext();
-            if ($context !== null) {
+        $context = $this->activeExecutionContext();
+        if ($context !== null) {
+            $store = $this->executionScopes;
+            if ($store instanceof ExecutionScopeStore) {
                 $store->resetScope($context);
-                if ($context === self::ROOT_CONTEXT) {
-                    $this->rootContextActive = false;
-                }
-                if ($store->isEmpty()) {
-                    $this->executionScopes = null;
-                }
-
-                return;
+                $this->finishExecutionContext($store, $context);
             }
+
+            return;
         }
 
         $this->resolvedScoped = [];
@@ -286,7 +300,9 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Reject unsafe concurrent mutation before changing the environment and resetting scope state.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
+    #[\Override]
     public function setEnvironment(string $env): void
     {
         if (parent::getEnvironment() === $env) {
@@ -307,16 +323,14 @@ final class ConcurrentRepository extends Repository
     /**
      * Cache the scoped result in the current carrier's execution state.
      */
+    #[\Override]
     public function setResolvedScoped(string $scope, string $id, mixed $value): void
     {
-        $store = $this->executionScopes;
-        if ($store instanceof ExecutionScopeStore) {
-            $context = $this->activeExecutionContext();
-            if ($context !== null) {
-                $store->setResolvedScoped($context, $scope, $id, $value);
+        $context = $this->activeExecutionContext();
+        if ($context !== null) {
+            ($this->executionScopes ??= new ExecutionScopeStore())->setResolvedScoped($context, $scope, $id, $value);
 
-                return;
-            }
+            return;
         }
 
         $this->resolvedScoped[$scope][$id] = $value;
@@ -324,20 +338,18 @@ final class ConcurrentRepository extends Repository
 
     /**
      * Change this carrier's fast-path scope name without replacing a propagated logical scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
+    #[\Override]
     public function setScope(string $scope): void
     {
-        $store = $this->executionScopes;
-        if ($store instanceof ExecutionScopeStore) {
-            $context = $this->activeExecutionContext();
-            if ($context !== null) {
-                $store->setScope($context, $scope);
-                if ($context === self::ROOT_CONTEXT && $scope === 'root') {
-                    $this->rootContextActive = false;
-                }
+        $context = $this->activeExecutionContext();
+        if ($context !== null) {
+            $store = $this->executionScopes ??= new ExecutionScopeStore();
+            $store->setScope($context, $scope);
+            $this->finishExecutionContext($store, $context);
 
-                return;
-            }
+            return;
         }
 
         $this->currentScope = $scope;
@@ -346,6 +358,7 @@ final class ConcurrentRepository extends Repository
     /**
      * Enforce both configuration locking and active-carrier mutation safety.
      */
+    #[\Override]
     protected function checkIfLocked(): void
     {
         parent::checkIfLocked();
@@ -354,12 +367,7 @@ final class ConcurrentRepository extends Repository
 
     private function activeExecutionContext(): ?string
     {
-        $context = ExecutionContext::id();
-        if ($context !== null) {
-            return $context;
-        }
-
-        return $this->rootContextActive ? self::ROOT_CONTEXT : null;
+        return ExecutionContext::id() ?? ($this->rootContextActive ? self::ROOT_CONTEXT : null);
     }
 
     private function finishExecutionContext(ExecutionScopeStore $store, string $context): void
@@ -372,10 +380,15 @@ final class ConcurrentRepository extends Repository
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function leaveExecutionScope(ExecutionScopeStore $store, string $context): void
     {
-        $scope = $store->scopeForLeave($context);
-        if (!isset($this->onScopeLeaveHooks[$scope])) {
+        if ($this->onScopeLeaveHooks === []
+            || !isset($this->onScopeLeaveHooks[$scope = $store->scopeForLeave($context)])
+        ) {
             $store->leaveScope($context);
             $this->finishExecutionContext($store, $context);
 
@@ -391,6 +404,9 @@ final class ConcurrentRepository extends Repository
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function promoteSequentialScope(): void
     {
         if ($this->currentScope === 'root') {
@@ -412,6 +428,10 @@ final class ConcurrentRepository extends Repository
         $this->rootContextActive = true;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function resetSequentialExecutionScope(): void
     {
         $failures = [];
@@ -458,7 +478,10 @@ final class ConcurrentRepository extends Repository
         return ['failures' => $failures, 'count' => $failureCount];
     }
 
-    /** @param list<Throwable> $failures */
+    /**
+     * @param list<Throwable> $failures
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     */
     private function throwCleanupFailures(array $failures, int $failureCount): void
     {
         if ($failureCount > 0) {

@@ -17,7 +17,8 @@ use ReflectionParameter;
 use ReflectionUnionType;
 
 /**
- * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
+ * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
+ * @psalm-import-type ServiceArgument from StaticRuntimePlanner
  * @internal
  */
 final class StaticParameterPlanner
@@ -122,8 +123,8 @@ final class StaticParameterPlanner
 
     /**
      * @param ReflectionClass<object> $consumer
-     * @param ServiceArgument $argument
-     * @return ServiceArgument
+     * @param array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool} $argument
+     * @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
      */
     private function autoBindArgument(
         DefinitionGraph $graph,
@@ -136,7 +137,7 @@ final class StaticParameterPlanner
             return $argument;
         }
 
-        $class = $this->normalizedDependencyType($consumer, $type->getName());
+        $class = $this->normalizedDependencyType($parameter->getDeclaringClass() ?? $consumer, $type->getName());
         if ($class !== null && (class_exists($class) || interface_exists($class))
             && ParameterResolver::supportsAutoBinding($class)
         ) {
@@ -208,7 +209,7 @@ final class StaticParameterPlanner
      * @param ReflectionClass<object> $consumer
      * @param array<int|string, mixed> $supplied
      * @param array<string, ServiceArgument> $attributeArguments
-     * @return ServiceArgument|string
+     * @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|string
      */
     private function parameterPlan(
         DefinitionGraph $graph,
@@ -224,6 +225,10 @@ final class StaticParameterPlanner
         $suppliedPlan = $this->suppliedParameterPlan($parameter, $supplied, $label);
         if ($suppliedPlan !== null) {
             return $suppliedPlan;
+        }
+
+        if ($graph->hasContextualBinding($consumer->getName(), '$' . $name)) {
+            return $this->typedServicePlan($graph, $consumer->getName(), '$' . $name, $label);
         }
 
         $untypedDefinition = $this->namedDefinitionPlan($graph, $parameter);
@@ -290,7 +295,7 @@ final class StaticParameterPlanner
 
     /**
      * @param ReflectionClass<object> $consumer
-     * @return ServiceArgument|string
+     * @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|string
      */
     private function typedParameterPlan(
         DefinitionGraph $graph,
@@ -299,7 +304,7 @@ final class StaticParameterPlanner
         ReflectionNamedType $type,
         string $label,
     ): array|string {
-        $dependency = $this->normalizedDependencyType($consumer, $type->getName());
+        $dependency = $this->normalizedDependencyType($parameter->getDeclaringClass() ?? $consumer, $type->getName());
         if ($dependency === null) {
             return "{$label} parameter '{$parameter->getName()}' has an unsupported relative type";
         }
@@ -322,7 +327,7 @@ final class StaticParameterPlanner
         return $this->typedServicePlan($graph, $consumer->getName(), $dependency, $label);
     }
 
-    /** @return ServiceArgument|string */
+    /** @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|string */
     private function typedServicePlan(
         DefinitionGraph $graph,
         string $consumer,
@@ -332,7 +337,9 @@ final class StaticParameterPlanner
         if (!$graph->hasContextualBinding($consumer, $dependency)) {
             return [
                 'kind' => 'service',
-                'id' => $graph->environmentConcrete($dependency) ?? $dependency,
+                'id' => $graph->hasDefinition($dependency)
+                    ? $dependency
+                    : ($graph->environmentConcrete($dependency) ?? $dependency),
             ];
         }
 
@@ -360,7 +367,7 @@ final class StaticParameterPlanner
 
     /**
      * @param ReflectionClass<object> $consumer
-     * @return ServiceArgument|string|null
+     * @return array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|string|null
      */
     private function typeParameterPlan(
         DefinitionGraph $graph,

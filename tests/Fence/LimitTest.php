@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Infocyph\InterMix\Exceptions\LimitExceededException;
 use Infocyph\InterMix\Fence\Limit;
 
-class LimitTraitTest
+final class LimitTraitTest
 {
     use Limit;
 }
@@ -18,8 +18,9 @@ test('it creates instances up to the defined limit', function () {
     $first  = LimitTraitTest::instance('first');
     $second = LimitTraitTest::instance('second');
 
-    expect($first)->toBeInstanceOf(LimitTraitTest::class)
-        ->and($second)->toBeInstanceOf(LimitTraitTest::class);
+    testRequireInstance($first, LimitTraitTest::class);
+    testRequireInstance($second, LimitTraitTest::class);
+    expect($first)->not->toBe($second);
 });
 
 test('it throws an exception when exceeding the limit', function () {
@@ -39,7 +40,10 @@ test('it allows setting a new limit', function () {
     $two   = LimitTraitTest::instance('two');
     $three = LimitTraitTest::instance('three');
 
-    expect($three)->toBeInstanceOf(LimitTraitTest::class);
+    testRequireInstance($three, LimitTraitTest::class);
+    expect($one)->not->toBe($two)
+        ->and($two)->not->toBe($three)
+        ->and($one)->not->toBe($three);
 });
 
 test('clearInstances preserves an override while reset restores the declared limit', function () {
@@ -56,4 +60,28 @@ test('clearInstances preserves an override while reset restores the declared lim
 
     expect(fn() => LimitTraitTest::instance('three'))
         ->toThrow(LimitExceededException::class);
+});
+
+final class TypedLimitConstantConsumer
+{
+    use Limit;
+
+    public const bool FENCE_KEYED = true;
+    public const int FENCE_LIMIT = 2;
+}
+
+test('preserves composition with matching typed limit constants', function (): void {
+    TypedLimitConstantConsumer::reset();
+
+    try {
+        $first = TypedLimitConstantConsumer::instance('first');
+        $second = TypedLimitConstantConsumer::instance('second');
+
+        expect($first)->not->toBe($second)
+            ->and(TypedLimitConstantConsumer::countInstances())->toBe(2)
+            ->and(fn () => TypedLimitConstantConsumer::instance('third'))
+            ->toThrow(LimitExceededException::class);
+    } finally {
+        TypedLimitConstantConsumer::reset();
+    }
 });

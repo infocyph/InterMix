@@ -11,8 +11,10 @@ use ReflectionMethod;
 use ReflectionParameter;
 
 /**
- * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
- * @phpstan-type MethodPlan array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}
+ * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
+ * @psalm-import-type ServiceArgument from StaticRuntimePlanner
+ * @phpstan-import-type MethodPlan from StaticRuntimePlanner
+ * @psalm-import-type MethodPlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticMethodPlanner
@@ -22,7 +24,8 @@ final class StaticMethodPlanner
      *
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $supplied
-     * @return MethodPlan|string
+     * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}|string
+     * @throws \ReflectionException
      */
     public function explicitPlan(
         DefinitionGraph $graph,
@@ -38,6 +41,7 @@ final class StaticMethodPlanner
 
         return $this->planMethod(
             $graph,
+            $class,
             $class->getMethod($methodName),
             $supplied + $this->resourceParameters($resource),
         );
@@ -47,7 +51,8 @@ final class StaticMethodPlanner
      * Plan the configured or attributed post-construction method, or null when none applies.
      *
      * @param ReflectionClass<object> $class
-     * @return MethodPlan|null
+     * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}|null
+     * @throws \ReflectionException
      */
     public function plan(DefinitionGraph $graph, ReflectionClass $class): ?array
     {
@@ -59,6 +64,7 @@ final class StaticMethodPlanner
 
         return $this->planMethod(
             $graph,
+            $class,
             $class->getMethod($methodName),
             $this->resourceParameters($resource),
         );
@@ -90,10 +96,11 @@ final class StaticMethodPlanner
     }
 
     /**
+     * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $supplied
-     * @return MethodPlan
+     * @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool}
      */
-    private function planMethod(DefinitionGraph $graph, ReflectionMethod $method, array $supplied): array
+    private function planMethod(DefinitionGraph $graph, ReflectionClass $class, ReflectionMethod $method, array $supplied): array
     {
         if (!$method->isPublic()) {
             return $this->runtimePlan($method);
@@ -117,7 +124,7 @@ final class StaticMethodPlanner
 
         $parameters = new StaticParameterPlanner()->callablePlan(
             $graph,
-            $method->getDeclaringClass(),
+            $class,
             $method,
             $supplied,
             'method',
@@ -160,7 +167,7 @@ final class StaticMethodPlanner
         return is_array($parameters) ? $parameters : [];
     }
 
-    /** @return MethodPlan */
+    /** @return array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool} */
     private function runtimePlan(ReflectionMethod $method): array
     {
         return [

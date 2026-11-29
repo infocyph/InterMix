@@ -21,6 +21,7 @@ final class ContainerAccess extends Container
 {
     /**
      * Create an isolated runtime through the protected container configuration boundary.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function fork(Container $container, bool $locked = true): Container
     {
@@ -30,7 +31,10 @@ final class ContainerAccess extends Container
     /**
      * Export the container's dependency trace without exposing mutation APIs publicly.
      *
-     * @return array<string, mixed>
+     * @return array{nodes: array<int, string>, edges: array<int, array{from: string, to: string, type: string, count: int}>}
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public static function graph(Container $container, ?string $warmFromId = null, bool $clear = false): array
     {
@@ -55,6 +59,7 @@ final class ContainerAccess extends Container
 
     /**
      * Materialize and expose the container's current invoker for internal dispatch.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function resolver(Container $container): CompiledCall|InjectedCall|GenericCall
     {

@@ -55,11 +55,15 @@ final class HostAcceptance
 
     private const int WARMUP_REQUESTS = 2_000;
 
-    /** @param list<string> $arguments */
+    /**
+     * @param list<string> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \RuntimeException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     */
     public static function main(array $arguments): void
     {
-        $autoload = self::requiredOption($arguments, 'autoload');
-        $output = self::requiredOption($arguments, 'output');
         $duration = self::floatOption($arguments, 'duration', 30.0);
         $concurrency = self::intOption($arguments, 'concurrency', 1);
         $mode = self::stringOption($arguments, 'mode', 'dynamic');
@@ -71,11 +75,9 @@ final class HostAcceptance
         if (!in_array($mode, ['dynamic', 'production', 'hybrid'], true)) {
             throw new RuntimeException('Mode must be dynamic, production, or hybrid.');
         }
-        if (!is_file($autoload)) {
-            throw new RuntimeException('Autoload file is not readable: ' . $autoload);
+        if (!class_exists(ContainerBuilder::class)) {
+            throw new RuntimeException('Preload the selected Composer autoloader with PHP auto_prepend_file.');
         }
-
-        require $autoload;
 
         $runtime = self::runtime($mode);
         $calls = self::runtimeCalls($runtime, $mode);
@@ -83,9 +85,6 @@ final class HostAcceptance
 
         $result = self::measure($calls, $duration, $concurrency, $soak);
         $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-        if (file_put_contents($output, $encoded) === false) {
-            throw new RuntimeException('Unable to write host acceptance output: ' . $output);
-        }
 
         fwrite(STDOUT, $encoded);
     }
@@ -93,11 +92,20 @@ final class HostAcceptance
     private static function artifactPath(string $mode): string
     {
         return sys_get_temp_dir()
-            . '/intermix-host-' . $mode . '-' . getmypid() . '-' . bin2hex(random_bytes(6)) . '.php';
+            . '/intermix-host-' . $mode . '-' . (string) getmypid() . '-' . bin2hex(random_bytes(6)) . '.php';
+    }
+
+    /** @throws \RuntimeException */
+    private static function awaitResume(): void
+    {
+        if (Fiber::suspend() !== null) {
+            throw new RuntimeException('Host acceptance Fiber received an unexpected resume value.');
+        }
     }
 
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
+     * @throws \RuntimeException
      */
     private static function cancellationProbe(array $calls, int $sequence): int
     {
@@ -109,9 +117,8 @@ final class HostAcceptance
                     'request',
                     static function () use ($calls): never {
                         ($calls['get'])(HostAcceptanceHandler::class);
-                        Fiber::suspend();
 
-                        throw new RuntimeException('Cancellation probe resumed unexpectedly.');
+                        throw new RuntimeException('Cancellation probe resumed unexpectedly: ' . get_debug_type(Fiber::suspend()));
                     },
                     [HostAcceptanceRequest::class => $request],
                 );
@@ -135,6 +142,7 @@ final class HostAcceptance
 
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
+     * @throws \RuntimeException
      */
     private static function failureProbe(array $calls, int $sequence): int
     {
@@ -193,11 +201,12 @@ final class HostAcceptance
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
      * @return array<string, int|float|string|bool|list<int>>
+     * @throws \RuntimeException
      */
     private static function measure(array $calls, float $duration, int $concurrency, bool $soak): array
     {
         $started = hrtime(true);
-        $deadline = $started + (int) ($duration * 1_000_000_000);
+        $deadline = $started + (int) ($duration * 1_000_000_000.0);
         $usageStart = self::resourceUsage();
         $rssStart = self::rssBytes();
         $phpStart = memory_get_usage(true);
@@ -260,13 +269,13 @@ final class HostAcceptance
 
         gc_collect_cycles();
         $ended = hrtime(true);
-        $elapsed = ($ended - $started) / 1_000_000_000;
+        $elapsed = (float) ($ended - $started) / 1_000_000_000.0;
         $usageEnd = self::resourceUsage();
         $rssEnd = self::rssBytes();
         $rssSamples[] = $rssEnd;
         $phpEnd = memory_get_usage(true);
 
-        $rps = $successful / $elapsed;
+        $rps = (float) $successful / $elapsed;
         $cpuSeconds = self::usageSeconds($usageEnd) - self::usageSeconds($usageStart);
 
         sort($requestLatencies, SORT_NUMERIC);
@@ -288,14 +297,14 @@ final class HostAcceptance
             'expected_failures' => $expectedFailures,
             'expected_cancellations' => $expectedCancellations,
             'rps' => $rps,
-            'rpm' => $rps * 60,
+            'rpm' => $rps * 60.0,
             'p50_ms' => self::percentile($requestLatencies, 0.50),
             'p95_ms' => self::percentile($requestLatencies, 0.95),
             'p99_ms' => self::percentile($requestLatencies, 0.99),
             'batch_p50_ms' => self::percentile($batchLatencies, 0.50),
             'batch_p95_ms' => self::percentile($batchLatencies, 0.95),
             'batch_p99_ms' => self::percentile($batchLatencies, 0.99),
-            'cpu_percent' => $elapsed > 0.0 ? ($cpuSeconds / $elapsed) * 100 : 0.0,
+            'cpu_percent' => $elapsed > 0.0 ? ($cpuSeconds / $elapsed) * 100.0 : 0.0,
             'rss_start_bytes' => $rssStart,
             'rss_end_bytes' => $rssEnd,
             'rss_peak_bytes' => max($rssSamples),
@@ -315,6 +324,23 @@ final class HostAcceptance
             'batch_latency_sample_capacity' => self::LATENCY_SAMPLE_LIMIT,
             'rss_samples_bytes' => $rssSamples,
         ];
+    }
+
+    /** @return array<string, int> */
+    private static function normalizeUsage(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $usage = [];
+        foreach ($raw as $key => $value) {
+            if (is_string($key) && is_int($value)) {
+                $usage[$key] = $value;
+            }
+        }
+
+        return $usage;
     }
 
     /** @param list<string> $arguments */
@@ -337,7 +363,48 @@ final class HostAcceptance
             return 0.0;
         }
 
-        return $values[(int) floor((count($values) - 1) * $quantile)];
+        return $values[(int) floor((float) (count($values) - 1) * $quantile)];
+    }
+
+    /**
+     * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
+     * @phpstan-return array{list<Fiber<mixed, mixed, mixed, mixed>>, list<string>}
+     * @psalm-return array{list<Fiber>, list<string>}
+     */
+    private static function prepareBatch(array $calls, int $concurrency, int &$sequence): array
+    {
+        $fibers = [];
+        $expected = [];
+
+        for ($index = 0; $index < $concurrency; ++$index) {
+            $request = new HostAcceptanceRequest();
+            $request->id = 'request-' . ++$sequence;
+            $expected[] = $request->id . ':leaf';
+            $fibers[] = new Fiber(
+                static function () use ($calls, $request): mixed {
+                    return ($calls['scope'])(
+                        'request',
+                        static function () use ($calls): mixed {
+                            $handler = ($calls['get'])(HostAcceptanceHandler::class);
+                            if ($calls['hybrid']) {
+                                $dynamic = ($calls['get'])(HostAcceptanceDynamicMarker::class);
+                                if (!$dynamic instanceof HostAcceptanceDynamicMarker
+                                    || $dynamic->marker !== 'dynamic'
+                                ) {
+                                    throw new RuntimeException('Hybrid fallback returned an invalid marker.');
+                                }
+                            }
+                            self::awaitResume();
+
+                            return ($calls['dispatch'])([$handler, 'handle']);
+                        },
+                        [HostAcceptanceRequest::class => $request],
+                    );
+                },
+            );
+        }
+
+        return [$fibers, $expected];
     }
 
     /**
@@ -361,33 +428,20 @@ final class HostAcceptance
             return;
         }
 
-        $samplerState = (int) (
+        $samplerState = (
             ($samplerState * self::LATENCY_SAMPLE_MULTIPLIER)
             % self::LATENCY_SAMPLE_MODULUS
         );
         $slot = $samplerState % $observations;
-        if ($slot < self::LATENCY_SAMPLE_LIMIT) {
+        if (isset($samples[$slot])) {
             $samples[$slot] = $value;
         }
-    }
-
-    /** @param list<string> $arguments */
-    private static function requiredOption(array $arguments, string $name): string
-    {
-        $value = self::option($arguments, $name);
-        if ($value === null || $value === '') {
-            throw new RuntimeException('--' . $name . ' is required.');
-        }
-
-        return $value;
     }
 
     /** @return array<string, int> */
     private static function resourceUsage(): array
     {
-        $usage = getrusage();
-
-        return is_array($usage) ? $usage : [];
+        return self::normalizeUsage(getrusage());
     }
 
     private static function rssBytes(): int
@@ -408,37 +462,8 @@ final class HostAcceptance
      */
     private static function runBatch(array $calls, int $concurrency, int &$sequence): array
     {
-        $fibers = [];
-        $expected = [];
+        [$fibers, $expected] = self::prepareBatch($calls, $concurrency, $sequence);
         $startedAt = [];
-
-        for ($index = 0; $index < $concurrency; ++$index) {
-            $request = new HostAcceptanceRequest();
-            $request->id = 'request-' . ++$sequence;
-            $expected[$index] = $request->id . ':leaf';
-            $fibers[$index] = new Fiber(
-                static function () use ($calls, $request): mixed {
-                    return ($calls['scope'])(
-                        'request',
-                        static function () use ($calls): mixed {
-                            $handler = ($calls['get'])(HostAcceptanceHandler::class);
-                            if ($calls['hybrid']) {
-                                $dynamic = ($calls['get'])(HostAcceptanceDynamicMarker::class);
-                                if (!$dynamic instanceof HostAcceptanceDynamicMarker
-                                    || $dynamic->marker !== 'dynamic'
-                                ) {
-                                    throw new RuntimeException('Hybrid fallback returned an invalid marker.');
-                                }
-                            }
-                            Fiber::suspend();
-
-                            return ($calls['dispatch'])([$handler, 'handle']);
-                        },
-                        [HostAcceptanceRequest::class => $request],
-                    );
-                },
-            );
-        }
 
         $unexpected = 0;
         foreach ($fibers as $index => $fiber) {
@@ -483,10 +508,16 @@ final class HostAcceptance
         ];
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \RuntimeException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     */
     private static function runtime(string $mode): object
     {
         $builder = ContainerBuilder::create('__host_acceptance_' . bin2hex(random_bytes(6)));
-        $newApi = method_exists($builder, 'autowire');
+        $newApi = new \ReflectionClass($builder)->hasMethod('autowire');
 
         if ($newApi) {
             $builder
@@ -566,6 +597,7 @@ final class HostAcceptance
      *   mode: string,
      *   hybrid: bool
      * }
+     * @throws \RuntimeException
      */
     private static function runtimeCalls(object $runtime, string $mode): array
     {
@@ -580,10 +612,6 @@ final class HostAcceptance
             }
         }
         $dispatch = new ReflectionMethod($runtime, $dispatchName)->getClosure($runtime);
-
-        if (!$scope instanceof \Closure || !$get instanceof \Closure || !$dispatch instanceof \Closure) {
-            throw new RuntimeException('Unable to bind runtime acceptance adapters.');
-        }
 
         return [
             'scope' => $scope,
@@ -604,12 +632,13 @@ final class HostAcceptance
     /** @param array<string, int> $usage */
     private static function usageSeconds(array $usage): float
     {
-        return (($usage['ru_utime.tv_sec'] ?? 0) + ($usage['ru_stime.tv_sec'] ?? 0))
-            + (($usage['ru_utime.tv_usec'] ?? 0) + ($usage['ru_stime.tv_usec'] ?? 0)) / 1_000_000;
+        return (float) (($usage['ru_utime.tv_sec'] ?? 0) + ($usage['ru_stime.tv_sec'] ?? 0))
+            + (float) (($usage['ru_utime.tv_usec'] ?? 0) + ($usage['ru_stime.tv_usec'] ?? 0)) / 1_000_000.0;
     }
 
     /**
      * @param array{scope: \Closure, get: \Closure, dispatch: \Closure, api: string, mode: string, hybrid: bool} $calls
+     * @throws \RuntimeException
      */
     private static function warm(array $calls, int $concurrency): void
     {
@@ -629,6 +658,7 @@ final class HostAcceptance
     }
 }
 
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    HostAcceptance::main($argv);
+$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
+if (is_string($script) && realpath($script) === __FILE__) {
+    HostAcceptance::main($argv ?? []);
 }

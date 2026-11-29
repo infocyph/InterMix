@@ -23,8 +23,10 @@ interface RuntimeContainerInterface extends ContainerInterface
     /**
      * Construct a fresh instance without reusing the service lifetime cache.
      *
-     * @param class-string $class
+     * @template T of object
+     * @param class-string<T> $class
      * @param array<int|string, mixed> $arguments
+     * @return T
      */
     public function make(string $class, array $arguments = []): object;
 
@@ -43,12 +45,18 @@ interface RuntimeContainerInterface extends ContainerInterface
     /**
      * Run work with validated scoped seeds and release the scope even when work fails.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
     public function withinScope(string $scope, callable $callback, array $instances = []): mixed;
 
     /**
      * Attach an active scope handle for the callback and detach it afterward.
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
     public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed;
 }

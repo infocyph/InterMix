@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\Tests\Fixture\BasicClass;
@@ -9,6 +11,7 @@ use Infocyph\InterMix\Tests\Fixture\BarService;
 use Infocyph\InterMix\Tests\Fixture\ClassA;
 use Infocyph\InterMix\Tests\Fixture\FooService;
 use Infocyph\InterMix\Tests\Fixture\InterfaceA;
+use stdClass;
 
 it('binds & resolves definitions', function () {
     $c = new ConfigurationContainer('intermix');
@@ -19,10 +22,11 @@ it('binds & resolves definitions', function () {
 
 it('autowires through constructor', function () {
     $c = new ConfigurationContainer('intermix');
-    $bar = $c->make(BarService::class);
+    $bar = testRequireInstance($c->make(BarService::class), BarService::class);
 
-    expect($bar)->toBeInstanceOf(BarService::class)
-        ->and($bar->foo)->toBeInstanceOf(FooService::class);
+    testRequireInstance($bar->foo, FooService::class);
+    expect($bar->foo->answer())->toBe(42)
+        ->and($c->isResolved(FooService::class))->toBeTrue();
 });
 
 it('distinguishes explicit definitions from broad resolvability', function () {

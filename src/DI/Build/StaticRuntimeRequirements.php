@@ -17,9 +17,9 @@ final class StaticRuntimeRequirements
      * Collect unsupported definitions, runtime injection islands and lifecycle behavior requiring
      * protected fallback.
      *
-     * @param array<string, ServicePlan> $plans
-     * @param array<string, string> $skipped
-     * @return array<string, string>
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, string> $skipped
+     * @return array<int|string, string>
      */
     public function fallbackReasons(DefinitionGraph $graph, array $plans, array $skipped): array
     {

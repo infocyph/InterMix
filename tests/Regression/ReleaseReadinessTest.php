@@ -2,10 +2,18 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
+use ArrayAccess;
+use BadMethodCallException;
+use DateInterval;
+use DateTimeImmutable;
+use DateTimeInterface;
+use Error;
 use Infocyph\InterMix\DI\Attribute\Inject;
 use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\ContainerBuilder;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Invoker;
 use Infocyph\InterMix\DI\Invoker\GenericCall;
 use Infocyph\InterMix\DI\Support\DebugTracer;
@@ -17,8 +25,13 @@ use Infocyph\InterMix\Fence\Fence;
 use Infocyph\InterMix\Internal\AtomicFileWriter;
 use Infocyph\InterMix\Remix\MacroMix;
 use Infocyph\InterMix\Serializer\ClosureSerializer;
+use InvalidArgumentException;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use ReflectionMethod;
+use RuntimeException;
+use stdClass;
+use TypeError;
 
 final class ReleaseMethodTarget
 {
@@ -71,7 +84,7 @@ final class ReleaseStaticProperty
 final class ReleaseGlobalProperty
 {
     #[Inject]
-    public ReleasePropertyContract $dependency;
+    public ?ReleasePropertyContract $dependency = null;
 }
 
 class ReleaseGrandparent
@@ -95,6 +108,10 @@ final class ReleaseNullProperty
 
 final class ReleaseMethodAttribute
 {
+    /**
+     * @param array<int|string, mixed> $options
+     * @return array{retries: int, enabled: bool, nothing: mixed, options: array<int|string, mixed>}
+     */
     #[Inject(retries: 2, enabled: true, nothing: null, options: ['safe' => true])]
     public function values(int $retries, bool $enabled, mixed $nothing, array $options): array
     {
@@ -124,11 +141,16 @@ final class ReleaseProviderSideEffectMixin
 
 final class ReleaseRequiredConstructorProvider implements ServiceProviderInterface
 {
-    public function __construct(string $required) {}
+    public function __construct(public readonly string $required) {}
 
+    #[\Override]
     public function register(ContainerBuilder $builder): void {}
 }
 
+/**
+ * @method static string ping()
+ * @method string unboundInternal(string $format)
+ */
 final class ReleaseMacroHost
 {
     use MacroMix;
@@ -151,31 +173,37 @@ final class ReleaseCacheItem implements CacheItemInterface
         private bool $hit = false,
     ) {}
 
+    #[\Override]
     public function expiresAfter(DateInterval|int|null $time): static
     {
         return $this;
     }
 
+    #[\Override]
     public function expiresAt(?DateTimeInterface $expiration): static
     {
         return $this;
     }
 
+    #[\Override]
     public function get(): mixed
     {
         return $this->value;
     }
 
+    #[\Override]
     public function getKey(): string
     {
         return $this->key;
     }
 
+    #[\Override]
     public function isHit(): bool
     {
         return $this->hit;
     }
 
+    #[\Override]
     public function set(mixed $value): static
     {
         $this->value = $value;
@@ -191,6 +219,7 @@ final class ReleaseCachePool implements CacheItemPoolInterface
     /** @var array<string, ReleaseCacheItem> */
     public array $items = [];
 
+    #[\Override]
     public function clear(): bool
     {
         ++$this->clearCalls;
@@ -199,11 +228,13 @@ final class ReleaseCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function commit(): bool
     {
         return true;
     }
 
+    #[\Override]
     public function deleteItem(string $key): bool
     {
         unset($this->items[$key]);
@@ -211,6 +242,7 @@ final class ReleaseCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
@@ -220,11 +252,14 @@ final class ReleaseCachePool implements CacheItemPoolInterface
 return true;
     }
 
+    #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
         return $this->items[$key] ??= new ReleaseCacheItem($key);
     }
 
+    /** @return iterable<string, CacheItemInterface> */
+    #[\Override]
     public function getItems(array $keys = []): iterable
     {
         foreach ($keys as $key) {
@@ -232,11 +267,13 @@ return true;
         }
     }
 
+    #[\Override]
     public function hasItem(string $key): bool
     {
         return ($this->items[$key] ?? null)?->isHit() ?? false;
     }
 
+    #[\Override]
     public function save(CacheItemInterface $item): bool
     {
         $this->items[$item->getKey()] = new ReleaseCacheItem($item->getKey(), $item->get(), true);
@@ -244,13 +281,14 @@ return true;
         return true;
     }
 
+    #[\Override]
     public function saveDeferred(CacheItemInterface $item): bool
     {
         return $this->save($item);
     }
 }
 
-function releaseContainer(string $suffix): Container
+function releaseContainer(string $suffix): ConfigurationContainer
 {
     return new ConfigurationContainer('release-' . $suffix . '-' . uniqid());
 }
@@ -267,10 +305,10 @@ it('never confuses user arrays with class resolution state', function () {
 it('returns exact explicit method results and rejects missing methods', function () {
     $container = releaseContainer('methods');
 
-    $target = $container->make(ReleaseMethodTarget::class);
+    $target = testRequireInstance($container->make(ReleaseMethodTarget::class), ReleaseMethodTarget::class);
     expect($container->invoke([$target, 'value']))->toBe('method-value')
         ->and($container->invoke([$target, 'nullable']))->toBeNull()
-        ->and(is_callable([$target, 'missing']))->toBeFalse();
+        ->and(fn(): mixed => new ReflectionMethod($container, 'invoke')->invoke($container, [$target, 'missing']))->toThrow(TypeError::class);
 });
 
 it('keeps PSR has and get semantics consistent', function () {
@@ -279,7 +317,7 @@ it('keeps PSR has and get semantics consistent', function () {
     expect($container->has(ReleaseMethodTarget::class))->toBeTrue()
         ->and($container->get(ReleaseMethodTarget::class))->toBeInstanceOf(ReleaseMethodTarget::class)
         ->and($container->has('release.missing'))->toBeFalse()
-        ->and(fn() => $container->get('release.missing'))->toThrow(NotFoundException::class);
+        ->and(fn(): mixed => $container->get('release.missing'))->toThrow(NotFoundException::class);
 });
 
 it('invalidates singleton scoped and class registration state', function () {
@@ -297,9 +335,9 @@ it('invalidates singleton scoped and class registration state', function () {
     testLeaveScope($container);
 
     $container->registration()->registerClass(ReleaseCtorTarget::class, ['value' => 1]);
-    expect($container->get(ReleaseCtorTarget::class)->value)->toBe(1);
+    expect(testRequireInstance($container->get(ReleaseCtorTarget::class), ReleaseCtorTarget::class)->value)->toBe(1);
     $container->registration()->registerClass(ReleaseCtorTarget::class, ['value' => 2]);
-    expect($container->get(ReleaseCtorTarget::class)->value)->toBe(2);
+    expect(testRequireInstance($container->get(ReleaseCtorTarget::class), ReleaseCtorTarget::class)->value)->toBe(2);
 });
 
 it('namespaces persistent cache and never clears or stores runtime objects', function () {
@@ -328,29 +366,29 @@ it('namespaces persistent cache and never clears or stores runtime objects', fun
 it('supports contextual null, intersections, and DNF alternatives', function () {
     $null = releaseContainer('context-null');
     $null->when(ReleaseNullableConsumer::class)->needs(ReleaseA::class)->give(null);
-    expect($null->get(ReleaseNullableConsumer::class)->dependency)->toBeNull();
+    expect(testRequireInstance($null->get(ReleaseNullableConsumer::class), ReleaseNullableConsumer::class)->dependency)->toBeNull();
 
     $intersection = releaseContainer('intersection');
     $intersection->bind(ReleaseA::class, ReleaseAB::class);
-    expect($intersection->get(ReleaseIntersectionConsumer::class)->dependency)->toBeInstanceOf(ReleaseAB::class);
+    expect(testRequireInstance($intersection->get(ReleaseIntersectionConsumer::class), ReleaseIntersectionConsumer::class)->dependency)->toBeInstanceOf(ReleaseAB::class);
 
     $dnf = releaseContainer('dnf');
     $dnf->bind(ReleaseC::class, ReleaseOnlyC::class);
-    expect($dnf->get(ReleaseDnfConsumer::class)->dependency)->toBeInstanceOf(ReleaseOnlyC::class);
+    expect(testRequireInstance($dnf->get(ReleaseDnfConsumer::class), ReleaseDnfConsumer::class)->dependency)->toBeInstanceOf(ReleaseOnlyC::class);
 });
 
 it('gives explicit named and positional arguments first precedence', function () {
     $container = releaseContainer('precedence');
     $container->value('value', 'definition');
-    expect($container->make(ReleaseCtorTarget::class, ['value' => 'named'])->value)->toBe('named')
-        ->and($container->make(ReleaseCtorTarget::class, ['positional'])->value)->toBe('positional');
+    expect(testRequireInstance($container->make(ReleaseCtorTarget::class, ['value' => 'named']), ReleaseCtorTarget::class)->value)->toBe('named')
+        ->and(testRequireInstance($container->make(ReleaseCtorTarget::class, ['positional']), ReleaseCtorTarget::class)->value)->toBe('positional');
 });
 
 it('keeps same-line closure plans distinct', function () {
     $container = releaseContainer('closures');
     $container->bind(ReleaseA::class, ReleaseAB::class);
     $container->bind(ReleaseC::class, ReleaseOnlyC::class);
-    $closures = [fn(ReleaseA $value) => $value, fn(ReleaseC $value) => $value];
+    $closures = [fn(ReleaseA $value): ReleaseA => $value, fn(ReleaseC $value): ReleaseC => $value];
 
     expect($container->invoke($closures[0]))->toBeInstanceOf(ReleaseAB::class)
         ->and($container->invoke($closures[1]))->toBeInstanceOf(ReleaseOnlyC::class);
@@ -379,17 +417,17 @@ it('keeps make arguments ephemeral', function () {
     $container->registration()->registerClass(ReleaseCtorTarget::class, ['value' => 'permanent']);
     $before = $container->getRepository()->getClassResourceFor(ReleaseCtorTarget::class);
 
-    expect($container->make(ReleaseCtorTarget::class, ['value' => 'one-off'])->value)->toBe('one-off')
-        ->and($container->make(ReleaseCtorTarget::class, ['value' => 'now'])->value)->toBe('now')
+    expect(testRequireInstance($container->make(ReleaseCtorTarget::class, ['value' => 'one-off']), ReleaseCtorTarget::class)->value)->toBe('one-off')
+        ->and(testRequireInstance($container->make(ReleaseCtorTarget::class, ['value' => 'now']), ReleaseCtorTarget::class)->value)->toBe('now')
         ->and($container->getRepository()->getClassResourceFor(ReleaseCtorTarget::class))->toBe($before)
-        ->and($container->make(ReleaseCtorTarget::class)->value)->toBe('permanent');
+        ->and(testRequireInstance($container->make(ReleaseCtorTarget::class), ReleaseCtorTarget::class)->value)->toBe('permanent');
 });
 
 it('invokes explicit methods on definition IDs', function () {
     $container = releaseContainer('definition-method');
     $container->bind('service', ReleaseMethodTarget::class);
 
-    $service = $container->get('service');
+    $service = testRequireInstance($container->get('service'), ReleaseMethodTarget::class);
     expect($container->invoke([$service, 'value']))->toBe('method-value');
 });
 
@@ -428,16 +466,16 @@ it('resolves all property injection forms across inheritance', function () {
 
     $container->get(ReleaseStaticProperty::class);
     expect(ReleaseStaticProperty::$dependency)->toBeInstanceOf(ReleasePropertyImplementation::class)
-        ->and($container->get(ReleaseGlobalProperty::class)->dependency)->toBeInstanceOf(ReleasePropertyImplementation::class)
-        ->and($container->get(ReleaseChild::class)->grandparentValue())->toBe('ancestor')
-        ->and($container->get(ReleaseNullProperty::class)->value)->toBeNull();
+        ->and(testRequireInstance($container->get(ReleaseGlobalProperty::class), ReleaseGlobalProperty::class)->dependency)->toBeInstanceOf(ReleasePropertyImplementation::class)
+        ->and(testRequireInstance($container->get(ReleaseChild::class), ReleaseChild::class)->grandparentValue())->toBe('ancestor')
+        ->and(testRequireInstance($container->get(ReleaseNullProperty::class), ReleaseNullProperty::class)->value)->toBeNull();
 });
 
 it('preserves mixed method-level Inject values', function () {
     $container = releaseContainer('mixed-attribute');
     $container->options()->setOptions(methodAttributes: true);
 
-    $target = $container->make(ReleaseMethodAttribute::class);
+    $target = testRequireInstance($container->make(ReleaseMethodAttribute::class), ReleaseMethodAttribute::class);
     expect($container->invoke([$target, 'values'], [
         'retries' => 2,
         'enabled' => true,
@@ -462,23 +500,28 @@ it('locks attribute resolver resolver hook and option mutation', function () {
         ->toThrow(ContainerException::class);
 });
 
-it('does not expose private Container methods through magic calls', function () {
+it('does not expose private or missing Container methods through magic calls', function (string $method) {
     $container = releaseContainer('proxy');
 
-    expect(fn() => $container->parseClassMethodParts('strlen', '::'))->toThrow(Error::class);
-});
+    expect(is_callable([$container, $method]))->toBeFalse()
+        ->and(fn(): mixed => $container->{$method}('strlen', '::'))->toThrow(Error::class);
+})->with(['parseClassMethodParts', 'missingMethod']);
 
 it('enforces explicit and bounded Closure deserialization', function () {
     $payload = ClosureSerializer::serialize(static fn() => 'safe');
     $runtime = releaseContainer('serializer');
 
-    expect(fn() => $runtime->invoke($payload))->toThrow(TypeError::class)
+    expect(fn(): mixed => new ReflectionMethod($runtime, 'invoke')->invoke($runtime, $payload))->toThrow(TypeError::class)
         ->and(fn() => ClosureSerializer::unserialize($payload, 4))->toThrow(InvalidArgumentException::class)
         ->and(fn() => ClosureSerializer::signed('key', 10)->unserialize(str_repeat('x', 11)))
         ->toThrow(InvalidArgumentException::class);
 
     $signed = ClosureSerializer::signed('key')->serialize(static fn() => 'signed');
-    $badLength = 'imxcs1.' . base64_encode('short') . '.' . explode('.', $signed, 3)[2];
+    $parts = explode('.', $signed, 3);
+    if (count($parts) !== 3) {
+        throw new RuntimeException('Expected a signed Closure envelope.');
+    }
+    $badLength = $parts[0] . '.' . base64_encode('short') . '.' . $parts[2];
     expect(fn() => ClosureSerializer::signed('key')->unserialize($badLength))
         ->toThrow(InvalidArgumentException::class)
         ->and(fn() => ClosureSerializer::signed('other')->unserialize($signed))
@@ -490,26 +533,26 @@ it('keeps MacroMix construction and mutation boundaries explicit', function () {
     ReleaseMacroHost::mix(ReleaseProviderSideEffectMixin::class);
     expect(ReleaseProviderSideEffectMixin::$constructed)->toBe(0)
         ->and(ReleaseMacroHost::ping())->toBe('pong')
-        ->and(fn() => ReleaseMacroHost::macro('bad', new stdClass()))->toThrow(TypeError::class);
+        ->and(fn(): mixed => new ReflectionMethod(ReleaseMacroHost::class, 'macro')->invoke(null, 'bad', new stdClass()))->toThrow(TypeError::class);
 
-    ReleaseMacroHost::macro('instance-only', function (): string {
+    ReleaseMacroHost::macro('instanceOnly', function (): string {
         return 'bound';
     });
-    expect(fn() => ReleaseMacroHost::instanceOnly())->toThrow(BadMethodCallException::class);
+    expect(fn(): mixed => ReleaseMacroHost::__callStatic('instanceOnly', []))->toThrow(BadMethodCallException::class, 'Cannot call non-static macro');
 
     $date = new DateTimeImmutable();
     ReleaseMacroHost::macro('unboundInternal', $date->format(...));
-    expect(fn() => (new ReleaseMacroHost())->unboundInternal('c'))
+    expect(fn(): mixed => (new ReleaseMacroHost())->unboundInternal('c'))
         ->toThrow(BadMethodCallException::class, 'Unable to bind');
 
     $mutate = new ReflectionMethod(ReleaseMacroHost::class, 'mutate');
-    expect(fn() => $mutate->invoke(null, static fn() => throw new RuntimeException('failed')))
+    expect(fn(): mixed => $mutate->invoke(null, static fn() => throw new RuntimeException('failed')))
         ->toThrow(RuntimeException::class, 'failed');
 });
 
 it('validates Fence requirements and captures real trace diagnostics', function () {
     ReleaseFence::reset();
-    expect(fn() => ReleaseFence::instance(constraints: ['classes' => 'stdClass']))
+    expect(fn(): mixed => new ReflectionMethod(ReleaseFence::class, 'instance')->invoke(null, 'default', ['classes' => 'stdClass']))
         ->toThrow(InvalidArgumentException::class);
 
     $tracer = new DebugTracer(TraceLevelEnum::Node);
@@ -526,7 +569,7 @@ it('throws for invalid tagged pipeline services', function () {
     $container = releaseContainer('pipeline');
     $container->bind('invalid.pipe', new stdClass(), tags: ['pipeline']);
 
-    expect(fn() => $container->pipeline('pipeline')->send('value')->thenReturn())
+    expect(fn(): mixed => $container->pipeline('pipeline')->send('value')->thenReturn())
         ->toThrow(ContainerException::class, "Tagged service 'invalid.pipe'");
 });
 
@@ -535,7 +578,11 @@ it('activates generated files with explicit readable permissions', function () {
 
     try {
         AtomicFileWriter::write($path, '<?php return true;');
-        expect(fileperms($path) & 0777)->toBe(0644);
+        $permissions = fileperms($path);
+        if ($permissions === false) {
+            throw new RuntimeException('Unable to read generated file permissions.');
+        }
+        expect($permissions & 0777)->toBe(0644);
     } finally {
         if (is_file($path)) {
             unlink($path);

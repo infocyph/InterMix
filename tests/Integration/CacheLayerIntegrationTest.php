@@ -2,15 +2,21 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Integration;
+
+use Closure;
+use DateInterval;
+use DateTimeInterface;
 use Infocyph\CacheLayer\Cache\Cache;
-use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
-use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use RuntimeException;
+use stdClass;
 
 final class IntegrationCacheItem implements CacheItemInterface
 {
@@ -20,31 +26,37 @@ final class IntegrationCacheItem implements CacheItemInterface
         private bool $hit = false,
     ) {}
 
+    #[\Override]
     public function expiresAfter(DateInterval|int|null $time): static
     {
         return $this;
     }
 
+    #[\Override]
     public function expiresAt(?DateTimeInterface $expiration): static
     {
         return $this;
     }
 
+    #[\Override]
     public function get(): mixed
     {
         return $this->value;
     }
 
+    #[\Override]
     public function getKey(): string
     {
         return $this->key;
     }
 
+    #[\Override]
     public function isHit(): bool
     {
         return $this->hit;
     }
 
+    #[\Override]
     public function set(mixed $value): static
     {
         $this->value = $value;
@@ -71,6 +83,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
     /** @var array<string, mixed> */
     public array $store = [];
 
+    #[\Override]
     public function clear(): bool
     {
         $this->store = [];
@@ -78,6 +91,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function commit(): bool
     {
         ++$this->commits;
@@ -92,6 +106,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItem(string $key): bool
     {
         unset($this->store[$key]);
@@ -99,6 +114,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
@@ -108,6 +124,10 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    /**
+     * @throws \RuntimeException
+     */
+    #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
         ++$this->singleReads;
@@ -118,6 +138,11 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return new IntegrationCacheItem($key, $this->store[$key] ?? null, array_key_exists($key, $this->store));
     }
 
+    /**
+     * @return iterable<string, CacheItemInterface>
+     * @throws \RuntimeException
+     */
+    #[\Override]
     public function getItems(array $keys = []): iterable
     {
         ++$this->bulkReads;
@@ -134,11 +159,13 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         }
     }
 
+    #[\Override]
     public function hasItem(string $key): bool
     {
         return array_key_exists($key, $this->store);
     }
 
+    #[\Override]
     public function save(CacheItemInterface $item): bool
     {
         if ($this->failWrites) {
@@ -149,6 +176,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function saveDeferred(CacheItemInterface $item): bool
     {
         if ($this->failWrites) {
@@ -160,7 +188,7 @@ final class IntegrationCachePool implements CacheItemPoolInterface
     }
 }
 
-function cacheLayerContainer(string $alias): Container
+function cacheLayerContainer(string $alias): ConfigurationContainer
 {
     return new ConfigurationContainer('cachelayer.' . $alias);
 }
@@ -285,7 +313,8 @@ it('integrates with CacheLayer APCu when available', function () {
 
 it('persists definitions between containers through CacheLayer SQLite', function () {
     if (!extension_loaded('pdo_sqlite')) {
-        expect(extension_loaded('pdo_sqlite'))->toBeFalse();
+        expect(fn(): Cache => Cache::pdo('intermix.missing.sqlite', dsn: 'sqlite::memory:'))
+            ->toThrow(\RuntimeException::class, 'Unable to connect to the PDO cache backend.');
 
         return;
     }
@@ -366,7 +395,7 @@ it('fails open by default and can surface PSR-6 failures', function () {
     $strict->definitions()->enableDefinitionCache($strictPool, failOpen: false);
     $strict->bind('answer', static fn(): int => 42);
 
-    expect(fn() => $strict->get('answer'))->toThrow(ContainerException::class);
+    expect(fn(): mixed => $strict->get('answer'))->toThrow(ContainerException::class);
 });
 
 it('keeps resolved definitions available when PSR-6 writes fail open', function () {
@@ -384,7 +413,7 @@ it('keeps resolved definitions available when PSR-6 writes fail open', function 
     $strict->definitions()->enableDefinitionCache($strictPool, failOpen: false);
     $strict->bind('answer', static fn(): int => 42);
 
-    expect(fn() => $strict->get('answer'))->toThrow(ContainerException::class);
+    expect(fn(): mixed => $strict->get('answer'))->toThrow(ContainerException::class);
 });
 
 it('reports fail-open warmup failures and surfaces strict failures', function () {
@@ -404,7 +433,7 @@ it('reports fail-open warmup failures and surfaces strict failures', function ()
     $strict->definitions()->enableDefinitionCache($strictPool, failOpen: false);
     $strict->bind('answer', static fn(): int => 42);
 
-    expect(fn() => $strict->definitions()->warmDefinitionCache())
+    expect(fn(): array => $strict->definitions()->warmDefinitionCache())
         ->toThrow(RuntimeException::class, 'cache bulk read failed');
 });
 
@@ -528,16 +557,19 @@ it('warms CacheLayer 4 through PSR-6 deferred writes and commit', function (): v
     $builder = ContainerBuilder::create(uniqid('p5_warm_', true))
         ->definitionCache($cache, 'application-warm', 'release-1')
         ->factory('value', static fn(): array => ['warm' => true])
-        ->cacheDefinition('value');
+        ->cacheDefinition('value')
+        ->factory('123', static fn(): int => 123)
+        ->cacheDefinition('123');
 
     $report = $builder->warmDefinitionCache();
 
     expect($report)->toMatchArray([
         'hits' => 0,
-        'written' => 1,
+        'written' => 2,
         'failed' => 0,
     ])
-        ->and($builder->build()->get('value'))->toBe(['warm' => true]);
+        ->and($builder->build()->get('value'))->toBe(['warm' => true])
+        ->and($builder->build()->get('123'))->toBe(123);
 });
 
 it('uses CacheLayer 4 tiered storage through the PSR-6 boundary', function (): void {
@@ -564,7 +596,8 @@ it('uses CacheLayer 4 tiered storage through the PSR-6 boundary', function (): v
 
 it('uses CacheLayer 4 SQLite through the explicit builder cache contract', function (): void {
     if (!extension_loaded('pdo_sqlite')) {
-        expect(extension_loaded('pdo_sqlite'))->toBeFalse();
+        expect(fn(): Cache => Cache::pdo('intermix.missing.sqlite', dsn: 'sqlite::memory:'))
+            ->toThrow(\RuntimeException::class, 'Unable to connect to the PDO cache backend.');
 
         return;
     }

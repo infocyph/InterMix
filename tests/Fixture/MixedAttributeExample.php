@@ -6,14 +6,14 @@ namespace Infocyph\InterMix\Tests\Fixture;
 use Infocyph\InterMix\DI\Attribute\Inject;
 use stdClass;
 
-class MixedAttributeExample
+final class MixedAttributeExample
 {
     #[Inject]
     public ?stdClass $std = null;
 
     #[Inject('name')]
-    public string $name;
+    public string $name = 'not injected';
 
     #[ExampleAttr('TEST')]
-    public string $custom;
+    public string $custom = 'not injected';
 }

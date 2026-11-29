@@ -12,7 +12,7 @@ test('explicit runtime factories obey all three lifetimes', function (LifetimeEn
         ->factory(
             'factory.service',
             static function (RuntimeContainerInterface $received) use (&$calls): object {
-                expect($received)->toBeInstanceOf(RuntimeContainerInterface::class);
+                expect($received->has('factory.service'))->toBeTrue();
                 ++$calls;
 
                 return new stdClass();
@@ -28,7 +28,7 @@ test('explicit runtime factories obey all three lifetimes', function (LifetimeEn
         ]);
         $third = $runtime->withinScope(
             'b',
-            static fn(RuntimeContainerInterface $active): object => $active->get('factory.service'),
+            static fn(RuntimeContainerInterface $active): object => testRequireInstance($active->get('factory.service'), stdClass::class),
         );
 
         expect($firstPair[0])->toBe($firstPair[1])

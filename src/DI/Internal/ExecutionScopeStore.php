@@ -17,6 +17,7 @@ final class ExecutionScopeStore
 
     /**
      * Reject leaving attached scopes or scopes with active children; mark the latter as draining.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertCanLeaveScope(string $context): void
     {
@@ -38,6 +39,7 @@ final class ExecutionScopeStore
 
     /**
      * Reject stale, foreign or non-current handles before consuming a scoped iterator.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertCurrentScopeContext(
         string $context,
@@ -58,6 +60,7 @@ final class ExecutionScopeStore
 
     /**
      * Reject configuration mutation while another carrier or scope attachment is active.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertMutationSafe(?string $currentContext): void
     {
@@ -70,6 +73,7 @@ final class ExecutionScopeStore
 
     /**
      * Attach an active owner-matching scope only when this carrier has no active scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function attachScopeContext(string $context, ScopeContext $scopeContext, object $owner): void
     {
@@ -93,6 +97,7 @@ final class ExecutionScopeStore
 
     /**
      * Claim construction for this carrier; reject simultaneous construction by another carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function beginScopedConstruction(string $context, string $scope, string $id): bool
     {
@@ -119,6 +124,7 @@ final class ExecutionScopeStore
 
     /**
      * Promote active fast-path state into an owner-bound, process-local scope handle.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function captureScopeContext(string $context, object $owner): ScopeContext
     {
@@ -142,6 +148,7 @@ final class ExecutionScopeStore
 
     /**
      * Detach this carrier's shared scope only after all nested scopes have closed.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function detachCurrentScopeContext(string $context): void
     {
@@ -159,6 +166,7 @@ final class ExecutionScopeStore
 
     /**
      * Release the specified attachment, rejecting mismatched handles or still-active nested scopes.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function detachScopeContext(string $context, ScopeContext $scopeContext, object $owner): void
     {
@@ -191,7 +199,8 @@ final class ExecutionScopeStore
     /**
      * Push carrier-local scope state with seeds, rejecting repeated active names.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enterScope(string $context, string $scope, array $instances = []): void
     {
@@ -322,6 +331,7 @@ final class ExecutionScopeStore
 
     /**
      * Validate the attachment before checking whether its nested scopes remain open.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function hasNestedScopeOnAttachment(string $context, ScopeContext $scopeContext, object $owner): bool
     {
@@ -393,6 +403,7 @@ final class ExecutionScopeStore
 
     /**
      * Close the current frame and restore its parent, rejecting unsafe shared-scope closure.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function leaveScope(string $context): void
     {
@@ -421,8 +432,9 @@ final class ExecutionScopeStore
      * when explicit cross-carrier propagation is first requested.
      *
      * @param array<int, string> $scopeStack
-     * @param array<string, array<string, mixed>> $scopeSeeds
+     * @param array<string, array<int|string, mixed>> $scopeSeeds
      * @param array<string, array<string, mixed>> $resolvedScoped
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function promoteScopeState(
         string $context,
@@ -446,6 +458,7 @@ final class ExecutionScopeStore
 
     /**
      * Reset every carrier through the same scope ownership checks used for individual resets.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetAll(): void
     {
@@ -456,6 +469,7 @@ final class ExecutionScopeStore
 
     /**
      * Release carrier-local state while respecting propagated scope ownership.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetScope(string $context): void
     {
@@ -495,6 +509,7 @@ final class ExecutionScopeStore
     /**
      * Replace fast-path scope identity; propagated logical scopes require leaving or resetting
      * instead.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setScope(string $context, string $scope): void
     {
@@ -515,7 +530,10 @@ final class ExecutionScopeStore
         }
     }
 
-    /** @param array<string, mixed> $instances */
+    /**
+     * @param array<int|string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function enterLogicalScope(ExecutionScopeState $state, string $scope, array $instances): void
     {
         $current = $state->logicalCurrent;
@@ -549,6 +567,9 @@ final class ExecutionScopeStore
             || $state->currentScope !== 'root';
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function unwrapScopeContext(ScopeContext $scopeContext, object $owner): LogicalScopeState
     {
         if (!$scopeContext instanceof CapturedScopeContext) {

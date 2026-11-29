@@ -21,12 +21,16 @@ final class StaticRuntimeGenerator
      * @return array{
      *   runtime: ProductionContainer,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   digest: string,
      *   graph: string,
      *   build: string,
      *   artifact: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function generate(
         DefinitionGraph $graph,
@@ -71,17 +75,23 @@ final class StaticRuntimeGenerator
         $manifestJson = $metadata->encode($manifest);
 
         $buildDirectory = $this->stageBuild($filePath, $source, $manifestJson, $build);
-        $this->activateBuild($filePath, $buildDirectory);
+        $artifactPath = realpath($buildDirectory . DIRECTORY_SEPARATOR . StaticRuntimeArtifactMetadata::RUNTIME_NAME);
+        if ($artifactPath === false) {
+            throw new ContainerException('Published static runtime artifact is unavailable.');
+        }
+        $verified = $metadata->validate($artifactPath);
+        if (!hash_equals($build, $verified['build']) || !hash_equals($digest, $verified['digest'])) {
+            throw new ContainerException('Published static runtime does not match the generated build.');
+        }
+        // Compilation can publish hybrid artifacts before a runtime fallback is attached.
+        // Runtime loaders still enforce the fallback contract before serving requests.
+        if ($fallback instanceof ConfigurationContainer) {
+            $this->assertEnvironmentMatches($verified, $fallback);
+            $this->assertFallbackMatches($verified, $fallback, $releaseIdentity);
+        }
+        $runtime = $this->attachFallback($this->loadRuntime($artifactPath), $fallback);
 
-        $runtime = $fallback instanceof ConfigurationContainer
-            ? $this->loadPrevalidated(
-                $filePath,
-                $digest,
-                $fallback,
-                $graph,
-                $releaseIdentity,
-            )
-            : $this->loadRuntime($this->artifactPath($filePath));
+        $this->activateBuild($filePath, dirname($artifactPath));
 
         return [
             'runtime' => $runtime,
@@ -90,13 +100,16 @@ final class StaticRuntimeGenerator
             'digest' => $digest,
             'graph' => $graphIdentity,
             'build' => $build,
-            'artifact' => $this->artifactPath($filePath),
+            'artifact' => $artifactPath,
         ];
     }
 
     /**
      * Validate manifest, content, environment, graph and any required fallback identity before
      * loading.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function load(
         string $filePath,
@@ -116,6 +129,7 @@ final class StaticRuntimeGenerator
     /**
      * Load without a source graph only when deployment identity matches and no fallback is
      * required.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function loadCompiled(
         string $filePath,
@@ -144,6 +158,9 @@ final class StaticRuntimeGenerator
      *
      * This deliberately does not hash the runtime file. The caller must source
      * the digest from trusted immutable deployment metadata.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function loadPrevalidated(
         string $filePath,
@@ -167,6 +184,9 @@ final class StaticRuntimeGenerator
         return $this->attachFallback($this->loadRuntime($artifactPath), $fallback);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function activateBuild(string $filePath, string $buildDirectory): void
     {
         $directory = realpath(dirname($filePath));
@@ -196,6 +216,9 @@ final class StaticRuntimeGenerator
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function artifactPath(string $filePath): string
     {
         if (!is_link($filePath)) {
@@ -212,6 +235,9 @@ final class StaticRuntimeGenerator
         return $artifactPath;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertDigest(string $digest): void
     {
         if (preg_match('/^[a-f0-9]{32}$/D', $digest) !== 1) {
@@ -230,11 +256,12 @@ final class StaticRuntimeGenerator
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
      *   artifact: string,
      *   build: string
      * } $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertEnvironmentMatches(
         array $manifest,
@@ -261,11 +288,12 @@ final class StaticRuntimeGenerator
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
      *   artifact: string,
      *   build: string
      * } $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertFallbackMatches(
         array $manifest,
@@ -313,11 +341,13 @@ final class StaticRuntimeGenerator
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
      *   artifact: string,
      *   build: string
      * } $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     private function assertGraphMatches(array $manifest, ?DefinitionGraph $graph): void
     {
@@ -338,6 +368,10 @@ final class StaticRuntimeGenerator
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function attachFallback(
         ProductionContainer $runtime,
         ?ConfigurationContainer $fallback,
@@ -360,7 +394,8 @@ final class StaticRuntimeGenerator
             return;
         }
 
-        foreach (scandir($directory) ?: [] as $entry) {
+        $entries = scandir($directory);
+        foreach ($entries === false ? [] : $entries as $entry) {
             if ($entry === '.' || $entry === '..') {
                 continue;
             }
@@ -376,6 +411,9 @@ final class StaticRuntimeGenerator
         rmdir($directory);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function createStagingDirectory(string $root): string
     {
         $staging = $root . DIRECTORY_SEPARATOR . '.staging-' . bin2hex(random_bytes(8));
@@ -386,6 +424,9 @@ final class StaticRuntimeGenerator
         return $staging;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function existingBuildDirectory(string $buildDirectory, string $build): ?string
     {
         if (!is_dir($buildDirectory)) {
@@ -403,6 +444,9 @@ final class StaticRuntimeGenerator
         return $buildDirectory;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function loadRuntime(string $artifactPath): ProductionContainer
     {
         if (!is_file($artifactPath) || !is_readable($artifactPath)) {
@@ -417,6 +461,9 @@ final class StaticRuntimeGenerator
         return $runtime;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function prepareBuildRoot(string $filePath): string
     {
         if (!is_dir(dirname($filePath))) {
@@ -424,25 +471,46 @@ final class StaticRuntimeGenerator
         }
 
         $root = $this->buildRoot($filePath);
-        if (!is_dir($root) && !mkdir($root, 0755, true) && !is_dir($root)) {
-            throw new ContainerException("Unable to create static runtime build root '$root'.");
+        if (!is_dir($root) && !@mkdir($root, 0755, true)) {
+            clearstatcache(true, $root);
+            if (!is_dir($root)) {
+                throw new ContainerException("Unable to create static runtime build root '$root'.");
+            }
         }
 
         return $root;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function publishStagedBuild(
         string $staging,
         string $buildDirectory,
         string $build,
     ): void {
-        if (!rename($staging, $buildDirectory)) {
-            throw new ContainerException(
-                "Unable to atomically publish static runtime build '$build'.",
-            );
+        // Skip rename for an existing directory, then validate the complete winner.
+        clearstatcache(true, $buildDirectory);
+        if (!is_dir($buildDirectory) && @rename($staging, $buildDirectory)) {
+            return;
         }
+
+        // A concurrent compiler may have published between the existence check and rename.
+        clearstatcache(true, $buildDirectory);
+        if ($this->existingBuildDirectory($buildDirectory, $build) !== null) {
+            // The caller validates the published manifest, expected build and runtime digest before activation.
+            return;
+        }
+
+        throw new ContainerException(
+            "Unable to atomically publish static runtime build '$build'.",
+        );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \RuntimeException
+     */
     private function stageBuild(
         string $filePath,
         string $source,
@@ -468,6 +536,9 @@ final class StaticRuntimeGenerator
         return $buildDirectory;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function validateStagedManifest(string $temporaryPath): void
     {
         $contents = file_get_contents($temporaryPath);
@@ -489,6 +560,9 @@ final class StaticRuntimeGenerator
         }
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private function writeStagedBuild(
         string $staging,
         string $source,

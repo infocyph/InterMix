@@ -7,7 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 /**
  * Example of constructor injection with an interface + scalar param.
  */
-class UserService
+final class UserService
 {
     private LoggerInterface $logger;
     private string $dbName;
@@ -18,6 +18,7 @@ class UserService
         $this->dbName = $dbName;
     }
 
+    /** @param array<array-key, mixed> $userData */
     public function createUser(array $userData): bool
     {
         $this->logger->log('Creating user in '.$this->dbName.' with '.count($userData).' field(s)');

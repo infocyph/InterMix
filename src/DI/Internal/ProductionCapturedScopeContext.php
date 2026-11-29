@@ -19,10 +19,11 @@ final readonly class ProductionCapturedScopeContext implements ScopeContext
         private ?ScopeContext $fallbackContext = null,
     ) {}
 
-    private function __clone(): void {}
+    private function __clone() {}
 
     /**
      * Reject serialization because scope ownership and values are process-local.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function __serialize(): array
     {
@@ -33,6 +34,7 @@ final readonly class ProductionCapturedScopeContext implements ScopeContext
      * Reject deserialization because scope handles cannot be reconstructed across processes.
      *
      * @param array<array-key, mixed> $data
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function __unserialize(array $data): void
     {
@@ -43,6 +45,7 @@ final readonly class ProductionCapturedScopeContext implements ScopeContext
      * Reject a different owner before exposing the native frame and fallback handle.
      *
      * @return array{ScopeState, ScopeContext|null}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function unwrap(object $owner): array
     {

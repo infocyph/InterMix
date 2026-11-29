@@ -31,7 +31,7 @@ final class ScopeState
      * bridging.
      *
      * @param array<int, mixed> $seeds
-     * @param array<string, mixed> $rawSeeds
+     * @param array<int|string, mixed> $rawSeeds
      */
     public function __construct(
         public readonly string $name,

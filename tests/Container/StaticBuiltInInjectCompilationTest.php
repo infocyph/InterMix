@@ -72,10 +72,9 @@ it('compiles deterministic method-level Inject arguments without changing litera
     try {
         $report = $builder->compile($path);
         $runtime = $builder->productionPrevalidated($path, $report['digest']);
-        $consumer = $runtime->get('consumer');
+        $consumer = testRequireInstance($runtime->get('consumer'), StaticMethodLevelInjectConsumer::class);
 
         expect($report['compiled'])->toContain('consumer', 'config.message')
-            ->and($consumer)->toBeInstanceOf(StaticMethodLevelInjectConsumer::class)
             ->and($consumer->message)->toBe('')
             ->and($consumer->literal)->toBe('');
         $runtime->invoke([$consumer, 'boot'], [
@@ -99,10 +98,9 @@ it('compiles deterministic parameter-level Inject service targets', function () 
     try {
         $report = $builder->compile($path);
         $runtime = $builder->productionPrevalidated($path, $report['digest']);
-        $consumer = $runtime->get('consumer');
+        $consumer = testRequireInstance($runtime->get('consumer'), StaticParameterLevelInjectConsumer::class);
 
         expect($report['compiled'])->toContain('consumer', 'config.message')
-            ->and($consumer)->toBeInstanceOf(StaticParameterLevelInjectConsumer::class)
             ->and($consumer->message)->toBe('');
         $runtime->invoke([$consumer, 'boot'], ['message' => 'parameter-message']);
         expect($consumer->message)->toBe('parameter-message');
@@ -122,7 +120,7 @@ it('keeps typed method-level Inject precedence as a targeted runtime method isla
         $report = $builder->compile($path);
         $source = file_get_contents($path);
         $runtime = $builder->productionPrevalidated($path, $report['digest']);
-        $consumer = $runtime->get('consumer');
+        $consumer = testRequireInstance($runtime->get('consumer'), StaticTypedMethodInjectConsumer::class);
 
         expect($report['compiled'])->toContain('consumer')
             ->and($source)->not->toContain('invokeCompiledRuntimeMethod')

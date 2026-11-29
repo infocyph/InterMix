@@ -9,7 +9,6 @@ use DateTimeInterface;
 use Infocyph\CacheLayer\Cache\Cache;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
-use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
@@ -27,7 +26,15 @@ final class DefinitionCacheBench
 
     private DefinitionCacheBenchPool $psrMemory;
 
-    public function setUp(): void
+    /**
+     * @throws \Infocyph\CacheLayer\Exceptions\CacheInvalidArgumentException
+     * @throws \LogicException
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    public function __construct()
     {
         $this->psrMemory = new DefinitionCacheBenchPool();
         $this->cacheLayerMemory = Cache::memory('intermix.benchmark');
@@ -42,22 +49,13 @@ final class DefinitionCacheBench
         }
     }
 
-    public function benchBulkWarmup10(): void
-    {
-        $this->warm(10, true);
-    }
-
-    public function benchBulkWarmup100(): void
-    {
-        $this->warm(100, true);
-    }
-
-    public function benchBulkWarmup1000(): void
-    {
-        $this->warm(1000, true);
-    }
-
-    #[BeforeMethods('setUp')]
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     public function benchCacheLayerApcuHit(): void
     {
         if (!$this->apcu instanceof Cache) {
@@ -67,41 +65,37 @@ final class DefinitionCacheBench
         $this->resolveHit($this->apcu, '__definition_cache_apcu__');
     }
 
-    #[BeforeMethods('setUp')]
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     public function benchCacheLayerMemoryHit(): void
     {
         $this->resolveHit($this->cacheLayerMemory, '__definition_cache_cachelayer__');
     }
 
-    public function benchGenerationRotation(): void
-    {
-        $pool = Cache::memory('intermix.rotation');
-        $this->warmupBuilder(100, $pool, 'release-1')->warmDefinitionCache();
-        $this->warmupBuilder(100, $pool, 'release-2')->warmDefinitionCache();
-    }
-
-    #[BeforeMethods('setUp')]
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     public function benchPsrMemoryHit(): void
     {
         $this->resolveHit($this->psrMemory, '__definition_cache_psr__');
     }
 
-    public function benchSequentialWarmup100(): void
-    {
-        $this->warm(100, false);
-    }
-
-    public function benchUncachedSingletonScalarResolve(): void
-    {
-        ContainerBuilder::create(uniqid('__definition_cache_uncached__', true))
-            ->factory(
-                'value',
-                FactoryDefinition::staticFactory(DefinitionCacheBenchFactory::class, 'value'),
-            )
-            ->build()
-            ->get('value');
-    }
-
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function resolveHit(CacheItemPoolInterface $pool, string $alias): void
     {
         ContainerBuilder::create($alias)
@@ -115,48 +109,16 @@ final class DefinitionCacheBench
             ->get('value');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function seedHit(CacheItemPoolInterface $pool, string $alias): void
     {
         $this->resolveHit($pool, $alias);
-    }
-
-    private function warm(int $count, bool $bulk): void
-    {
-        $builder = $this->warmupBuilder(
-            $count,
-            Cache::memory('intermix.warm.' . $count),
-            'release-1',
-        );
-        if ($bulk) {
-            $builder->warmDefinitionCache();
-
-            return;
-        }
-
-        $container = $builder->build();
-        for ($index = 0; $index < $count; ++$index) {
-            $container->get('value.' . $index);
-        }
-    }
-
-    private function warmupBuilder(
-        int $count,
-        CacheItemPoolInterface $pool,
-        string $generation,
-    ): ContainerBuilder {
-        $builder = ContainerBuilder::create(uniqid('__definition_cache_warm__', true))
-            ->definitionCache($pool, 'benchmark', $generation);
-        for ($index = 0; $index < $count; ++$index) {
-            $id = 'value.' . $index;
-            $builder
-                ->factory(
-                    $id,
-                    FactoryDefinition::staticFactory(DefinitionCacheBenchFactory::class, 'value'),
-                )
-                ->cacheDefinition($id);
-        }
-
-        return $builder;
     }
 }
 
@@ -176,31 +138,37 @@ final class DefinitionCacheBenchItem implements CacheItemInterface
         private bool $hit = false,
     ) {}
 
+    #[\Override]
     public function expiresAfter(DateInterval|int|null $time): static
     {
         return $this;
     }
 
+    #[\Override]
     public function expiresAt(?DateTimeInterface $expiration): static
     {
         return $this;
     }
 
+    #[\Override]
     public function get(): mixed
     {
         return $this->value;
     }
 
+    #[\Override]
     public function getKey(): string
     {
         return $this->key;
     }
 
+    #[\Override]
     public function isHit(): bool
     {
         return $this->hit;
     }
 
+    #[\Override]
     public function set(mixed $value): static
     {
         $this->value = $value;
@@ -217,6 +185,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
     /** @var array<string, mixed> */
     private array $values = [];
 
+    #[\Override]
     public function clear(): bool
     {
         $this->values = [];
@@ -225,6 +194,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function commit(): bool
     {
         foreach ($this->deferred as $key => $value) {
@@ -235,6 +205,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItem(string $key): bool
     {
         unset($this->values[$key]);
@@ -242,6 +213,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
@@ -251,6 +223,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
         return new DefinitionCacheBenchItem(
@@ -260,6 +233,10 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         );
     }
 
+    /**
+     * @return iterable<string, CacheItemInterface>
+     */
+    #[\Override]
     public function getItems(array $keys = []): iterable
     {
         foreach ($keys as $key) {
@@ -267,11 +244,13 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         }
     }
 
+    #[\Override]
     public function hasItem(string $key): bool
     {
         return array_key_exists($key, $this->values);
     }
 
+    #[\Override]
     public function save(CacheItemInterface $item): bool
     {
         $this->values[$item->getKey()] = $item->get();
@@ -279,6 +258,7 @@ final class DefinitionCacheBenchPool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function saveDeferred(CacheItemInterface $item): bool
     {
         $this->deferred[$item->getKey()] = $item->get();

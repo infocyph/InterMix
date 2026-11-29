@@ -2,9 +2,18 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use FilesystemIterator;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ReflectionMethod;
+use RuntimeException;
+use SplFileInfo;
+use stdClass;
 
 final class StaticArtifact11Service {}
 
@@ -13,6 +22,9 @@ function staticArtifact11Path(): string
     return sys_get_temp_dir() . '/intermix-static-artifact11-' . bin2hex(random_bytes(8)) . '.php';
 }
 
+/**
+ * @throws \RuntimeException
+ */
 function removeStaticArtifact11Tree(string $path): void
 {
     foreach ([$path, $path . '.meta.json'] as $link) {
@@ -31,6 +43,9 @@ function removeStaticArtifact11Tree(string $path): void
         RecursiveIteratorIterator::CHILD_FIRST,
     );
     foreach ($entries as $entry) {
+        if (!$entry instanceof SplFileInfo) {
+            throw new RuntimeException('Expected an artifact filesystem entry.');
+        }
         $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
     }
     rmdir($root);
@@ -170,5 +185,55 @@ it('preserves the active build when publication of a replacement build fails', f
     } finally {
         removeStaticArtifact11Tree($path);
         removeStaticArtifact11Tree($probe);
+    }
+});
+
+
+it('rejects corrupted reusable builds without replacing the active artifact', function (): void {
+    $path = staticArtifact11Path();
+
+    try {
+        $first = ContainerBuilder::create()->value('mode', 'first')->compile($path);
+        $second = ContainerBuilder::create()->value('mode', 'second')->compile($path);
+        file_put_contents($first['artifact'], "<?php return null;\n");
+
+        $candidate = ContainerBuilder::create()->value('mode', 'first');
+        expect(fn() => $candidate->compile($path))
+            ->toThrow(ContainerException::class, 'hash')
+            ->and(realpath($path))->toBe($second['artifact'])
+            ->and(ContainerBuilder::loadProductionArtifact($path, $second['graph'])->get('mode'))->toBe('second');
+    } finally {
+        removeStaticArtifact11Tree($path);
+    }
+});
+
+it('retains the complete winner when a competing staged build reaches publication late', function (): void {
+    $path = staticArtifact11Path();
+
+    try {
+        $builder = ContainerBuilder::create()->value('mode', 'shared');
+        $report = $builder->compile($path);
+        $published = dirname($report['artifact']);
+        $staging = $path . '.builds/.staging-competitor';
+        mkdir($staging);
+        copy($report['artifact'], $staging . '/runtime.php');
+        copy($published . '/manifest.json', $staging . '/manifest.json');
+
+        $publish = new ReflectionMethod(StaticRuntimeGenerator::class, 'publishStagedBuild');
+        $publish->invoke(new StaticRuntimeGenerator(), $staging, $published, $report['build']);
+
+        expect(realpath($path))->toBe($report['artifact'])
+            ->and(hash_file('xxh128', $report['artifact']))->toBe($report['digest'])
+            ->and(is_dir($staging))->toBeTrue()
+            ->and($builder->productionPrevalidated($path, $report['digest'])->get('mode'))->toBe('shared');
+
+        $incomplete = $path . '.builds/incomplete-competitor';
+        mkdir($incomplete);
+        file_put_contents($incomplete . '/unexpected', 'incomplete');
+        expect(fn(): mixed => $publish->invoke(new StaticRuntimeGenerator(), $staging, $incomplete, 'incomplete-competitor'))
+            ->toThrow(ContainerException::class, 'incomplete');
+        expect(realpath($path))->toBe($report['artifact']);
+    } finally {
+        removeStaticArtifact11Tree($path);
     }
 });

@@ -10,7 +10,6 @@ use Infocyph\InterMix\Internal\ReflectionResource;
 use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionFunctionAbstract;
-use ReflectionMethod;
 use ReflectionParameter;
 
 trait ResolvesAssociativeParameters
@@ -18,6 +17,7 @@ trait ResolvesAssociativeParameters
     /**
      * @param ReflectionClass<object> $class
      * @param array<int|string, mixed> $processed
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertAutowireDependency(ReflectionFunctionAbstract $reflector, ReflectionParameter $parameter, ReflectionClass $class, string $type, array $processed): void
     {
@@ -31,6 +31,10 @@ trait ResolvesAssociativeParameters
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     private function autoBindParameter(ReflectionParameter $parameter, mixed $value): mixed
     {
         $type = $parameter->getType();
@@ -55,6 +59,11 @@ trait ResolvesAssociativeParameters
      *   availableSupply: array<int|string, mixed>,
      *   sort: array<string, int>
      * }
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function resolveAssociativeParameters(
         ReflectionFunctionAbstract $reflector,
@@ -62,6 +71,7 @@ trait ResolvesAssociativeParameters
         string $type,
         array $suppliedParameters,
         array $parameterAttribute,
+        string $consumer,
     ): array {
         $processed = [];
         $paramsLeft = [];
@@ -85,6 +95,7 @@ trait ResolvesAssociativeParameters
                 $suppliedParameters,
                 $parameterAttribute,
                 $processed,
+                $consumer,
             );
 
             if ($resolvedValue !== AttributeResolution::Unresolved) {
@@ -108,6 +119,12 @@ trait ResolvesAssociativeParameters
     /**
      * @param array<int|string, mixed> $processed
      * @param array<int, array<int, \ReflectionNamedType>> $groups
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     private function resolveAutowireGroups(
         ReflectionFunctionAbstract $reflector,
@@ -138,7 +155,12 @@ trait ResolvesAssociativeParameters
         return AttributeResolution::Unresolved;
     }
 
-    /** @param array<int, array<int, \ReflectionNamedType>> $groups */
+    /**
+     * @param array<int, array<int, \ReflectionNamedType>> $groups
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function resolveCompatibleDefinition(ReflectionParameter $parameter, array $groups): mixed
     {
         $definition = $this->resolveByDefinitionType($parameter->getName(), $parameter);
@@ -161,19 +183,29 @@ trait ResolvesAssociativeParameters
 
     /**
      * @param array<int, array<int, \ReflectionNamedType>> $groups
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \Throwable
      */
-    private function resolveContextualGroups(ReflectionFunctionAbstract $reflector, ReflectionParameter $parameter, array $groups): mixed
+    private function resolveContextualGroups(string $consumer, ReflectionParameter $parameter, array $groups): mixed
     {
-        if ($groups === [] || !$this->repository->hasContextualBindings()) {
+        if (!$this->repository->hasContextualBindings()) {
             return AttributeResolution::Unresolved;
         }
 
-        $declaring = $reflector instanceof ReflectionMethod
-            ? $reflector->getDeclaringClass()
-            : null;
-        $consumer = $this->ownerFor($reflector);
+        $declaring = $parameter->getDeclaringClass();
         if ($consumer === '') {
             return AttributeResolution::Unresolved;
+        }
+
+        $namedBinding = '$' . $parameter->getName();
+        if ($this->repository->hasContextualBinding($consumer, $namedBinding)) {
+            return $this->suppliedParameterValue(
+                $parameter,
+                $this->resolveContextualBinding($consumer, $namedBinding),
+            );
         }
 
         foreach (array_merge(...$groups) as $named) {
@@ -198,6 +230,13 @@ trait ResolvesAssociativeParameters
         return AttributeResolution::Unresolved;
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     private function resolveIndividualAttribute(
         ReflectionParameter $param,
         mixed $attributeValue,
@@ -272,6 +311,7 @@ trait ResolvesAssociativeParameters
     /**
      * @param array<int, \ReflectionNamedType> $group
      * @param ReflectionClass<object>|null $declaring
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function satisfiesTypeGroup(mixed $value, array $group, ?ReflectionClass $declaring): bool
     {
@@ -305,6 +345,11 @@ trait ResolvesAssociativeParameters
      * @param array<int|string, mixed> $suppliedParameters
      * @param array<string, mixed> $parameterAttribute
      * @param array<string, mixed> $processed
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function tryResolveAssociative(
         ReflectionFunctionAbstract $reflector,
@@ -313,6 +358,7 @@ trait ResolvesAssociativeParameters
         array $suppliedParameters,
         array $parameterAttribute,
         array $processed,
+        string $consumer,
     ): mixed {
         $paramName = $param->getName();
         if (array_key_exists($paramName, $suppliedParameters)) {
@@ -320,7 +366,7 @@ trait ResolvesAssociativeParameters
         }
 
         $groups = $this->extractTypeGroups($param);
-        $contextual = $this->resolveContextualGroups($reflector, $param, $groups);
+        $contextual = $this->resolveContextualGroups($consumer, $param, $groups);
         if ($contextual !== AttributeResolution::Unresolved) {
             return $contextual;
         }

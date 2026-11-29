@@ -24,8 +24,11 @@ use Psr\Cache\InvalidArgumentException;
 use ReflectionException;
 use Throwable;
 
-/** @implements ArrayAccess<string, mixed> */
-class DefinitionManager implements ArrayAccess
+/**
+ * @implements ArrayAccess<string, mixed>
+ * @internal
+ */
+final class DefinitionManager implements ArrayAccess
 {
     use ManagerProxy;
 
@@ -41,12 +44,14 @@ class DefinitionManager implements ArrayAccess
      * Register each supplied entry through the same binding and lock checks as individual
      * definitions.
      *
-     * @param array<string, mixed> $definitions
+     * @param array<int|string, mixed> $definitions
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function addDefinitions(array $definitions): self
     {
         foreach ($definitions as $id => $definition) {
-            $this->bind($id, $definition);
+            $this->bind((string) $id, $definition);
         }
 
         return $this;
@@ -56,6 +61,8 @@ class DefinitionManager implements ArrayAccess
      * Store a definition, lifetime and tags using the legacy normalization rules.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function bind(
         string $id,
@@ -75,6 +82,7 @@ class DefinitionManager implements ArrayAccess
 
     /**
      * Configure persistent definition values with generation and fail-open behavior.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableDefinitionCache(
         CacheItemPoolInterface $pool,
@@ -123,6 +131,7 @@ class DefinitionManager implements ArrayAccess
      * Override selected lifetime or tag metadata for the specified environment.
      *
      * @param array<int, string>|null $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setMetaForEnv(
         string $env,
@@ -137,6 +146,8 @@ class DefinitionManager implements ArrayAccess
 
     /**
      * Remove a declaration and invalidate its associated repository state.
+     * @throws \InvalidArgumentException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function unbind(string $id): self
     {
@@ -150,6 +161,7 @@ class DefinitionManager implements ArrayAccess
      *
      * @return array{hits: int, written: int, skipped: int, failed: int}
      * @throws ContainerException|InvalidArgumentException|ReflectionException
+     * @throws \Throwable
      */
     public function warmDefinitionCache(bool $rotateGeneration = false): array
     {
@@ -186,7 +198,7 @@ class DefinitionManager implements ArrayAccess
 
         $deferred = 0;
         foreach ($keys as $id => $key) {
-            $outcome = $this->warmDefinition($resolver, $definitionCache, $id, $items[$key] ?? null);
+            $outcome = $this->warmDefinition($resolver, $definitionCache, (string) $id, $items[$key] ?? null);
             ++$report[$outcome];
             if ($outcome === 'written') {
                 ++$deferred;
@@ -211,6 +223,9 @@ class DefinitionManager implements ArrayAccess
                 || $definition instanceof RuntimeFactoryDefinition);
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function commitDefinitionCache(CacheItemPoolInterface $cache): bool
     {
         try {
@@ -226,6 +241,9 @@ class DefinitionManager implements ArrayAccess
         }
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function ignoreDefinitionCacheFailure(Throwable $failure): void
     {
         if (!$this->repository->isDefinitionCacheFailOpen()) {
@@ -233,15 +251,24 @@ class DefinitionManager implements ArrayAccess
         }
     }
 
-    /** @param list<string> $ids */
+    /**
+     * @param list<int|string> $ids
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     private function resolveWarmupDefinitions(CompiledCall|InjectedCall $resolver, array $ids): void
     {
         foreach ($ids as $id) {
-            $resolver->resolveDefinitionForWarmup($id);
+            $resolver->resolveDefinitionForWarmup((string) $id);
         }
     }
 
-    /** @phpstan-return 'hits'|'written'|'skipped'|'failed' */
+    /**
+     * @phpstan-return 'hits'|'written'|'skipped'|'failed'
+     * @throws \Throwable
+     */
     private function warmDefinition(
         CompiledCall|InjectedCall $resolver,
         CacheItemPoolInterface $cache,
@@ -287,6 +314,7 @@ class DefinitionManager implements ArrayAccess
     /**
      * @param list<string> $keys
      * @return array<string, CacheItemInterface>|null
+     * @throws \Throwable
      */
     private function warmupItems(CacheItemPoolInterface $cache, array $keys): ?array
     {
@@ -307,14 +335,16 @@ class DefinitionManager implements ArrayAccess
     }
 
     /**
-     * @param array<string, mixed> $definitions
+     * @param array<int|string, mixed> $definitions
      * @param array{hits: int, written: int, skipped: int, failed: int} $report
-     * @return array<string, string>
+     * @return array<int|string, string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function warmupKeys(array $definitions, array &$report): array
     {
         $keys = [];
-        foreach ($definitions as $id => $definition) {
+        foreach ($definitions as $rawId => $definition) {
+            $id = (string) $rawId;
             if ($this->repository->getDefinitionLifetime($id) !== LifetimeEnum::Singleton
                 || !$this->repository->usesDefinitionCacheFor($id)
                 || !$this->canResolveToPersistableValue($definition)

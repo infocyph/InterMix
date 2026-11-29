@@ -43,6 +43,7 @@ trait ResolvesMissingServices
 
     /**
      * Register legacy missing-entry callbacks while enforcing mutable configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onMissing(callable $hook): void
     {
@@ -56,6 +57,7 @@ trait ResolvesMissingServices
      *
      * @internal
      * @phpstan-impure
+     * @throws \Throwable
      */
     public function tryResolveMissing(string $id): bool
     {

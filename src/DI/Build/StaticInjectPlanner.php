@@ -17,6 +17,30 @@ use ReflectionParameter;
 final class StaticInjectPlanner
 {
     /**
+     * Read the explicit parameter target for planning and environment discovery.
+     */
+    public static function parameterTarget(ReflectionParameter $parameter): ?string
+    {
+        $attribute = $parameter->getAttributes(Inject::class)[0] ?? null;
+        if ($attribute === null || $attribute->getArguments() === []) {
+            return null;
+        }
+
+        $inject = $attribute->newInstance();
+        $data = $inject->getParameterData();
+        if (!is_array($data)) {
+            return null;
+        }
+
+        $target = $data['type'] ?? null;
+        if (!is_string($target) || $target === '') {
+            return null;
+        }
+
+        return $target;
+    }
+
+    /**
      * Plan explicit method injection arguments, returning a reason when a target is unsupported.
      *
      * @return array<string, ServiceArgument>|string
@@ -58,19 +82,8 @@ final class StaticInjectPlanner
      */
     public function parameterArgument(DefinitionGraph $graph, ReflectionParameter $parameter): array|string|null
     {
-        $attribute = $parameter->getAttributes(Inject::class)[0] ?? null;
-        if ($attribute === null || $attribute->getArguments() === []) {
-            return null;
-        }
-
-        $inject = $attribute->newInstance();
-        $data = $inject->getParameterData();
-        if (!is_array($data)) {
-            return null;
-        }
-
-        $target = $data['type'] ?? null;
-        if (!is_string($target) || $target === '') {
+        $target = self::parameterTarget($parameter);
+        if ($target === null) {
             return null;
         }
 

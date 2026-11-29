@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Tests\Fixture;
 
-class ClosureExample
+final class ClosureExample
 {
     public function __invoke(string $message): string
     {

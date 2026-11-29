@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
@@ -14,6 +16,7 @@ use Infocyph\Runwire\Coroutine\TaskLocal;
 use Infocyph\Runwire\Exception\CancelledException;
 use Infocyph\Runwire\RequestDeadline;
 use Infocyph\Runwire\Runtime\Enum\CancellationReason;
+use RuntimeException;
 
 final class RunwireIntegrationScopedLeaf {}
 
@@ -45,7 +48,7 @@ it('shares one dynamic logical scope through Runwire task-local snapshots', func
             $scope->setLocal($scopeLocal, $context);
 
             $spawn = static function () use ($container, $scope, $scopeLocal): Task {
-                return $scope->spawn(static function () use ($container, $scope, $scopeLocal): object {
+                return $scope->spawn(static function () use ($container, $scope, $scopeLocal): RunwireIntegrationScopedLeaf {
                     $captured = $scope->local($scopeLocal);
                     if (!$captured instanceof ScopeContext) {
                         throw new RuntimeException('Runwire task-local scope context was not inherited.');
@@ -53,7 +56,7 @@ it('shares one dynamic logical scope through Runwire task-local snapshots', func
 
                     return $container->withinScopeContext(
                         $captured,
-                        static fn(Container $active): object => $active->get('leaf'),
+                        static fn(Container $active): RunwireIntegrationScopedLeaf => testRequireInstance($active->get('leaf'), RunwireIntegrationScopedLeaf::class),
                     );
                 });
             };
@@ -61,7 +64,10 @@ it('shares one dynamic logical scope through Runwire task-local snapshots', func
             $first = $spawn();
             $second = $spawn();
 
-            return [$first->await(), $second->await()];
+            return [
+                testRequireInstance($first->await(), RunwireIntegrationScopedLeaf::class),
+                testRequireInstance($second->await(), RunwireIntegrationScopedLeaf::class),
+            ];
         },
     );
 
@@ -112,7 +118,10 @@ it('keeps compiled Runwire child frames carrier-local while restoring the shared
                 $first = $spawn();
                 $second = $spawn();
 
-                return [$first->await(), $second->await()];
+                $firstResult = $first->await();
+                $secondResult = $second->await();
+
+                return [[$firstResult[0], $firstResult[1]], [$secondResult[0], $secondResult[1]]];
             },
         );
 
@@ -170,8 +179,8 @@ it('releases attached child scopes when Runwire fail-fast cancels a sibling', fu
         $caught = $error;
     }
 
-    expect($caught)->toBeInstanceOf(RuntimeException::class)
-        ->and($caught?->getMessage())->toBe('runwire-fail-fast')
+    $failure = testRequireInstance($caught, RuntimeException::class);
+    expect($failure->getMessage())->toBe('runwire-fail-fast')
         ->and($runtime->activeTaskCount())->toBe(0)
         ->and($nestedLeaves)->toBe(1)
         ->and($container->get('leaf'))->toBe($parent);
@@ -277,8 +286,8 @@ it('releases attached scopes when a Runwire deadline expires', function (): void
         $caught = $error;
     }
 
-    expect($caught)->toBeInstanceOf(CancelledException::class)
-        ->and($caught?->reason)->toBe(CancellationReason::DEADLINE_EXCEEDED)
+    $failure = testRequireInstance($caught, CancelledException::class);
+    expect($failure->reason)->toBe(CancellationReason::DEADLINE_EXCEEDED)
         ->and($runtime->activeTaskCount())->toBe(0)
         ->and($nestedLeaves)->toBe(1)
         ->and($container->get('leaf'))->toBe($parent);

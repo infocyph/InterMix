@@ -35,9 +35,9 @@ it('keeps retrieval and invocation explicit across dynamic and production runtim
         foreach ([$builder->build(), $builder->production($path)] as $runtime) {
             expect(method_exists($runtime, 'getReturn'))->toBeFalse();
             $runtime->withinScope('request', static function (RuntimeContainerInterface $active): void {
-                $singleton = $active->get('singleton');
-                $scoped = $active->get('scoped');
-                $transient = $active->get('transient');
+                $singleton = testRequireInstance($active->get('singleton'), StaticGetReturnSingleton::class);
+                $scoped = testRequireInstance($active->get('scoped'), StaticGetReturnScoped::class);
+                $transient = testRequireInstance($active->get('transient'), StaticGetReturnTransient::class);
 
                 expect($singleton->booted)->toBeFalse()
                     ->and($scoped->booted)->toBeFalse()

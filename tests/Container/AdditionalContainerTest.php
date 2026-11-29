@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Invoker\GenericCall;
@@ -89,12 +91,12 @@ test('Switching between injected and generic calls', function () {
     expect($resolver1)->toBeInstanceOf(InjectedCall::class);
 
     // Switch to generic
-    $container->options()->setOptions(injection: false)->end();
+    $container->options()->setOptions(injection: false);
     $resolver2 = $container->getCurrentResolver();
     expect($resolver2)->toBeInstanceOf(GenericCall::class);
 
     // Switch back to injected
-    $container->options()->setOptions(injection: true)->end();
+    $container->options()->setOptions(injection: true);
     $resolver3 = $container->getCurrentResolver();
     expect($resolver3)->toBeInstanceOf(InjectedCall::class);
 });
@@ -196,8 +198,9 @@ test('Method injection with leftover parameters that are not variadic', function
 | 9) Inject attribute referencing an unknown definition
 |--------------------------------------------------------------------------
 */
-class InjectUnknownParam
+final class InjectUnknownParam
 {
+    /** @return array{basic: BasicClass, another: string} */
     #[\Infocyph\InterMix\DI\Attribute\Inject('unknown.ref')]
     public function doSomething(BasicClass $basic, string $another): array
     {
@@ -223,8 +226,25 @@ test('global DI lookup helpers are removed', function () {
 });
 test('composer autoload files does not include global helpers by default', function () {
     $composer = json_decode((string) file_get_contents(__DIR__ . '/../../composer.json'), true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($composer)) {
+        throw new \RuntimeException('Expected a Composer configuration array.');
+    }
     $autoload = is_array($composer['autoload'] ?? null) ? $composer['autoload'] : [];
     $files = is_array($autoload['files'] ?? null) ? $autoload['files'] : [];
 
     expect($files)->not->toContain('src/functions.php');
+});
+
+final readonly class GenericConstructorArgumentsFixture
+{
+    public function __construct(public int $first, public string $second) {}
+}
+
+it('preserves positional order and named arguments when generic constructor keys are negative', function (): void {
+    $container = new ConfigurationContainer(uniqid('generic_constructor_keys_'));
+    $container->options()->setOptions(injection: false);
+
+    $value = $container->make(GenericConstructorArgumentsFixture::class, [-5 => 11, 'second' => 'value']);
+    expect($value->first)->toBe(11)
+        ->and($value->second)->toBe('value');
 });

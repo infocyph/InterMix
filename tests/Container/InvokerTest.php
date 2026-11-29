@@ -40,6 +40,10 @@ final class RuntimeStaticTarget
     }
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ */
 function runtimeInvokeContainer(): \Infocyph\InterMix\DI\RuntimeContainerInterface
 {
     return ContainerBuilder::create()
@@ -71,7 +75,8 @@ test('invoke preserves exact values and never caches results', function () {
 test('instance methods require an explicit receiver', function () {
     $runtime = runtimeInvokeContainer();
 
-    expect(fn() => $runtime->invoke([RuntimeInvokeTarget::class, 'run'], ['value' => 'x']))
+    $invoke = new ReflectionMethod($runtime, 'invoke');
+    expect(fn(): mixed => $invoke->invoke($runtime, [RuntimeInvokeTarget::class, 'run'], ['value' => 'x']))
         ->toThrow(TypeError::class);
 });
 
@@ -79,7 +84,8 @@ test('serialized closures require explicit bounded deserialization', function ()
     $runtime = runtimeInvokeContainer();
     $payload = ClosureSerializer::serialize(static fn(): string => 'packed');
 
-    expect(fn() => $runtime->invoke($payload))->toThrow(TypeError::class)
+    $invoke = new ReflectionMethod($runtime, 'invoke');
+    expect(fn(): mixed => $invoke->invoke($runtime, $payload))->toThrow(TypeError::class)
         ->and($runtime->invoke(ClosureSerializer::unserialize($payload)))->toBe('packed');
 });
 
@@ -95,10 +101,9 @@ test('make constructs fresh roots with named and positional arguments', function
 
 test('make constructs invokable classes without invoking them', function () {
     $runtime = runtimeInvokeContainer();
-    $target = $runtime->make(RuntimeInvokableTarget::class);
+    $target = testRequireInstance($runtime->make(RuntimeInvokableTarget::class), RuntimeInvokableTarget::class);
 
-    expect($target)->toBeInstanceOf(RuntimeInvokableTarget::class)
-        ->and($target->calls)->toBe(0);
+    expect($target->calls)->toBe(0);
 });
 
 test('invoke autowires missing concrete parameters and honors explicit arguments', function () {
@@ -114,7 +119,9 @@ test('invoke autowires missing concrete parameters and honors explicit arguments
 
 test('invoke does not retain caller-owned closures', function () {
     $runtime = runtimeInvokeContainer();
-    $closure = static fn(): string => 'ok';
+    // PHP 8.6 caches stateless closures independently of the container.
+    $value = 'ok';
+    $closure = static fn(): string => $value;
     $weak = WeakReference::create($closure);
 
     expect($runtime->invoke($closure))->toBe('ok');
@@ -126,4 +133,33 @@ test('invoke does not retain caller-owned closures', function () {
 
 test('the retired Invoker facade is absent', function () {
     expect(class_exists('Infocyph\\InterMix\\DI\\Invoker'))->toBeFalse();
+});
+
+
+test('dynamic and production invocation release captured caller-owned objects', function (): void {
+    $path = sys_get_temp_dir() . '/intermix-invoke-' . bin2hex(random_bytes(8)) . '.php';
+    $builder = ContainerBuilder::create()->value('marker', true);
+    $report = $builder->compile($path, strict: true);
+    try {
+        foreach ([$builder->build(), $builder->production($path)] as $runtime) {
+            for ($i = 0; $i < 32; ++$i) {
+                $object = new stdClass();
+                $objectReference = WeakReference::create($object);
+                $closure = static fn(): object => $object;
+                $closureReference = WeakReference::create($closure);
+                expect($runtime->invoke($closure))->toBe($object);
+                unset($closure, $object);
+                gc_collect_cycles();
+                expect($closureReference->get())->toBeNull()
+                    ->and($objectReference->get())->toBeNull();
+            }
+        }
+    } finally {
+        unlink($path);
+        $directory = dirname($report['artifact']);
+        unlink($report['artifact']);
+        unlink($directory . '/manifest.json');
+        rmdir($directory);
+        rmdir($path . '.builds');
+    }
 });

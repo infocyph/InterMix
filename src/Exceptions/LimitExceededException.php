@@ -6,4 +6,5 @@ namespace Infocyph\InterMix\Exceptions;
 
 use RuntimeException;
 
+/** @api */
 class LimitExceededException extends RuntimeException {}

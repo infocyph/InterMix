@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Tests\Fixture;
 
-class EmailService
+final class EmailService
 {
     private bool $initialized = false;
 
@@ -13,13 +13,17 @@ class EmailService
         // no direct constructor injection
     }
 
+    /** @param array<array-key, mixed> $config */
     public function setConfig(array $config): void
     {
         // For testing method injection
-        count($config);
+        unset($config);
         $this->initialized = true;
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     public function send(string $to, string $subject, string $body): bool
     {
         if (! $this->initialized) {

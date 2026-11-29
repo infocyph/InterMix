@@ -9,7 +9,7 @@ use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\ServiceProviderInterface;
-use PhpBench\Attributes\BeforeMethods;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
@@ -25,145 +25,18 @@ final class IntermixBench
 
     private int $scopeCounter = 0;
 
+    private mixed $sink = null;
+
     private Closure $zeroArgumentHandler;
 
-    #[BeforeMethods('setUpContainer')]
-    public function benchClosureCallWithDi(): void
-    {
-        $this->container->invoke($this->diHandler);
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchContainerHasHotPath(): void
-    {
-        $this->container->has('bench.config');
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchDirectFactoryTransientResolution(): void
-    {
-        $this->container->get('bench.factory.direct');
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchEnvConditionalBindingPath(): void
-    {
-        $this->container->make(BenchEnvConsumer::class)->tick();
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchInvokerMethodInvoke(): void
-    {
-        $target = $this->container->make(BenchMethodConsumer::class);
-        $this->container->invoke([$target, 'handle'], ['value' => 1]);
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchInvokerStaticMethodInvoke(): void
-    {
-        $this->container->invoke([BenchStaticMethodConsumer::class, 'handle'], ['value' => 1]);
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchInvokerZeroArgumentClosure(): void
-    {
-        $this->container->invoke($this->zeroArgumentHandler);
-    }
-
-    public function benchManualObjectGraph(): void
-    {
-        (new BenchService(new BenchRepository(new BenchConfig(), new BenchLogger())))->handle(1);
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchMethodWiringViaRegisterMethod(): void
-    {
-        $target = $this->container->make(BenchMethodConsumer::class);
-        $this->container->invoke([$target, 'handle'], ['value' => 1]);
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchPropertyWiringViaRegisterProperty(): void
-    {
-        $this->container->get(BenchPropertyConsumer::class)->value();
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchReflectedFactoryTransientResolution(): void
-    {
-        $this->container->get('bench.factory.reflected');
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchResolveNowClass(): void
-    {
-        $this->container->make(BenchService::class);
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchResolveNowMethod(): void
-    {
-        $target = $this->container->make(BenchMethodConsumer::class);
-        $this->container->invoke([$target, 'handle'], ['value' => 1]);
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchScopedLifetimeWithinScope(): void
-    {
-        $scope = 'scope-' . (++$this->scopeCounter);
-        $this->container->withinScope($scope, static function (Container $active): void {
-            $active->get('bench.scoped');
-            $active->get('bench.scoped');
-        });
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchSeededScopeWithinScope(): void
-    {
-        $scope = 'seeded-scope-' . (++$this->scopeCounter);
-        $seeded = new BenchScopedToken();
-        $this->container->withinScope(
-            $scope,
-            static fn(Container $container): BenchScopedToken => $container->get('bench.scoped'),
-            ['bench.scoped' => $seeded],
-        );
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchServiceProviderPath(): void
-    {
-        $this->container->get('bench.provider.service');
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchSingletonGetHotPath(): void
-    {
-        $this->container->get('bench.config');
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchTaggedLookupFindByTag(): void
-    {
-        iterator_to_array($this->container->tagged('bench.pipeline.pre'));
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchTaggedLookupLazy(): void
-    {
-        foreach ($this->container->tagged('bench.pipeline.pre') as $service) {
-            $service::class;
-
-            break;
-        }
-    }
-
-    #[BeforeMethods('setUpContainer')]
-    public function benchTransientMake(): void
-    {
-        $this->container->make(BenchService::class)->handle(1);
-    }
-
-    public function setUpContainer(): void
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
+    public function __construct()
     {
         $builder = ContainerBuilder::create('__intermix_phpbench__' . spl_object_id($this));
         $builder->autowire('bench.config', BenchConfig::class)
@@ -218,10 +91,249 @@ final class IntermixBench
         $this->container->invoke($this->diHandler);
         $target = $this->container->make(BenchMethodConsumer::class);
         $this->container->invoke([$target, 'handle'], ['value' => 1]);
-        $this->container->get(BenchPropertyConsumer::class)->value();
+        $consumer = $this->container->get(BenchPropertyConsumer::class);
+        if (!$consumer instanceof BenchPropertyConsumer || $consumer->value() !== 42) {
+            throw new \RuntimeException('Benchmark property wiring is invalid.');
+        }
         iterator_to_array($this->container->tagged('bench.pipeline.pre'));
         $this->container->get('bench.provider.service');
         $this->container->make(BenchEnvConsumer::class)->tick();
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    public function benchClosureCallWithDi(): void
+    {
+        $this->container->invoke($this->diHandler);
+    }
+
+    public function benchContainerHasHotPath(): void
+    {
+        $this->container->has('bench.config');
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    public function benchDirectFactoryTransientResolution(): void
+    {
+        $this->container->get('bench.factory.direct');
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    public function benchEnvConditionalBindingPath(): void
+    {
+        $this->container->make(BenchEnvConsumer::class)->tick();
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    public function benchInvokerMethodInvoke(): void
+    {
+        $target = $this->container->make(BenchMethodConsumer::class);
+        $this->container->invoke([$target, 'handle'], ['value' => 1]);
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    public function benchInvokerStaticMethodInvoke(): void
+    {
+        $this->container->invoke([BenchStaticMethodConsumer::class, 'handle'], ['value' => 1]);
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    public function benchInvokerZeroArgumentClosure(): void
+    {
+        $this->container->invoke($this->zeroArgumentHandler);
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    public function benchMethodWiringViaRegisterMethod(): void
+    {
+        $target = $this->container->make(BenchMethodConsumer::class);
+        $this->container->invoke([$target, 'handle'], ['value' => 1]);
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    #[AfterMethods('verifyResult')]
+    public function benchPropertyWiringViaRegisterProperty(): void
+    {
+        /** @var BenchPropertyConsumer $consumer */
+        $consumer = $this->container->get(BenchPropertyConsumer::class);
+        $this->sink = $consumer->value();
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    public function benchReflectedFactoryTransientResolution(): void
+    {
+        $this->container->get('bench.factory.reflected');
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    public function benchResolveNowClass(): void
+    {
+        $this->container->make(BenchService::class);
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    public function benchResolveNowMethod(): void
+    {
+        $target = $this->container->make(BenchMethodConsumer::class);
+        $this->container->invoke([$target, 'handle'], ['value' => 1]);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function benchScopedLifetimeWithinScope(): void
+    {
+        $scope = 'scope-' . (++$this->scopeCounter);
+        $this->container->withinScope($scope, static function (Container $active): void {
+            $active->get('bench.scoped');
+            $active->get('bench.scoped');
+        });
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    #[AfterMethods('verifyResult')]
+    public function benchSeededScopeWithinScope(): void
+    {
+        $scope = 'seeded-scope-' . (++$this->scopeCounter);
+        $seeded = new BenchScopedToken();
+        $this->sink = $this->container->withinScope(
+            $scope,
+            static fn(Container $container): mixed => $container->get('bench.scoped'),
+            ['bench.scoped' => $seeded],
+        );
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    public function benchServiceProviderPath(): void
+    {
+        $this->container->get('bench.provider.service');
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    public function benchSingletonGetHotPath(): void
+    {
+        $this->container->get('bench.config');
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    public function benchTaggedLookupFindByTag(): void
+    {
+        iterator_to_array($this->container->tagged('bench.pipeline.pre'));
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    #[AfterMethods('verifyResult')]
+    public function benchTaggedLookupLazy(): void
+    {
+        foreach ($this->container->tagged('bench.pipeline.pre') as $service) {
+            $this->sink = $service;
+
+            break;
+        }
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
+     */
+    #[AfterMethods('verifyResult')]
+    public function benchTransientMake(): void
+    {
+        $this->sink = $this->container->make(BenchService::class)->handle(1);
+    }
+
+    /** @throws \RuntimeException */
+    public function verifyResult(): void
+    {
+        if (!is_int($this->sink) && !is_object($this->sink)) {
+            throw new \RuntimeException('Benchmark did not produce the expected result.');
+        }
+        $this->sink = null;
     }
 }
 
@@ -239,10 +351,7 @@ final readonly class BenchFactoryProduct
     ) {}
 }
 
-final class BenchLogger
-{
-    public function log(string $message): void {}
-}
+final class BenchLogger {}
 
 final readonly class BenchRepository
 {
@@ -324,6 +433,10 @@ final readonly class BenchProvidedService
 
 final class BenchServiceProvider implements ServiceProviderInterface
 {
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    #[\Override]
     public function register(ContainerBuilder $builder): void
     {
         $builder->autowire('bench.provider.service', BenchProvidedService::class);
@@ -337,6 +450,7 @@ interface BenchClockInterface
 
 final class BenchClockBench implements BenchClockInterface
 {
+    #[\Override]
     public function now(): int
     {
         return 1;

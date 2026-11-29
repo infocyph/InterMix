@@ -7,7 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_METHOD)]
-class MethodAttr
+final class MethodAttr
 {
     public function __construct(public string $message)
     {

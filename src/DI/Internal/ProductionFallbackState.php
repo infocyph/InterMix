@@ -44,6 +44,8 @@ final class ProductionFallbackState
      * @param array<string, array{exists: bool, definition: mixed, lifetime: \Infocyph\InterMix\DI\Support\LifetimeEnum, tags: array<int, string>}> $snapshots
      * @param array<string, mixed> $bridges
      * @return array<string, true>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public static function restoreDefinitions(ConfigurationContainer $fallback, array $snapshots, array $bridges): array
     {
@@ -76,6 +78,7 @@ final class ProductionFallbackState
      * Mirror active scope ancestry into a late fallback while keeping native seeds out of it.
      *
      * @param array<int, string> $compiledIds
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function synchronizeScopes(ConfigurationContainer $fallback, ScopeState $current, array $compiledIds): void
     {
@@ -103,6 +106,7 @@ final class ProductionFallbackState
      * @param array<string, true> $overridden
      * @param array<string, mixed> $singletons
      * @param array<int, string> $ids
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function transferCompiledState(
         ConfigurationContainer $fallback,

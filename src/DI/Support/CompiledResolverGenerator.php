@@ -28,10 +28,11 @@ final class CompiledResolverGenerator
      * @param string $filePath Trusted build-artifact destination.
      * @return array{
      *   resolver: Closure(Container, string): mixed,
-     *   ids: array<string, string>,
-     *   report: array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<string, string>}
+     *   ids: array<int|string, string>,
+     *   report: array{path: string, fingerprint: string, compiled: array<int, string>, skipped: array<int|string, string>}
      * }
      * @throws ContainerException|ReflectionException
+     * @throws \RuntimeException
      */
     public function generate(Container $container, string $filePath): array
     {
@@ -44,7 +45,8 @@ final class CompiledResolverGenerator
         $compiledIds = [];
         $skipped = [];
 
-        foreach ($definitions as $id => $definition) {
+        foreach ($definitions as $rawId => $definition) {
+            $id = (string) $rawId;
             $compiled = $this->compileEntry($graph, $definition);
             if ($compiled['code'] === null || $compiled['signature'] === null) {
                 $skipped[$id] = $compiled['reason'];
@@ -88,8 +90,9 @@ final class CompiledResolverGenerator
      *
      * @param Container $container Fully registered runtime container.
      * @param string $filePath Trusted compiled artifact path.
-     * @return array{resolver: Closure(Container, string): mixed, ids: array<string, string>}
+     * @return array{resolver: Closure(Container, string): mixed, ids: array<int|string, string>}
      * @throws ContainerException
+     * @throws \ReflectionException
      */
     public function load(Container $container, string $filePath): array
     {
@@ -108,7 +111,7 @@ final class CompiledResolverGenerator
      *
      * @param string $filePath Trusted compiled artifact path.
      * @param string $expectedFingerprint Deployment-validated xxh128 fingerprint.
-     * @return array{resolver: Closure(Container, string): mixed, ids: array<string, string>}
+     * @return array{resolver: Closure(Container, string): mixed, ids: array<int|string, string>}
      * @throws ContainerException
      */
     public function loadPrevalidated(string $filePath, string $expectedFingerprint): array
@@ -142,7 +145,7 @@ final class CompiledResolverGenerator
 
     /**
      * @param DefinitionGraph $graph Immutable build-time container state.
-     * @param array<string, string> $compiledFingerprints Compilable recipe fingerprints.
+     * @param array<int|string, string> $compiledFingerprints Compilable recipe fingerprints.
      * @return array{
      *   format: int,
      *   php: string,
@@ -150,7 +153,7 @@ final class CompiledResolverGenerator
      *   environment: string|null,
      *   definitions: string,
      *   resolution: string,
-     *   compiled: array<string, string>
+     *   compiled: array<int|string, string>
      * }
      */
     private function artifactIdentity(DefinitionGraph $graph, array $compiledFingerprints): array
@@ -170,7 +173,8 @@ final class CompiledResolverGenerator
 
     /**
      * @param mixed $value Untrusted artifact metadata value.
-     * @phpstan-assert array<string, string> $value
+     * @phpstan-assert array<int|string, string> $value
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertFingerprintMap(mixed $value): void
     {
@@ -178,8 +182,8 @@ final class CompiledResolverGenerator
             throw new ContainerException('Compiled resolver metadata is malformed.');
         }
 
-        foreach ($value as $id => $fingerprint) {
-            if (!is_string($id) || !is_string($fingerprint)) {
+        foreach ($value as $fingerprint) {
+            if (!is_string($fingerprint) || preg_match('/^[a-f0-9]{32}$/D', $fingerprint) !== 1) {
                 throw new ContainerException('Compiled resolver metadata is malformed.');
             }
         }
@@ -202,6 +206,7 @@ final class CompiledResolverGenerator
      * @param DefinitionGraph $graph Immutable build-time container state.
      * @param string $definition Registered class-string definition.
      * @return array{code: string|null, signature: array<string, mixed>|null, reason: string}
+     * @throws \ReflectionException
      */
     private function compileClassDefinition(DefinitionGraph $graph, string $definition): array
     {
@@ -212,6 +217,7 @@ final class CompiledResolverGenerator
      * @param DefinitionGraph $graph Immutable build-time container state.
      * @param mixed $definition Registered container definition.
      * @return array{code: string|null, signature: array<string, mixed>|null, reason: string}
+     * @throws \ReflectionException
      */
     private function compileEntry(DefinitionGraph $graph, mixed $definition): array
     {
@@ -237,6 +243,7 @@ final class CompiledResolverGenerator
     /**
      * @param FactoryDefinition $definition Explicit declarative recipe.
      * @return array{code: string|null, signature: array<string, mixed>|null, reason: string}
+     * @throws \ReflectionException
      */
     private function compileFactoryDefinition(FactoryDefinition $definition): array
     {
@@ -286,7 +293,7 @@ final class CompiledResolverGenerator
             if ($signature === null) {
                 continue;
             }
-            $metadata = $graph->definitionMetaFor($id);
+            $metadata = $graph->definitionMetaFor((string) $id);
             $signatures[$id] = [
                 'definition' => $signature,
                 'lifetime' => $metadata['lifetime']->value,
@@ -342,6 +349,7 @@ final class CompiledResolverGenerator
      * @param ReflectionClass<object> $class
      * @param string|null $method Requested static factory method.
      * @return array{callable: ReflectionFunctionAbstract|null, issue: string|null}
+     * @throws \ReflectionException
      */
     private function factoryTarget(ReflectionClass $class, ?string $method): array
     {
@@ -365,7 +373,8 @@ final class CompiledResolverGenerator
     /**
      * @param DefinitionGraph $graph Immutable build-time container state.
      * @param string $filePath Trusted compiled artifact path.
-     * @return array{resolver: Closure(Container, string): mixed, ids: array<string, string>}
+     * @return array{resolver: Closure(Container, string): mixed, ids: array<int|string, string>}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function loadAgainstGraph(DefinitionGraph $graph, string $filePath): array
     {
@@ -420,6 +429,7 @@ final class CompiledResolverGenerator
      * deployment-validated and graph-validated resolution.
      *
      * @return array{array<array-key, mixed>, Closure}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function readArtifact(string $filePath): array
     {

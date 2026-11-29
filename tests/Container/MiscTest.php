@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\Tests\Fixture\EmailService;
 use Infocyph\InterMix\Tests\Fixture\InjectionLessClass;
@@ -13,9 +15,11 @@ test('make constructs a fresh root and invoke preserves explicit arguments', fun
     $second = $runtime->make(InjectionLessClass::class, ['123']);
     $result = $runtime->invoke([$first, 'ilc'], ['456']);
 
-    expect($first)->toBeInstanceOf(InjectionLessClass::class)
-        ->not->toBe($second)
-        ->and($result)->toBeArray()
+    testRequireInstance($first, InjectionLessClass::class);
+    if (!is_array($result)) {
+        throw new \RuntimeException('Expected the invocation result array.');
+    }
+    expect($first)->not->toBe($second)
         ->and($result['constructor'])->toBe('123')
         ->and($result['method'])->toBe('456');
 });

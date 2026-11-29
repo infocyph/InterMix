@@ -13,6 +13,7 @@ trait ConcurrentScopeConstruction
 {
     /**
      * Claim scoped construction on the current carrier and reject conflicting shared construction.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function beginScopedConstruction(string $scope, string $id): bool
     {
@@ -31,6 +32,7 @@ trait ConcurrentScopeConstruction
 
     /**
      * Claim singleton construction without allowing conflicting execution carriers.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function beginSingletonConstruction(string $id): bool
     {
@@ -87,8 +89,8 @@ trait ConcurrentScopeConstruction
             }
         }
 
-        $scope = $this->currentScope;
-        if (!array_key_exists($id, $this->resolvedScoped[$scope] ?? [])) {
+        $scope = $this->getScope();
+        if ($scope === 'root' || !array_key_exists($id, $this->resolvedScoped[$scope] ?? [])) {
             return false;
         }
         $value = $this->resolvedScoped[$scope][$id];

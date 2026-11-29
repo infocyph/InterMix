@@ -7,10 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 /**
  * If ClassA also depends on ClassB, it forms a cycle.
  */
-class ServiceB
+final class ServiceB
 {
-    public function __construct(ServiceA $a)
-    {
-        // cycle
-    }
+    public function __construct(public readonly ServiceA $a) {}
 }

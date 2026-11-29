@@ -15,7 +15,7 @@ final class FreshInvocationHandler
         return $this->prefix . ':' . $suffix . ':' .
             ($methodDependency === $this->constructorDependency ? 'same' : 'different');
     }
-    public function nullable(): ?string { return null; }
+    public function nullable(): null { return null; }
 }
 final class FreshImplicitInvocation
 {
@@ -72,8 +72,8 @@ it('does not invoke CALL_ON during construction', function () {
         $builder->compile($path);
         $runtime = $builder->production($path);
         $instance = $runtime->make(FreshImplicitInvocation::class);
-        expect($instance)->toBeInstanceOf(FreshImplicitInvocation::class)
-            ->and($runtime->invoke([$instance, 'boot']))
+        testRequireInstance($instance, FreshImplicitInvocation::class);
+        expect($runtime->invoke([$instance, 'boot']))
             ->toBe($runtime->get(FreshInvocationDependency::class))
             ->and(FreshImplicitInvocation::$instances)->toBe(1);
     } finally {

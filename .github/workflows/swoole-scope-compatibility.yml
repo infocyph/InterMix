@@ -18,7 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        # Native extension qualification stays on PHP 8.5 until PHP 8.6 compatibility is established.
+        php-version: ["8.5"]
         extension: ["openswoole", "swoole"]
     permissions:
       contents: read

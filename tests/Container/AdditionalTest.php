@@ -2,16 +2,20 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use Closure;
+use DateTimeImmutable;
 use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ClassResolution;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Support\DebugTracer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\PreloadGenerator;
-use Infocyph\InterMix\Internal\ReflectionResource;
 use Infocyph\InterMix\DI\Support\TraceLevelEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use Infocyph\InterMix\Internal\ReflectionResource;
 use Infocyph\InterMix\Tests\Fixture\DemoProvider;
 use Infocyph\InterMix\Tests\Fixture\DummyLogger;
 use Infocyph\InterMix\Tests\Fixture\FooService;
@@ -20,8 +24,10 @@ use Infocyph\InterMix\Tests\Fixture\PaypalGateway;
 use Infocyph\InterMix\Tests\Fixture\StripeGateway;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use RuntimeException;
+use stdClass;
 
-class FailingMakeTarget
+final class FailingMakeTarget
 {
     public function required(string $value): string
     {
@@ -34,40 +40,42 @@ interface ContextLogger
     public function channel(): string;
 }
 
-class OrderLogger implements ContextLogger
+final class OrderLogger implements ContextLogger
 {
+    #[\Override]
     public function channel(): string
     {
         return 'order';
     }
 }
 
-class BillingLogger implements ContextLogger
+final class BillingLogger implements ContextLogger
 {
+    #[\Override]
     public function channel(): string
     {
         return 'billing';
     }
 }
 
-class OrderService
+final class OrderService
 {
     public function __construct(public ContextLogger $logger) {}
 }
 
-class BillingService
+final class BillingService
 {
     public function __construct(public ContextLogger $logger) {}
 }
 
-class LazyTaggedProbe
+final class LazyTaggedProbe
 {
     public function __construct(public int $id) {}
 }
 
-class TagEvent {}
+final class TagEvent {}
 
-class TaggedListener
+final class TaggedListener
 {
     public function __construct(public string $name) {}
 
@@ -77,16 +85,16 @@ class TaggedListener
     }
 }
 
-class CompiledDep {}
+final class CompiledDep {}
 
-class CompiledSvc
+final class CompiledSvc
 {
     public function __construct(public CompiledDep $dep) {}
 }
 
-class ScopeSeedDependency {}
+final class ScopeSeedDependency {}
 
-class SpyCacheItem implements CacheItemInterface
+final class SpyCacheItem implements CacheItemInterface
 {
     public function __construct(
         private readonly string $key,
@@ -94,31 +102,37 @@ class SpyCacheItem implements CacheItemInterface
         private bool $hit = false,
     ) {}
 
+    #[\Override]
     public function expiresAfter(int|\DateInterval|null $time): static
     {
         return $this;
     }
 
+    #[\Override]
     public function expiresAt(?\DateTimeInterface $expiration): static
     {
         return $this;
     }
 
+    #[\Override]
     public function get(): mixed
     {
         return $this->value;
     }
 
+    #[\Override]
     public function getKey(): string
     {
         return $this->key;
     }
 
+    #[\Override]
     public function isHit(): bool
     {
         return $this->hit;
     }
 
+    #[\Override]
     public function set(mixed $value): static
     {
         $this->value = $value;
@@ -127,7 +141,7 @@ class SpyCacheItem implements CacheItemInterface
     }
 }
 
-class SpyCachePool implements CacheItemPoolInterface
+final class SpyCachePool implements CacheItemPoolInterface
 {
     /** @var array<string, SpyCacheItem> */
     public array $items = [];
@@ -135,6 +149,7 @@ class SpyCachePool implements CacheItemPoolInterface
     /** @var array<int, mixed> */
     public array $savedValues = [];
 
+    #[\Override]
     public function clear(): bool
     {
         $this->items = [];
@@ -143,11 +158,13 @@ class SpyCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function commit(): bool
     {
         return true;
     }
 
+    #[\Override]
     public function deleteItem(string $key): bool
     {
         unset($this->items[$key]);
@@ -155,17 +172,17 @@ class SpyCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function deleteItems(array $keys): bool
     {
         foreach ($keys as $key) {
-            if (is_string($key)) {
-                unset($this->items[$key]);
-            }
+            unset($this->items[$key]);
         }
 
         return true;
     }
 
+    #[\Override]
     public function getItem(string $key): CacheItemInterface
     {
         if (!isset($this->items[$key])) {
@@ -175,23 +192,25 @@ class SpyCachePool implements CacheItemPoolInterface
         return $this->items[$key];
     }
 
+    /** @return iterable<string, CacheItemInterface> */
+    #[\Override]
     public function getItems(array $keys = []): iterable
     {
         $items = [];
         foreach ($keys as $key) {
-            if (is_string($key)) {
-                $items[$key] = $this->getItem($key);
-            }
+            $items[$key] = $this->getItem($key);
         }
 
         return $items;
     }
 
+    #[\Override]
     public function hasItem(string $key): bool
     {
         return isset($this->items[$key]) && $this->items[$key]->isHit();
     }
 
+    #[\Override]
     public function save(CacheItemInterface $item): bool
     {
         $stored = new SpyCacheItem($item->getKey(), $item->get(), true);
@@ -201,6 +220,7 @@ class SpyCachePool implements CacheItemPoolInterface
         return true;
     }
 
+    #[\Override]
     public function saveDeferred(CacheItemInterface $item): bool
     {
         return $this->save($item);
@@ -213,8 +233,7 @@ it('collects a readable trace', function () {
 
     $trace = $c->end()->debug(FooService::class);
 
-    expect($trace)->toBeArray()
-        ->and(implode(' ', array_column($trace, 'msg')))->toContain(FooService::class);
+    expect(implode(' ', array_column($trace, 'msg')))->toContain(FooService::class);
 });
 
 it('switches concrete by environment', function () {
@@ -227,8 +246,9 @@ it('switches concrete by environment', function () {
 
     $gw = $c->make(PaymentGateway::class);
 
-    expect($gw)->toBeInstanceOf(StripeGateway::class)
-        ->and($gw->pay(10))->toBe('stripe:10');
+    expect($gw)->toBeInstanceOf(StripeGateway::class);
+    $gateway = testRequireInstance($gw, StripeGateway::class);
+    expect($gateway->pay(10))->toBe('stripe:10');
 });
 
 it('defers initialisation when lazy-loading is enabled', function () {
@@ -347,7 +367,7 @@ it('factory binding is deferred until lifetime selection', function () {
 
     $pending = $c->factory(
         'factory.db',
-        static fn(Container $container): stdClass => $container->get(stdClass::class),
+        static fn(Container $container): stdClass => testRequireInstance($container->get(stdClass::class), stdClass::class),
     );
 
     expect($repo->hasFunctionReference('factory.db'))->toBeFalse();
@@ -358,23 +378,23 @@ it('factory binding is deferred until lifetime selection', function () {
         ->and($repo->getDefinitionLifetime('factory.db'))->toBe(LifetimeEnum::Scoped);
 });
 
-it('offers the same sugar directly on DefinitionManager', function () {
+it('offers the same sugar directly on DefinitionManager', function (string $objectId, string $valueId) {
     $c = new ConfigurationContainer(uniqid('mp_'));
     $def = $c->definitions();
 
     // (1) property assignment on the manager
-    $def->fooSvc = fn() => new stdClass();
+    $def->{$objectId} = fn(): stdClass => new stdClass();
 
     // (2) array assignment
-    $def['barSvc'] = fn() => 'BAR';
+    $def[$valueId] = fn(): string => 'BAR';
 
     // ------------- resolve through *container* -------------
-    expect($c->get('fooSvc'))
+    expect($c->get($objectId))
         ->toBeInstanceOf(stdClass::class)
-        ->and($c->get('barSvc'))->toBe('BAR')
-        ->and($def('fooSvc'))->toBe($c->get('fooSvc'))
-        ->and($def->barSvc)->toBe('BAR')
-        ->and($def['fooSvc'])->toBeInstanceOf(stdClass::class);
+        ->and($c->get($valueId))->toBe('BAR')
+        ->and($def($objectId))->toBe($c->get($objectId))
+        ->and($def->{$valueId})->toBe('BAR')
+        ->and($def[$objectId])->toBeInstanceOf(stdClass::class);
 
     // ------------- resolve directly through manager -------------
     // ArrayAccess on manager
@@ -388,7 +408,7 @@ it('offers the same sugar directly on DefinitionManager', function () {
 
     expect($result)->toBe($c)
         ->and($c->get('answer'))->toBe(42);
-});
+})->with([['fooSvc', 'barSvc'], ['service.object', 'service.value']]);
 
 it('generates a preload list', function () {
     $c = new ConfigurationContainer('intermix');
@@ -413,7 +433,7 @@ it('fails safely when a generated file directory does not exist', function () {
 
 it('isolates resolved instances per scope', function () {
     $c = new ConfigurationContainer('intermix');
-    $c->definitions()->bind('obj', fn() => new stdClass(), lifetime: Infocyph\InterMix\DI\Support\LifetimeEnum::Scoped);
+    $c->definitions()->bind('obj', fn() => new stdClass(), lifetime: LifetimeEnum::Scoped);
 
     $a = $c->get('obj');
     $c->getRepository()->setScope('child');
@@ -459,14 +479,14 @@ it('resolves findByTag() eagerly and tagged() lazily', function () {
     $resolved = $c->findByTag('event.eager');
     expect($eagerBuilt)->toBe(1)
         ->and($resolved['event.eager'])->toBeInstanceOf(TaggedListener::class)
-        ->and($resolved['event.eager']->handle($event))->toBe('eager:' . TagEvent::class);
+        ->and(testRequireInstance($resolved['event.eager'], TaggedListener::class)->handle($event))->toBe('eager:' . TagEvent::class);
 
     $lazyResolvers = $c->tagged('event.lazy');
     expect($lazyBuilt)->toBe(0);
 
     foreach ($lazyResolvers as $listener) {
         expect($listener)->toBeInstanceOf(TaggedListener::class)
-            ->and($listener->handle($event))->toBe('lazy:' . TagEvent::class);
+            ->and(testRequireInstance($listener, TaggedListener::class)->handle($event))->toBe('lazy:' . TagEvent::class);
     }
 
     expect($lazyBuilt)->toBe(1);
@@ -481,33 +501,36 @@ it('lets me wire and use services in one-liners', function () {
     // the manager can re-use them transparently
     $def = $c->definitions();
     $def->bind('greeter', function () use ($c) {
-        $c->get('logger')->log('greeted');
+        testRequireInstance($c->get('logger'), DummyLogger::class)->log('greeted');
 
-        return 'Hello @ ' . $c->get('now')->format('c');
+        return 'Hello @ ' . testRequireInstance($c->get('now'), DateTimeImmutable::class)->format('c');
     });
 
     $msg = $c->get('greeter');
 
     expect($msg)
         ->toStartWith('Hello @ ')
-        ->and($c->get('logger')->records)->toHaveCount(1);
+        ->and(testRequireInstance($c->get('logger'), DummyLogger::class)->records)->toHaveCount(1);
 });
 
 it('applies environment-scoped lifetime/tag overrides', function () {
     $c = new ConfigurationContainer(uniqid('env_meta_'));
 
     $c->definitions()->bind('svc', fn() => new stdClass(), LifetimeEnum::Singleton, ['base']);
+    $c->definitions()->bind('123', static fn(): stdClass => new stdClass(), tags: ['base']);
     $c->options()
         ->setDefinitionMetaForEnv('test', 'svc', LifetimeEnum::Transient, ['env-only'])
-        ->setEnvironment('test')
-        ->end();
+        ->setDefinitionMetaForEnv('test', '123', tags: ['env-only'])
+        ->setEnvironment('test');
 
     $a = $c->get('svc');
     $b = $c->get('svc');
 
     expect($a)->not->toBe($b)
         ->and($c->findByTag('env-only'))->toHaveKey('svc')
-        ->and($c->findByTag('base'))->not->toHaveKey('svc');
+        ->and($c->findByTag('base'))->not->toHaveKey('svc')
+        ->and($c->findByTag('env-only')[123])->toBeInstanceOf(stdClass::class)
+        ->and($c->findByTag('base'))->not->toHaveKey('123');
 });
 
 it('supports first-class scope lifecycle API', function () {
@@ -529,7 +552,7 @@ it('restores parent scope after nested withinScope', function () {
     $c->definitions()->bind('scoped_obj', fn() => new stdClass(), LifetimeEnum::Scoped);
 
     $outerFirst = testEnterScope($c, 'outer')->get('scoped_obj');
-    $inner = $c->withinScope('inner', fn(Container $scoped) => $scoped->get('scoped_obj'));
+    $inner = $c->withinScope('inner', fn(Container $scoped): mixed => $scoped->get('scoped_obj'));
     $outerAgain = $c->get('scoped_obj');
 
     expect($inner)->not->toBe($outerFirst)
@@ -544,7 +567,7 @@ it('exposes seeded instances only inside their scope', function () {
 
     $inside = $c->withinScope(
         'request',
-        static fn(Container $container): object => $container->get('runtime.value'),
+        static fn(Container $container): mixed => $container->get('runtime.value'),
         ['runtime.value' => $scoped],
     );
 
@@ -558,7 +581,7 @@ it('injects seeded instances by type without registering definitions', function 
 
     $resolved = $c->withinScope(
         'request',
-        static fn(Container $container): ScopeSeedDependency => $container->call(
+        static fn(ConfigurationContainer $container): mixed => $container->call(
             static fn(ScopeSeedDependency $dependency): ScopeSeedDependency => $dependency,
         ),
         [ScopeSeedDependency::class => $seeded],
@@ -579,7 +602,7 @@ it('supports null scope seeds and restores outer seeds after nesting', function 
     testEnterScope($c, 'outer', ['value' => $outer, 'nullable' => null]);
     $innerResolved = $c->withinScope(
         'inner',
-        static fn(Container $container): object => $container->get('value'),
+        static fn(Container $container): mixed => $container->get('value'),
         ['value' => $inner],
     );
 
@@ -596,8 +619,7 @@ it('isolates singleton definition resolution cache per environment', function ()
     $c->options()
         ->bindInterfaceForEnv('prod', PaymentGateway::class, StripeGateway::class)
         ->bindInterfaceForEnv('test', PaymentGateway::class, PaypalGateway::class)
-        ->setEnvironment('prod')
-        ->end();
+        ->setEnvironment('prod');
     $c->definitions()->bind('gateway', fn() => $c->make(PaymentGateway::class), LifetimeEnum::Singleton);
 
     $prodA = $c->get('gateway');
@@ -621,10 +643,10 @@ it('isolates singleton definition resolution cache per environment', function ()
 
 it('exports a dependency graph from tracer instrumentation', function () {
     $c = new ConfigurationContainer(uniqid('graph_'));
-    $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
+    $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose);
 
     $c->definitions()->bind('dep', fn() => new stdClass());
-    $c->definitions()->bind('root', fn() => $c->get('dep'));
+    $c->definitions()->bind('root', fn(): mixed => $c->get('dep'));
 
     $c->get('root');
     $graph = $c->exportGraph(clear: true);
@@ -642,12 +664,18 @@ it('exports a dependency graph from tracer instrumentation', function () {
         ->and($hasEdge)->toBeTrue();
 });
 
+it('preserves numeric service identifiers as strings in exported graph nodes', function (): void {
+    $tracer = newTracer();
+    $tracer->recordDependency('0', '123');
+    expect($tracer->dependencyGraph()['nodes'])->toBe(['0', '123']);
+});
+
 it('accumulates dependency edge counts and clears graph state', function () {
     $c = new ConfigurationContainer(uniqid('graph_counts_'));
-    $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose)->end();
+    $c->options()->enableDebugTracing(true, TraceLevelEnum::Verbose);
 
     $c->definitions()->bind('dep', fn() => new stdClass(), LifetimeEnum::Transient);
-    $c->definitions()->bind('root', fn() => $c->get('dep'), LifetimeEnum::Transient);
+    $c->definitions()->bind('root', fn(): mixed => $c->get('dep'), LifetimeEnum::Transient);
 
     $c->get('root');
     $c->get('root');
@@ -699,8 +727,8 @@ it('keeps the repository tracing gate synchronized with direct tracer changes', 
 it('does not leak resolved-resource state when make() fails', function () {
     $c = new ConfigurationContainer(uniqid('make_leak_'));
 
-    $target = $c->make(FailingMakeTarget::class);
-    expect(fn() => $c->invoke([$target, 'required']))
+    $target = testRequireInstance($c->make(FailingMakeTarget::class), FailingMakeTarget::class);
+    expect(fn(): mixed => $c->invoke([$target, 'required']))
         ->toThrow(ContainerException::class);
 
     $resolved = $c->getRepository()->getResolvedResource();
@@ -735,7 +763,7 @@ it('does not persist runtime objects to PSR-6 definition cache by default', func
 
 it('accepts native PHP callables and removes string callable parsing', function () {
     $c = new ConfigurationContainer(uniqid('native_callable_'));
-    expect(method_exists($c, 'parseCallable'))->toBeFalse()
+    expect(new \ReflectionClass($c)->hasMethod('parseCallable'))->toBeFalse()
         ->and($c->invoke(static fn(): string => 'ok'))->toBe('ok');
 });
 it('supports contextual binding per consumer', function () {
@@ -743,8 +771,8 @@ it('supports contextual binding per consumer', function () {
     $c->when(OrderService::class)->needs(ContextLogger::class)->give(OrderLogger::class);
     $c->when(BillingService::class)->needs(ContextLogger::class)->give(BillingLogger::class);
 
-    $order = $c->make(OrderService::class);
-    $billing = $c->make(BillingService::class);
+    $order = testRequireInstance($c->make(OrderService::class), OrderService::class);
+    $billing = testRequireInstance($c->make(BillingService::class), BillingService::class);
 
     expect($order->logger->channel())->toBe('order')
         ->and($billing->logger->channel())->toBe('billing');
@@ -881,9 +909,8 @@ it('begins and ends a span with a returned closure', function () {
     $t = newTracer(TraceLevelEnum::Node);
 
     $close = $t->beginSpan('compile-container');   // returns Closure
-    expect($close)
-        ->toBeInstanceOf(Closure::class)
-        ->and($t->getEntries())->toHaveCount(2)
+    testRequireInstance($close, Closure::class);
+    expect($t->getEntries())->toHaveCount(2)
         ->and($t->getEntries()[0]->message)
         ->toContain('start: compile-container');
 
@@ -910,4 +937,20 @@ it('toArray() adds Δus between subsequent events', function () {
         ->and($arr[0]['Δus'])->toBe(0)
         ->and($arr[1]['Δus'])->toBeGreaterThan(0)
         ->and($t->getEntries())->toBeEmpty();
+});
+
+it('dispatches explicit legacy manager call forms with their original precedence', function (): void {
+    $container = new ConfigurationContainer(uniqid('manager_call_'));
+    $manager = $container->invocation();
+    $container->bind('named', static fn(): string => 'definition');
+    $container->registration()->registerClosure('registered', static fn(string $value): string => $value, ['value' => 'resource']);
+    $container->options()->bindInterfaceForEnv('prod', PaymentGateway::class, StripeGateway::class);
+    $container->setEnvironment('prod');
+
+    expect($manager->call('named'))->toBe('definition')
+        ->and($manager->call(static fn(): string => 'callable'))->toBe('callable')
+        ->and($manager->call('registered'))->toBe('resource')
+        ->and($manager->call(PaymentGateway::class, false))->toBeInstanceOf(StripeGateway::class);
+    expect(fn(): mixed => $manager->call(static fn(): string => 'callable', 'invalid'))
+        ->toThrow(ContainerException::class);
 });

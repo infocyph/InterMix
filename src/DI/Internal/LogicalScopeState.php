@@ -21,7 +21,7 @@ final class LogicalScopeState
     /**
      * Create a shareable scope frame containing execution-owned seeds and resolved entries.
      *
-     * @param array<string, mixed> $seeds
+     * @param array<int|string, mixed> $seeds
      * @param array<string, mixed> $resolvedScoped
      */
     public function __construct(

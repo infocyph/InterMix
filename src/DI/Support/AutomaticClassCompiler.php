@@ -28,6 +28,7 @@ final class AutomaticClassCompiler
      * @param DefinitionGraph $graph Immutable build-time container state.
      * @param string $definition Registered class-string definition.
      * @return array{code: string|null, signature: array<string, mixed>|null, reason: string}
+     * @throws \ReflectionException
      */
     public function compile(DefinitionGraph $graph, string $definition): array
     {

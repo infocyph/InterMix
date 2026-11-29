@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
 use Infocyph\InterMix\Benchmarks\HostAcceptance;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Resolver\Repository;
 use Psr\Container\NotFoundExceptionInterface;
+use ReflectionMethod;
+use ReflectionProperty;
+use RuntimeException;
 
 require_once dirname(__DIR__, 2) . '/benchmarks/HostAcceptance.php';
 
@@ -26,6 +31,8 @@ final class ReleaseReadinessPlannerProbe
 
 /**
  * @param list<float> $samples
+ * @throws \ReflectionException
+ * @throws \RuntimeException
  */
 function releaseReadinessRecordSample(
     array &$samples,
@@ -35,23 +42,10 @@ function releaseReadinessRecordSample(
 ): void {
     static $record = null;
 
-    $record ??= Closure::bind(
-        static function (
-            array &$boundSamples,
-            int &$boundObservations,
-            int &$boundState,
-            float $boundValue,
-        ): void {
-            HostAcceptance::recordSample(
-                $boundSamples,
-                $boundObservations,
-                $boundState,
-                $boundValue,
-            );
-        },
-        null,
-        HostAcceptance::class,
-    );
+    $record ??= new ReflectionMethod(HostAcceptance::class, 'recordSample')->getClosure();
+    if (!$record instanceof \Closure) {
+        throw new \RuntimeException('Expected the sampler closure.');
+    }
 
     $record($samples, $observations, $samplerState, $value);
 }
@@ -97,7 +91,7 @@ it('keeps periodic latency tails in the bounded host reservoir', function (): vo
     }
 
     sort($samples, SORT_NUMERIC);
-    $p99 = $samples[(int) floor((count($samples) - 1) * 0.99)];
+    $p99 = $samples[(int) floor((float) (count($samples) - 1) * 0.99)];
 
     expect($observations)->toBe(640_000)
         ->and($samples)->toHaveCount(20_000)
@@ -134,6 +128,9 @@ it('does not memoize high-cardinality missing definition lifetimes', function ()
     $repository = ContainerAccess::repository($runtime);
     $cacheProperty = new ReflectionProperty(Repository::class, 'definitionLifetimeCache');
     $initial = $cacheProperty->getValue($repository);
+    if (!is_array($initial)) {
+        throw new RuntimeException('Expected a definition lifetime cache array.');
+    }
 
     for ($index = 0; $index < 10_000; ++$index) {
         try {
@@ -162,17 +159,23 @@ it('canonicalizes and bounds production invocation plans without retaining recei
         $target = new ReleaseReadinessPlannerProbe();
 
         for ($index = 0; $index < 10_000; ++$index) {
-            if ($runtime->invoke([$target, releaseReadinessMethodVariant($index)]) !== 1) {
+            $callable = [$target, releaseReadinessMethodVariant($index)];
+            if (!is_callable($callable) || $runtime->invoke($callable) !== 1) {
                 throw new RuntimeException('Case-insensitive production invocation returned an unexpected value.');
             }
         }
 
         $plannerProperty = new ReflectionProperty(ProductionContainer::class, 'productionInvocationPlanner');
         $planner = $plannerProperty->getValue($runtime);
-        expect($planner)->not->toBeNull();
+        if (!is_object($planner)) {
+            throw new RuntimeException('Expected an initialized invocation planner.');
+        }
 
         $plansProperty = new ReflectionProperty($planner, 'plans');
         $plans = $plansProperty->getValue($planner);
+        if (!is_array($plans)) {
+            throw new RuntimeException('Expected an invocation plan array.');
+        }
         expect($plans)->toHaveCount(1);
 
         $synthetic = [];
@@ -185,6 +188,9 @@ it('canonicalizes and bounds production invocation plans without retaining recei
             ->and($runtime->invoke([$target, 'UnSuPpOrTeD']))->toBe('fallback');
 
         $plans = $plansProperty->getValue($planner);
+        if (!is_array($plans)) {
+            throw new RuntimeException('Expected an invocation plan array.');
+        }
         expect($plans)->toHaveCount(512)
             ->and($plans)->not->toHaveKey('synthetic-0')
             ->and($plans)->not->toHaveKey('synthetic-1');

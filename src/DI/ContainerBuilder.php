@@ -34,10 +34,10 @@ final class ContainerBuilder
 
     private readonly ConfigurationContainer $configuration;
 
-    /** @var array<string, true> */
+    /** @var array<int|string, true> */
     private array $cacheDefinitionIds = [];
 
-    /** @var null|array{compiled: list<string>, skipped: array<string, string>, digest: string, graph: string, build: string, artifact: string} */
+    /** @var null|array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string} */
     private ?array $compilationReport = null;
 
     /** @var array<string, true> */
@@ -76,6 +76,7 @@ final class ContainerBuilder
      * Load a self-contained deployment without reconstructing its builder.
      * Source the expected graph identity from immutable deployment metadata.
      * Artifacts requiring a runtime fallback must use production() instead.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public static function loadProductionArtifact(
         string $path,
@@ -87,6 +88,8 @@ final class ContainerBuilder
 
     /**
      * Declare an identifier redirect without constructing the target service.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function alias(string $id, string $target): self
     {
@@ -103,6 +106,7 @@ final class ContainerBuilder
      * @param array<int|string, mixed> $arguments
      * @param array<int, string> $tags
      * @param array<string, mixed> $properties
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function autowire(
         string $id,
@@ -128,6 +132,7 @@ final class ContainerBuilder
 
     /**
      * Declare an interface override selected only in the matching environment.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function bindInterfaceForEnv(string $environment, string $interface, string $concrete): self
     {
@@ -139,6 +144,8 @@ final class ContainerBuilder
 
     /**
      * Finalize the graph and return an isolated runtime with locked configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function build(): Container
     {
@@ -149,6 +156,7 @@ final class ContainerBuilder
 
     /**
      * Opt a definition into the explicitly configured persistent value cache.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function cacheDefinition(string $id): self
     {
@@ -163,7 +171,7 @@ final class ContainerBuilder
     /**
      * Expose the last static compilation report, or null before compilation.
      *
-     * @return null|array{compiled: list<string>, skipped: array<string, string>, digest: string, graph: string, build: string, artifact: string}
+     * @return null|array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string}
      */
     public function compilationReport(): ?array
     {
@@ -173,7 +181,11 @@ final class ContainerBuilder
     /**
      * Finalize and publish the static artifact; strict mode rejects skipped definitions.
      *
-     * @return array{compiled: list<string>, skipped: array<string, string>, digest: string, graph: string, build: string, artifact: string}
+     * @return array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     public function compile(string $path, bool $strict = false): array
     {
@@ -213,6 +225,7 @@ final class ContainerBuilder
 
     /**
      * Configure PSR-6 value caching with explicit namespace, generation and eligible entries.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function definitionCache(
         CacheItemPoolInterface $pool,
@@ -243,6 +256,8 @@ final class ContainerBuilder
      * Return the finalized immutable definition graph.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function definitionGraph(): DefinitionGraph
     {
@@ -254,6 +269,7 @@ final class ContainerBuilder
      *
      * Disabled by default. Conversion must return an instance of the parameter's class;
      * classes without the method retain their existing injection behavior.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableAutoBind(bool $enable = true): self
     {
@@ -265,6 +281,7 @@ final class ContainerBuilder
 
     /**
      * Select resolution tracing verbosity; disabling tracing restores the off level.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableDebugTracing(
         bool $enable = true,
@@ -280,6 +297,7 @@ final class ContainerBuilder
 
     /**
      * Control storage of future class bindings without eagerly resolving existing definitions.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableLazyLoading(bool $lazy = true): self
     {
@@ -291,6 +309,7 @@ final class ContainerBuilder
 
     /**
      * Enable method attribute processing before the graph is finalized.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enableMethodAttributes(bool $enable = true): self
     {
@@ -302,6 +321,7 @@ final class ContainerBuilder
 
     /**
      * Enable property attribute processing before the graph is finalized.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function enablePropertyAttributes(bool $enable = true): self
     {
@@ -314,7 +334,11 @@ final class ContainerBuilder
     /**
      * Build an isolated runtime and export its optionally warmed dependency trace.
      *
-     * @return array<string, mixed>
+     * @return array{nodes: array<int, string>, edges: array<int, array{from: string, to: string, type: string, count: int}>}
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function exportGraph(?string $warmFromId = null, bool $clear = false): array
     {
@@ -325,6 +349,7 @@ final class ContainerBuilder
      * Declare an exportable factory recipe or a closure that requires protected runtime fallback.
      *
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function factory(
         string $id,
@@ -342,6 +367,9 @@ final class ContainerBuilder
 
     /**
      * Finalize configuration and write deployment-specific paths for discoverable classes.
+     * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \RuntimeException
      */
     public function generatePreload(string $path): self
     {
@@ -353,6 +381,7 @@ final class ContainerBuilder
 
     /**
      * Let a provider add declarations while this builder is still mutable.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function import(ServiceProviderInterface $provider): self
     {
@@ -364,6 +393,7 @@ final class ContainerBuilder
 
     /**
      * Declare an execution-owned scoped value that must be supplied by the active scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function input(string $id): self
     {
@@ -374,6 +404,7 @@ final class ContainerBuilder
 
     /**
      * Record a post-construction hook and its fallback requirement in the frozen graph.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onResolved(string $id, callable $callback): self
     {
@@ -386,6 +417,7 @@ final class ContainerBuilder
 
     /**
      * Record a pre-construction hook and its fallback requirement in the frozen graph.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onResolving(string $id, callable $callback): self
     {
@@ -398,6 +430,7 @@ final class ContainerBuilder
 
     /**
      * Record scope cleanup work for protected fallback execution.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function onScopeLeave(string $scope, callable $callback): self
     {
@@ -410,6 +443,9 @@ final class ContainerBuilder
 
     /**
      * Load the artifact against this finalized graph and lock its matching fallback runtime.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function production(string $path): ProductionContainer
     {
@@ -430,6 +466,9 @@ final class ContainerBuilder
 
     /**
      * Load with an expected digest while retaining graph and fallback identity validation.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     public function productionPrevalidated(string $path, string $digest): ProductionContainer
     {
@@ -451,6 +490,7 @@ final class ContainerBuilder
 
     /**
      * Associate an attribute type with its resolver before freezing configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function registerAttributeResolver(string $attributeFqcn, string $resolverFqcn): self
     {
@@ -465,6 +505,7 @@ final class ContainerBuilder
 
     /**
      * Set the explicit non-empty identity required to authenticate opaque fallback behavior.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function releaseIdentity(string $identity): self
     {
@@ -482,6 +523,7 @@ final class ContainerBuilder
      * Override lifetime or tags only for the specified environment.
      *
      * @param array<int, string>|null $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setDefinitionMetaForEnv(
         string $environment,
@@ -507,6 +549,7 @@ final class ContainerBuilder
 
     /**
      * Select the environment used when freezing bindings and definition metadata.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function setEnvironment(string $environment): self
     {
@@ -518,6 +561,8 @@ final class ContainerBuilder
 
     /**
      * Remove a declaration and its builder-owned cache and dynamic-service eligibility.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function unbind(string $id): self
     {
@@ -533,6 +578,8 @@ final class ContainerBuilder
      * Combine target, graph and cache issues; strict mode throws instead of returning issues.
      *
      * @return array<int, string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public function validate(bool $strict = false, bool $resolveFactories = false): array
     {
@@ -552,6 +599,7 @@ final class ContainerBuilder
 
     /**
      * Declare a literal value without interpreting strings or arrays as executable recipes.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function value(string $id, mixed $value): self
     {
@@ -564,6 +612,10 @@ final class ContainerBuilder
      * Finalize the graph and persist eligible values without running resolution hooks.
      *
      * @return array{hits: int, written: int, skipped: int, failed: int}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function warmDefinitionCache(): array
     {
@@ -574,6 +626,7 @@ final class ContainerBuilder
 
     /**
      * Start a consumer-specific override while the configuration is still mutable.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function when(string $consumer): ContextualBindingBuilder
     {
@@ -587,7 +640,7 @@ final class ContainerBuilder
         );
     }
 
-    /** @param array<string, mixed> $definitions */
+    /** @param array<int|string, mixed> $definitions */
     private function aliasIssue(string $id, AliasDefinition $definition, array $definitions): ?string
     {
         if (!array_key_exists($definition->target, $definitions)) {
@@ -606,6 +659,9 @@ final class ContainerBuilder
         return null;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertIdentifier(string $id, string $label = 'Service ID'): void
     {
         if ($id === '') {
@@ -613,6 +669,9 @@ final class ContainerBuilder
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertMutable(): void
     {
         if ($this->graph instanceof DefinitionGraph) {
@@ -664,7 +723,10 @@ final class ContainerBuilder
         return $issues;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws \ReflectionException
+     */
     private function autowireIssues(string $id, AutowireDefinition $definition): array
     {
         if (!class_exists($definition->class)) {
@@ -685,6 +747,7 @@ final class ContainerBuilder
     /**
      * @param ReflectionClass<object> $reflection
      * @return list<string>
+     * @throws \ReflectionException
      */
     private function autowirePropertyIssues(
         string $id,
@@ -701,7 +764,10 @@ final class ContainerBuilder
         return $issues;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function cacheEligibilityIssues(): array
     {
         $issues = [];
@@ -732,7 +798,10 @@ final class ContainerBuilder
         return $issues;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws \ReflectionException
+     */
     private function captiveDependencyIssues(DefinitionGraph $graph): array
     {
         $plans = new StaticRuntimePlanner()->dependencyPlans($graph);
@@ -763,6 +832,10 @@ final class ContainerBuilder
         return $issues;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     private function finalizeGraph(): DefinitionGraph
     {
         if ($this->graph instanceof DefinitionGraph) {
@@ -800,7 +873,10 @@ final class ContainerBuilder
         return $graph;
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     * @throws \ReflectionException
+     */
     private function graphIssues(): array
     {
         $repository = $this->configuration->getRepository();
@@ -826,6 +902,7 @@ final class ContainerBuilder
 
     /**
      * @param array<int, string> $tags
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function registerExplicit(
         string $id,
@@ -849,6 +926,7 @@ final class ContainerBuilder
      * @template TKey of array-key
      * @param array<TKey, mixed> $values
      * @return array<TKey, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function snapshotMetadata(array $values, string $label): array
     {
@@ -863,6 +941,7 @@ final class ContainerBuilder
      * @param array<TKey, mixed> $values
      * @param array<string, true> $activeReferences
      * @return array<TKey, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function snapshotMetadataLevel(
         array $values,

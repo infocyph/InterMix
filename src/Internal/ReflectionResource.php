@@ -13,7 +13,6 @@ use ReflectionFunction;
 use ReflectionMethod;
 use Throwable;
 use UnitEnum;
-use WeakMap;
 
 /** Utility class for managing reflection operations with bounded caches. */
 final class ReflectionResource
@@ -22,16 +21,14 @@ final class ReflectionResource
 
     private static int $cacheLimit = self::DEFAULT_CACHE_LIMIT;
 
-    /** @var WeakMap<Closure, ReflectionFunction>|null */
-    private static ?WeakMap $closureReflectionCache = null;
-
     /**
-     * @var array{
+     * @phpstan-var array{
      *   classes: array<string, ReflectionClass<object>>,
      *   enums: array<string, ReflectionEnum<UnitEnum>>,
      *   functions: array<string, ReflectionFunction>,
      *   methods: array<string, ReflectionMethod>
      * }
+     * @psalm-var array{classes: array<string, ReflectionClass<object>>, enums: array<string, ReflectionEnum>, functions: array<string, ReflectionFunction>, methods: array<string, ReflectionMethod>}
      */
     private static array $reflectionCache = [
         'classes' => [],
@@ -64,7 +61,7 @@ final class ReflectionResource
     }
 
     /**
-     * Release all cached reflection metadata, including weakly held closure metadata.
+     * Release all cached reflection metadata.
      *
      * @internal
      */
@@ -76,7 +73,6 @@ final class ReflectionResource
             'functions' => [],
             'methods' => [],
         ];
-        self::$closureReflectionCache = null;
     }
 
     /**
@@ -96,25 +92,26 @@ final class ReflectionResource
         }
         if (is_array($callable)) {
             if (count($callable) !== 2
+                || !array_is_list($callable)
                 || (!is_string($callable[0]) && !is_object($callable[0]))
                 || !is_string($callable[1])
             ) {
                 throw new InvalidArgumentException('Invalid callable provided.');
             }
 
-            return self::resolveArrayCallable($callable);
-        }
-        if (is_object($callable)) {
-            return self::resolveObjectCallable($callable);
+            return self::resolveArrayCallable($callable[0], $callable[1]);
         }
 
-        throw new InvalidArgumentException('Invalid callable provided.');
+        // Every remaining native callable representation is an object.
+        /** @var object $callable */
+        return self::resolveObjectCallable($callable);
     }
 
     /**
      * Reuse bounded reflection metadata for a named class.
      *
      * @return ReflectionClass<object>
+     * @throws \ReflectionException
      */
     public static function getClassReflection(string|object $class): ReflectionClass
     {
@@ -138,7 +135,9 @@ final class ReflectionResource
     /**
      * Reuse bounded reflection metadata for a named enum.
      *
-     * @return ReflectionEnum<UnitEnum>
+     * @phpstan-return ReflectionEnum<UnitEnum>
+     * @psalm-return ReflectionEnum
+     * @throws \ReflectionException
      */
     public static function getEnumReflection(string $enumName): ReflectionEnum
     {
@@ -160,17 +159,19 @@ final class ReflectionResource
 
     /**
      * Reuse reflection metadata for named functions without retaining closure instances.
+     * @throws \ReflectionException
      */
     public static function getFunctionReflection(string|Closure $function): ReflectionFunction
     {
         if ($function instanceof Closure) {
-            self::$closureReflectionCache ??= new WeakMap();
-
-            return self::$closureReflectionCache[$function]
-                ??= new ReflectionFunction($function);
+            // ReflectionFunction can retain the closure; a weak key does not make its value weak.
+            return new ReflectionFunction($function);
         }
 
         if (!isset(self::$reflectionCache['functions'][$function])) {
+            if (!function_exists($function)) {
+                throw new ReflectionException("Function {$function}() does not exist");
+            }
             self::rememberCachedEntry(
                 self::$reflectionCache['functions'],
                 $function,
@@ -185,7 +186,10 @@ final class ReflectionResource
      * Dispatch class, enum, function or method reflection requests through bounded metadata caches.
      *
      * @param string|object|callable|array{0: object|string, 1: string} $subject
-     * @return ReflectionClass<object>|ReflectionEnum<UnitEnum>|ReflectionFunction|ReflectionMethod
+     * @phpstan-return ReflectionClass<object>|ReflectionEnum<UnitEnum>|ReflectionFunction|ReflectionMethod
+     * @psalm-return ReflectionClass<object>|ReflectionEnum|ReflectionFunction|ReflectionMethod
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public static function getReflection(
         string|object|array|callable $subject,
@@ -201,7 +205,7 @@ final class ReflectionResource
         if (enum_exists($className)) {
             return self::getEnumReflection($className);
         }
-        if (class_exists($className)) {
+        if (class_exists($className) || interface_exists($className)) {
             return self::getClassReflection($subject);
         }
         if (is_string($subject) && function_exists($subject)) {
@@ -232,7 +236,9 @@ final class ReflectionResource
             return;
         }
 
-        unset($cache[array_key_first($cache)]);
+        /** @var string $key */
+        $key = array_key_first($cache);
+        unset($cache[$key]);
     }
 
     /**
@@ -248,6 +254,10 @@ final class ReflectionResource
         $cache[$key] = $value;
     }
 
+    /**
+     * @param class-string|object $class
+     * @throws \InvalidArgumentException
+     */
     private static function rememberMethod(
         string $key,
         object|string $class,
@@ -268,14 +278,18 @@ final class ReflectionResource
         return self::$reflectionCache['methods'][$key];
     }
 
-    /** @param array{0: object|string, 1: string} $callable */
-    private static function resolveArrayCallable(array $callable): ReflectionMethod
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private static function resolveArrayCallable(object|string $class, string $method): ReflectionMethod
     {
-        [$class, $method] = $callable;
         $className = is_object($class) ? $class::class : $class;
         $key = "$className::$method";
         if (isset(self::$reflectionCache['methods'][$key])) {
             return self::$reflectionCache['methods'][$key];
+        }
+        if (is_string($class) && !class_exists($class) && !interface_exists($class, false) && !trait_exists($class, false)) {
+            throw new InvalidArgumentException("Method '$method' does not exist in class '$className'.");
         }
         if (!method_exists($class, $method)) {
             throw new InvalidArgumentException("Method '$method' does not exist in class '$className'.");
@@ -284,6 +298,9 @@ final class ReflectionResource
         return self::rememberMethod($key, $class, $method);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private static function resolveObjectCallable(object $callable): ReflectionMethod
     {
         $className = $callable::class;
@@ -298,20 +315,23 @@ final class ReflectionResource
         return self::rememberMethod($key, $callable, '__invoke');
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     private static function resolveStaticMethodCallable(string $callable): ReflectionMethod
     {
-        [$className, $method] = explode('::', $callable, 2);
-        $key = "$className::$method";
-        if (isset(self::$reflectionCache['methods'][$key])) {
-            return self::$reflectionCache['methods'][$key];
-        }
-        if (!method_exists($className, $method)) {
-            throw new InvalidArgumentException("Method '$method' does not exist in class '$className'.");
+        $parts = explode('::', $callable, 2);
+        if (count($parts) !== 2) {
+            throw new InvalidArgumentException('Invalid callable provided.');
         }
 
-        return self::rememberMethod($key, $className, $method);
+        return self::resolveArrayCallable($parts[0], $parts[1]);
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private static function resolveStringCallable(string $callable): ReflectionMethod|ReflectionFunction
     {
         if (function_exists($callable)) {
@@ -339,7 +359,9 @@ final class ReflectionResource
     private static function trimBucket(array &$bucket): void
     {
         while (self::$cacheLimit > 0 && count($bucket) > self::$cacheLimit) {
-            unset($bucket[array_key_first($bucket)]);
+            /** @var string $key */
+            $key = array_key_first($bucket);
+            unset($bucket[$key]);
         }
     }
 }

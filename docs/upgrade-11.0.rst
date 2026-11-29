@@ -110,4 +110,4 @@ A finalized builder cannot be mutated. Artifact generation/loading failures do n
 Runwire and CacheLayer
 ----------------------
 
-Runwire 2.1 and CacheLayer 4 are optional integrations. The host remains the lifecycle owner and supplies the exact runtime/request/coroutine objects. InterMix does not create workers, loops, request objects, or downstream runtime contexts on their behalf.
+For the original 11.0 release, Runwire 2.1 and CacheLayer 4 were optional integrations. For current supported targets, see :doc:`integrations`. The host remains the lifecycle owner and supplies the exact runtime/request/coroutine objects. InterMix does not create workers, loops, request objects, or downstream runtime contexts on their behalf.

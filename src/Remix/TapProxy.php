@@ -13,6 +13,7 @@ namespace Infocyph\InterMix\Remix;
  * can be performed without breaking the chain.
  *
  * Commonly used in the tap() method of conditionable objects.
+ * @api
  */
 class TapProxy
 {

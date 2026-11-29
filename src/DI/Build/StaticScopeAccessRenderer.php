@@ -6,7 +6,11 @@ namespace Infocyph\InterMix\DI\Build;
 
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
-/** @internal */
+/**
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
+ * @internal
+ */
 final class StaticScopeAccessRenderer
 {
     /**
@@ -31,7 +35,7 @@ final class StaticScopeAccessRenderer
     /**
      * Detect singleton construction plans that require scoped-dependency capture checks.
      *
-     * @param array<string, array{kind: string, lifetime: LifetimeEnum}> $plans
+     * @param array<int|string, ServicePlan> $plans
      */
     public function requiresCaptiveGuard(array $plans): bool
     {
@@ -53,7 +57,7 @@ final class StaticScopeAccessRenderer
         bool $guardCaptive = true,
     ): string {
         if ($lifetime === LifetimeEnum::Scoped) {
-            $source = "        \$scope = \$this->contextScopesActive ? \$this->compiledScope() : \$this->scope;\n";
+            $source = "        \$scope = (\$this->requiresCarrierLookup || \\Fiber::getCurrent() !== null) ? \$this->compiledScope() : \$this->scope;\n";
             if ($guardCaptive) {
                 $serviceId = var_export($id ?? '', true);
                 $source .= "        if (\$this->compiledSingletonResolutionActive) {\n"
@@ -67,7 +71,7 @@ final class StaticScopeAccessRenderer
                 . "        }\n\n";
         }
 
-        return "        if (\$this->contextScopesActive) {\n"
+        return "        if (\$this->requiresCarrierLookup) {\n"
             . "            \$scope = \$this->compiledScope();\n"
             . "            if (\$scope->hasSeeds && array_key_exists({$slot}, \$scope->seeds)) {\n"
             . "                return \$scope->seeds[{$slot}];\n"

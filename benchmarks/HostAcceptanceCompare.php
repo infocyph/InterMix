@@ -6,15 +6,24 @@ namespace Infocyph\InterMix\Benchmarks;
 
 use RuntimeException;
 
+require_once __DIR__ . '/BenchmarkInput.php';
+
+/**
+ * @phpstan-type HostAcceptanceResult array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: bool, expected_failures: int, expected_cancellations: int, idle_windows: int, rss_growth_bytes: int, php_memory_growth_bytes: int}
+ * @psalm-type HostAcceptanceResult = array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: bool, expected_failures: int, expected_cancellations: int, idle_windows: int, rss_growth_bytes: int, php_memory_growth_bytes: int}
+ */
 final class HostAcceptanceCompare
 {
-    /** @param list<string> $arguments */
+    /**
+     * @param list<string> $arguments
+     * @throws \RuntimeException
+     */
     public static function main(array $arguments): void
     {
-        $soak = self::option($arguments, 'assert-soak');
-        if ($soak !== null) {
+        $payload = BenchmarkInput::read();
+        if (in_array('--assert-soak', $arguments, true)) {
             self::assertSoak(
-                self::read($soak),
+                self::read($payload['soak'] ?? null, 'soak'),
                 self::floatOption($arguments, 'max-rss-growth-mb', 8.0),
                 self::floatOption($arguments, 'max-php-growth-mb', 4.0),
             );
@@ -22,10 +31,10 @@ final class HostAcceptanceCompare
             return;
         }
 
-        $baseline = self::readMany(self::requiredOption($arguments, 'baseline'));
-        $current = self::readMany(self::requiredOption($arguments, 'current'));
-        $baselineLong = self::readMany(self::requiredOption($arguments, 'baseline-long'));
-        $currentLong = self::readMany(self::requiredOption($arguments, 'current-long'));
+        $baseline = self::readMany(BenchmarkInput::group($payload, 'baseline'), 'baseline');
+        $current = self::readMany(BenchmarkInput::group($payload, 'current'), 'current');
+        $baselineLong = self::readMany(BenchmarkInput::group($payload, 'baseline-long'), 'baseline-long');
+        $currentLong = self::readMany(BenchmarkInput::group($payload, 'current-long'), 'current-long');
 
         self::assertComparable($baseline, $current, $baselineLong, $currentLong);
         self::assertCorrect($baseline);
@@ -37,16 +46,16 @@ final class HostAcceptanceCompare
         $currentRps = self::median(array_column($current, 'rps'));
         $pairRegressions = [];
         foreach ($baseline as $index => $baselineResult) {
-            $baselinePairRps = (float) $baselineResult['rps'];
-            $currentPairRps = (float) $current[$index]['rps'];
+            $baselinePairRps = $baselineResult['rps'];
+            $currentPairRps = $current[$index]['rps'];
             $pairRegressions[] = (($baselinePairRps / max($currentPairRps, 0.000001)) - 1.0) * 100.0;
         }
         $regression = self::median($pairRegressions);
 
         $longRegressions = [];
         foreach ($baselineLong as $index => $baselineLongResult) {
-            $baselineLongRps = (float) $baselineLongResult['rps'];
-            $currentLongRps = (float) $currentLong[$index]['rps'];
+            $baselineLongRps = $baselineLongResult['rps'];
+            $currentLongRps = $currentLong[$index]['rps'];
             $longRegressions[] = (($baselineLongRps / max($currentLongRps, 0.000001)) - 1.0) * 100.0;
         }
         $longRegression = self::median($longRegressions);
@@ -54,62 +63,47 @@ final class HostAcceptanceCompare
         $currentLongRps = self::median(array_column($currentLong, 'rps'));
         $maxRegression = self::floatOption($arguments, 'max-rpm-regression', 2.0);
 
-        $baselineP99 = max(array_map(
-            static fn(mixed $value): float => (float) $value,
-            array_column($baselineLong, 'p99_ms'),
-        ));
-        $currentP99 = max(array_map(
-            static fn(mixed $value): float => (float) $value,
-            array_column($currentLong, 'p99_ms'),
-        ));
-        $baselineRss = max(array_map(
-            static fn(mixed $value): int => (int) $value,
-            array_column($baselineLong, 'rss_peak_bytes'),
-        ));
-        $currentRss = max(array_map(
-            static fn(mixed $value): int => (int) $value,
-            array_column($currentLong, 'rss_peak_bytes'),
-        ));
-        $baselinePhp = max(array_map(
-            static fn(mixed $value): int => (int) $value,
-            array_column($baselineLong, 'php_memory_peak_bytes'),
-        ));
-        $currentPhp = max(array_map(
-            static fn(mixed $value): int => (int) $value,
-            array_column($currentLong, 'php_memory_peak_bytes'),
-        ));
+        $baselineP99 = max(array_column($baselineLong, 'p99_ms'));
+        $currentP99 = max(array_column($currentLong, 'p99_ms'));
+        $baselineRss = max(array_column($baselineLong, 'rss_peak_bytes'));
+        $currentRss = max(array_column($currentLong, 'rss_peak_bytes'));
+        $baselinePhp = max(array_column($baselineLong, 'php_memory_peak_bytes'));
+        $currentPhp = max(array_column($currentLong, 'php_memory_peak_bytes'));
 
         $p99Ceiling = max(0.001, $baselineP99 * 1.15);
-        $rssCeiling = $baselineRss + max(8 * 1024 * 1024, (int) ($baselineRss * 0.15));
-        $phpCeiling = $baselinePhp + max(4 * 1024 * 1024, (int) ($baselinePhp * 0.15));
+        $rssCeiling = $baselineRss + max(8 * 1024 * 1024, (int) ((float) $baselineRss * 0.15));
+        $phpCeiling = $baselinePhp + max(4 * 1024 * 1024, (int) ((float) $baselinePhp * 0.15));
 
-        printf(
-            "PHP %s host acceptance [%s], concurrency %d\n"
-            . "median successful RPM: %.2f -> %.2f (paired median %+.2f%% regression, max %.2f%%)\n"
-            . "five-minute paired median RPM: %.2f -> %.2f (%+.2f%% regression, max %.2f%%)\n"
-            . "long-run worst p99: %.6f ms -> %.6f ms (candidate ceiling %.6f ms)\n"
-            . "long-run peak RSS: %d -> %d bytes (candidate ceiling %d)\n"
-            . "long-run PHP peak: %d -> %d bytes (candidate ceiling %d)\n",
-            (string) $currentLong[0]['php'],
-            (string) $currentLong[0]['mode'],
-            (int) $currentLong[0]['concurrency'],
-            $baselineRps * 60,
-            $currentRps * 60,
-            $regression,
-            $maxRegression,
-            $baselineLongRps * 60,
-            $currentLongRps * 60,
-            $longRegression,
-            $maxRegression,
-            $baselineP99,
-            $currentP99,
-            $p99Ceiling,
-            $baselineRss,
-            $currentRss,
-            $rssCeiling,
-            $baselinePhp,
-            $currentPhp,
-            $phpCeiling,
+        fwrite(
+            STDOUT,
+            sprintf(
+                "PHP %s host acceptance [%s], concurrency %d\n"
+                . "median successful RPM: %.2f -> %.2f (paired median %+.2f%% regression, max %.2f%%)\n"
+                . "five-minute paired median RPM: %.2f -> %.2f (%+.2f%% regression, max %.2f%%)\n"
+                . "long-run worst p99: %.6f ms -> %.6f ms (candidate ceiling %.6f ms)\n"
+                . "long-run peak RSS: %d -> %d bytes (candidate ceiling %d)\n"
+                . "long-run PHP peak: %d -> %d bytes (candidate ceiling %d)\n",
+                $currentLong[0]['php'],
+                $currentLong[0]['mode'],
+                $currentLong[0]['concurrency'],
+                $baselineRps * 60.0,
+                $currentRps * 60.0,
+                $regression,
+                $maxRegression,
+                $baselineLongRps * 60.0,
+                $currentLongRps * 60.0,
+                $longRegression,
+                $maxRegression,
+                $baselineP99,
+                $currentP99,
+                $p99Ceiling,
+                $baselineRss,
+                $currentRss,
+                $rssCeiling,
+                $baselinePhp,
+                $currentPhp,
+                $phpCeiling,
+            ),
         );
 
         if ($regression > $maxRegression) {
@@ -130,10 +124,11 @@ final class HostAcceptanceCompare
     }
 
     /**
-     * @param list<array<string, mixed>> $baseline
-     * @param list<array<string, mixed>> $current
-     * @param list<array<string, mixed>> $baselineLong
-     * @param list<array<string, mixed>> $currentLong
+     * @param non-empty-list<HostAcceptanceResult> $baseline
+     * @param non-empty-list<HostAcceptanceResult> $current
+     * @param non-empty-list<HostAcceptanceResult> $baselineLong
+     * @param non-empty-list<HostAcceptanceResult> $currentLong
+     * @throws \RuntimeException
      */
     private static function assertComparable(
         array $baseline,
@@ -154,79 +149,91 @@ final class HostAcceptanceCompare
             throw new RuntimeException('Five-minute baseline and candidate samples must form complete pairs.');
         }
 
-        $php = $baselineLong[0]['php'] ?? null;
-        $concurrency = $baselineLong[0]['concurrency'] ?? null;
-        $mode = $baselineLong[0]['mode'] ?? null;
+        $php = $baselineLong[0]['php'];
+        $concurrency = $baselineLong[0]['concurrency'];
+        $mode = $baselineLong[0]['mode'];
         foreach ([...$baseline, ...$current, ...$baselineLong, ...$currentLong] as $result) {
-            if (($result['php'] ?? null) !== $php
-                || ($result['concurrency'] ?? null) !== $concurrency
-                || ($result['mode'] ?? null) !== $mode
+            if ($result['php'] !== $php
+                || $result['concurrency'] !== $concurrency
+                || $result['mode'] !== $mode
             ) {
                 throw new RuntimeException('Host acceptance results must use the same PHP version and concurrency.');
             }
         }
     }
 
+    /**
+     * @param list<HostAcceptanceResult> $results
+     * @throws \RuntimeException
+     */
     private static function assertCorrect(array $results): void
     {
         foreach ($results as $result) {
-            if ((int) ($result['unexpected_failures'] ?? 1) !== 0
-                || (int) ($result['wrong_outputs'] ?? 1) !== 0
+            if ($result['unexpected_failures'] !== 0
+                || $result['wrong_outputs'] !== 0
             ) {
                 throw new RuntimeException('Host workload produced unexpected failures or wrong outputs.');
             }
-            if ((int) ($result['successful'] ?? 0) < 1) {
+            if ($result['successful'] < 1) {
                 throw new RuntimeException('Host workload produced no successful requests.');
             }
         }
     }
 
     /**
-     * @param list<array<string, mixed>> $baseline
-     * @param list<array<string, mixed>> $current
+     * @param list<HostAcceptanceResult> $baseline
+     * @param list<HostAcceptanceResult> $current
+     * @throws \RuntimeException
      */
     private static function assertLongDuration(array $baseline, array $current): void
     {
         foreach ([...$baseline, ...$current] as $result) {
-            if ((float) ($result['duration_seconds'] ?? 0.0) < 300.0) {
+            if ($result['duration_seconds'] < 300.0) {
                 throw new RuntimeException('Five-minute host evidence must measure at least 300 seconds.');
             }
         }
     }
 
+    /**
+     * @param HostAcceptanceResult $result
+     * @throws \RuntimeException
+     */
     private static function assertSoak(array $result, float $maxRssGrowthMb, float $maxPhpGrowthMb): void
     {
         self::assertCorrect([$result]);
 
-        if (($result['soak'] ?? false) !== true) {
+        if ($result['soak'] !== true) {
             throw new RuntimeException('Soak assertion requires a soak result.');
         }
-        if ((int) ($result['expected_failures'] ?? 0) < 1
-            || (int) ($result['expected_cancellations'] ?? 0) < 1
+        if ($result['expected_failures'] < 1
+            || $result['expected_cancellations'] < 1
         ) {
             throw new RuntimeException('Soak did not exercise expected failure and cancellation paths.');
         }
-        if ((int) ($result['idle_windows'] ?? 0) < 1) {
+        if ($result['idle_windows'] < 1) {
             throw new RuntimeException('Soak did not exercise an idle/GC window.');
         }
 
-        $rssLimit = (int) round($maxRssGrowthMb * 1024 * 1024);
-        $phpLimit = (int) round($maxPhpGrowthMb * 1024 * 1024);
-        $rssGrowth = max(0, (int) ($result['rss_growth_bytes'] ?? PHP_INT_MAX));
-        $phpGrowth = max(0, (int) ($result['php_memory_growth_bytes'] ?? PHP_INT_MAX));
+        $rssLimit = (int) round($maxRssGrowthMb * 1024.0 * 1024.0);
+        $phpLimit = (int) round($maxPhpGrowthMb * 1024.0 * 1024.0);
+        $rssGrowth = max(0, $result['rss_growth_bytes']);
+        $phpGrowth = max(0, $result['php_memory_growth_bytes']);
 
-        printf(
-            "PHP %s soak: successful RPM %.2f, p99 %.6f ms, RSS growth %d/%d, PHP growth %d/%d, failures %d, cancellations %d, idle windows %d\n",
-            (string) ($result['php'] ?? 'unknown'),
-            (float) ($result['rpm'] ?? 0.0),
-            (float) ($result['p99_ms'] ?? 0.0),
-            $rssGrowth,
-            $rssLimit,
-            $phpGrowth,
-            $phpLimit,
-            (int) ($result['expected_failures'] ?? 0),
-            (int) ($result['expected_cancellations'] ?? 0),
-            (int) ($result['idle_windows'] ?? 0),
+        fwrite(
+            STDOUT,
+            sprintf(
+                "PHP %s soak: successful RPM %.2f, p99 %.6f ms, RSS growth %d/%d, PHP growth %d/%d, failures %d, cancellations %d, idle windows %d\n",
+                $result['php'],
+                $result['rpm'],
+                $result['p99_ms'],
+                $rssGrowth,
+                $rssLimit,
+                $phpGrowth,
+                $phpLimit,
+                $result['expected_failures'],
+                $result['expected_cancellations'],
+                $result['idle_windows'],
+            ),
         );
 
         if ($rssGrowth > $rssLimit) {
@@ -237,6 +244,7 @@ final class HostAcceptanceCompare
         }
     }
 
+    /** @param list<string> $arguments */
     private static function floatOption(array $arguments, string $name, float $default): float
     {
         $value = self::option($arguments, $name);
@@ -244,9 +252,13 @@ final class HostAcceptanceCompare
         return $value === null ? $default : (float) $value;
     }
 
+    /**
+     * @param list<float> $values
+     * @throws \RuntimeException
+     */
     private static function median(array $values): float
     {
-        $normalized = array_map(static fn(float|int $value): float => (float) $value, $values);
+        $normalized = $values;
         sort($normalized, SORT_NUMERIC);
         $count = count($normalized);
         if ($count === 0) {
@@ -258,9 +270,10 @@ final class HostAcceptanceCompare
             return $normalized[$middle];
         }
 
-        return ($normalized[$middle - 1] + $normalized[$middle]) / 2;
+        return ($normalized[$middle - 1] + $normalized[$middle]) / 2.0;
     }
 
+    /** @param list<string> $arguments */
     private static function option(array $arguments, string $name): ?string
     {
         $prefix = '--' . $name . '=';
@@ -273,14 +286,12 @@ final class HostAcceptanceCompare
         return null;
     }
 
-    private static function read(string $path): array
+    /**
+     * @return HostAcceptanceResult
+     * @throws \RuntimeException
+     */
+    private static function read(mixed $decoded, string $path): array
     {
-        $contents = file_get_contents($path);
-        if (!is_string($contents)) {
-            throw new RuntimeException("Unable to read acceptance result: {$path}");
-        }
-
-        $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($decoded)) {
             throw new RuntimeException("Invalid acceptance result: {$path}");
         }
@@ -304,30 +315,74 @@ final class HostAcceptanceCompare
             }
         }
 
-        return $decoded;
-    }
-
-    private static function readMany(string $paths): array
-    {
-        $results = [];
-        foreach (array_filter(array_map('trim', explode(',', $paths))) as $path) {
-            $results[] = self::read($path);
+        $soak = $decoded['soak'] ?? false;
+        if (!is_bool($soak)) {
+            throw new RuntimeException("Acceptance result contains invalid soak flag: {$path}");
         }
 
-        return $results;
+        return [
+            'php' => BenchmarkInput::phpVersion($decoded['php'] ?? null),
+            'mode' => BenchmarkInput::mode($decoded['mode'] ?? null),
+            'concurrency' => self::readInt($decoded['concurrency'] ?? null, 'concurrency', $path),
+            'duration_seconds' => self::readFloat($decoded['duration_seconds'] ?? null, 'duration_seconds', $path),
+            'successful' => self::readInt($decoded['successful'] ?? null, 'successful', $path),
+            'unexpected_failures' => self::readInt($decoded['unexpected_failures'] ?? null, 'unexpected_failures', $path),
+            'wrong_outputs' => self::readInt($decoded['wrong_outputs'] ?? null, 'wrong_outputs', $path),
+            'rps' => self::readFloat($decoded['rps'] ?? null, 'rps', $path),
+            'rpm' => self::readFloat($decoded['rpm'] ?? null, 'rpm', $path),
+            'p99_ms' => self::readFloat($decoded['p99_ms'] ?? null, 'p99_ms', $path),
+            'rss_peak_bytes' => self::readInt($decoded['rss_peak_bytes'] ?? null, 'rss_peak_bytes', $path),
+            'php_memory_peak_bytes' => self::readInt($decoded['php_memory_peak_bytes'] ?? null, 'php_memory_peak_bytes', $path),
+            'soak' => $soak,
+            'expected_failures' => self::readInt($decoded['expected_failures'] ?? 0, 'expected_failures', $path),
+            'expected_cancellations' => self::readInt($decoded['expected_cancellations'] ?? 0, 'expected_cancellations', $path),
+            'idle_windows' => self::readInt($decoded['idle_windows'] ?? 0, 'idle_windows', $path),
+            'rss_growth_bytes' => self::readInt($decoded['rss_growth_bytes'] ?? PHP_INT_MAX, 'rss_growth_bytes', $path),
+            'php_memory_growth_bytes' => self::readInt($decoded['php_memory_growth_bytes'] ?? PHP_INT_MAX, 'php_memory_growth_bytes', $path),
+        ];
     }
 
-    private static function requiredOption(array $arguments, string $name): string
+    /**
+     * @throws \RuntimeException
+     */
+    private static function readFloat(mixed $value, string $key, string $path): float
     {
-        $value = self::option($arguments, $name);
-        if ($value === null || $value === '') {
-            throw new RuntimeException("--{$name} is required.");
+        if (!is_int($value) && !is_float($value)) {
+            throw new RuntimeException("Acceptance result contains invalid metric '{$key}': {$path}");
+        }
+
+        return (float) $value;
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    private static function readInt(mixed $value, string $key, string $path): int
+    {
+        if (!is_int($value)) {
+            throw new RuntimeException("Acceptance result contains invalid metric '{$key}': {$path}");
         }
 
         return $value;
     }
+
+    /**
+     * @param non-empty-list<mixed> $samples
+     * @return non-empty-list<HostAcceptanceResult>
+     * @throws \RuntimeException
+     */
+    private static function readMany(array $samples, string $group): array
+    {
+        $results = [];
+        foreach ($samples as $index => $sample) {
+            $results[] = self::read($sample, "{$group}[{$index}]");
+        }
+
+        return $results;
+    }
 }
 
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    HostAcceptanceCompare::main($argv);
+$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
+if (is_string($script) && realpath($script) === __FILE__) {
+    HostAcceptanceCompare::main($argv ?? []);
 }

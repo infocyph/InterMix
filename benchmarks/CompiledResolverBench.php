@@ -9,12 +9,10 @@ use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use PhpBench\Attributes\AfterMethods;
-use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
 
-#[BeforeMethods('setUp')]
 #[AfterMethods('tearDown')]
 #[Iterations(7)]
 #[Warmup(1)]
@@ -30,13 +28,19 @@ final class CompiledResolverBench
 
     private Container $hotRuntime;
 
-    private mixed $sink;
+    private mixed $sink = null;
 
     private string $validatedDigest;
 
-    public function setUp(): void
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    public function __construct()
     {
-        $this->artifact = sys_get_temp_dir() . '/intermix-compiled-resolver-bench-' . getmypid() . '.php';
+        $this->artifact = sys_get_temp_dir() . '/intermix-compiled-resolver-bench-' . (string) getmypid() . '.php';
         $source = $this->builder('source', 100);
         $report = $source->compile($this->artifact);
         $this->validatedDigest = $report['digest'];
@@ -51,27 +55,40 @@ final class CompiledResolverBench
         $this->compiledRuntime->get('compiled.root.0');
 
         $this->hotRuntime = ContainerBuilder::create($this->alias('hot-runtime'))
-            ->autowire(CompiledBenchLeaf::class, CompiledBenchLeaf::class)
-            ->autowire('hot.singleton', CompiledBenchRoot::class)
-            ->autowire('hot.scoped', CompiledBenchRoot::class, lifetime: LifetimeEnum::Scoped)
+            ->autowire(CompiledResolverBenchLeaf::class, CompiledResolverBenchLeaf::class)
+            ->autowire('hot.singleton', CompiledResolverBenchRoot::class)
+            ->autowire('hot.scoped', CompiledResolverBenchRoot::class, lifetime: LifetimeEnum::Scoped)
             ->build();
         $this->hotRuntime->get('hot.singleton');
     }
 
     public function tearDown(): void
     {
+        // Release retained service graphs before removing their build artifacts.
+        if (is_object($this->sink) || is_array($this->sink)) {
+            $this->sink = null;
+        }
         foreach ([
             $this->artifact,
             $this->artifact . '.meta.json',
             $this->artifact . '.runtime',
             $this->artifact . '.runtime.meta.json',
         ] as $file) {
-            if (is_file($file)) {
+            if (is_link($file) || is_file($file)) {
                 unlink($file);
             }
         }
+        foreach ([$this->artifact, $this->artifact . '.runtime'] as $path) {
+            $this->removeBuildDirectory($path . '.builds');
+        }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     #[Revs(5)]
     public function benchCacheGeneration(): void
     {
@@ -79,12 +96,22 @@ final class CompiledResolverBench
         $this->sink = $builder->compile($this->artifact);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     */
     #[Revs(100)]
     public function benchCompiledBoot(): void
     {
         $this->sink = $this->builder('compiled-boot', 100)->production($this->artifact);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     */
     #[Revs(100)]
     public function benchCompiledFirstResolution(): void
     {
@@ -98,24 +125,43 @@ final class CompiledResolverBench
         $this->sink = $this->compiledRuntime->get('compiled.root.0');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[Revs(100)]
     public function benchContainerConstruction(): void
     {
         $this->sink = ContainerBuilder::create($this->alias('construction'))->build();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[Revs(100)]
     public function benchDynamicBoot(): void
     {
         $this->sink = $this->builder('dynamic-boot', 100)->build();
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchDynamicFirstResolution(): void
     {
         $this->sink = $this->builder('dynamic-first', 100)->build()->get('compiled.root.0');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchDynamicTransientResolution(): void
     {
@@ -128,6 +174,11 @@ final class CompiledResolverBench
         $this->sink = $this->hotRuntime->has('hot.singleton');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     */
     #[Revs(100)]
     public function benchPrevalidatedCompiledBoot(): void
     {
@@ -135,6 +186,11 @@ final class CompiledResolverBench
             ->productionPrevalidated($this->artifact, $this->validatedDigest);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     */
     #[Revs(100)]
     public function benchPrevalidatedCompiledFirstResolution(): void
     {
@@ -143,15 +199,21 @@ final class CompiledResolverBench
         $this->sink = $runtime->get('compiled.root.0');
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchScopedHotPath(): void
     {
         $this->sink = $this->hotRuntime->withinScope(
             'benchmark-' . (++$this->containerCounter),
-            static fn(Container $active): object => $active->get('hot.scoped'),
+            static fn(Container $active): mixed => $active->get('hot.scoped'),
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchScopeEnterLeave(): void
     {
@@ -161,6 +223,11 @@ final class CompiledResolverBench
         );
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchSingletonHotPath(): void
     {
@@ -172,25 +239,56 @@ final class CompiledResolverBench
         return '__compiled_bench_' . $purpose . '_' . (++$this->containerCounter);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function builder(string $purpose, int $roots): ContainerBuilder
     {
         $builder = ContainerBuilder::create($this->alias($purpose))
-            ->autowire(CompiledBenchLeaf::class, CompiledBenchLeaf::class);
+            ->autowire(CompiledResolverBenchLeaf::class, CompiledResolverBenchLeaf::class);
         for ($index = 0; $index < $roots; ++$index) {
             $builder->autowire(
                 "compiled.root.$index",
-                CompiledBenchRoot::class,
+                CompiledResolverBenchRoot::class,
                 lifetime: LifetimeEnum::Transient,
             );
         }
 
         return $builder;
     }
+
+    private function removeBuildDirectory(string $root): void
+    {
+        if (!is_dir($root) || is_link($root)) {
+            return;
+        }
+
+        $builds = glob($root . '/*', GLOB_ONLYDIR);
+        foreach ($builds === false ? [] : $builds as $build) {
+            if (is_link($build)) {
+                continue;
+            }
+
+            $this->removeBuildFiles($build);
+            rmdir($build);
+        }
+        rmdir($root);
+    }
+
+    private function removeBuildFiles(string $build): void
+    {
+        foreach (['runtime.php', 'manifest.json'] as $name) {
+            $file = $build . DIRECTORY_SEPARATOR . $name;
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+    }
 }
 
-final class CompiledBenchLeaf {}
+final class CompiledResolverBenchLeaf {}
 
-final readonly class CompiledBenchRoot
+final readonly class CompiledResolverBenchRoot
 {
-    public function __construct(public CompiledBenchLeaf $leaf) {}
+    public function __construct(public CompiledResolverBenchLeaf $leaf) {}
 }

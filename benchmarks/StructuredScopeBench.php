@@ -10,19 +10,25 @@ use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\ScopeContext;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
 
+#[AfterMethods('verifyResult')]
 #[Iterations(5)]
 #[Warmup(1)]
 final class StructuredScopeBench
 {
-    private mixed $sink;
+    private mixed $sink = null;
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchCompiledAttachedResolved(): void
     {
+        /** @var ProductionContainer|null $container */
         static $container;
         $container ??= $this->newCompiled('attached');
         $this->sink = $container->withinScope(
@@ -32,18 +38,30 @@ final class StructuredScopeBench
                 $context = $owner->captureScopeContext();
                 $fiber = new Fiber(static fn(): object => $owner->withinScopeContext(
                     $context,
-                    static fn(ProductionContainer $active): object => $active->get('leaf'),
+                    static function (ProductionContainer $active): object {
+                        /** @var StructuredScopeBenchLeaf $leaf */
+                        $leaf = $active->get('leaf');
+
+                        return $leaf;
+                    },
                 ));
                 $fiber->start();
 
-                return $fiber->getReturn();
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $fiber->getReturn();
+
+                return $leaf;
             },
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchDynamicAttachedNestedRoundTrip(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->newDynamic('attached-nested');
         $this->sink = $container->withinScope(
@@ -55,19 +73,31 @@ final class StructuredScopeBench
                     $context,
                     static fn(Container $active): object => $active->withinScope(
                         'nested',
-                        static fn(Container $nested): object => $nested->get('leaf'),
+                        static function (Container $nested): object {
+                            /** @var StructuredScopeBenchLeaf $leaf */
+                            $leaf = $nested->get('leaf');
+
+                            return $leaf;
+                        },
                     ),
                 ));
                 $fiber->start();
 
-                return $fiber->getReturn();
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $fiber->getReturn();
+
+                return $leaf;
             },
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchDynamicAttachedResolved(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->newDynamic('attached');
         $this->sink = $container->withinScope(
@@ -77,18 +107,30 @@ final class StructuredScopeBench
                 $context = $owner->captureScopeContext();
                 $fiber = new Fiber(static fn(): object => $owner->withinScopeContext(
                     $context,
-                    static fn(Container $active): object => $active->get('leaf'),
+                    static function (Container $active): object {
+                        /** @var StructuredScopeBenchLeaf $leaf */
+                        $leaf = $active->get('leaf');
+
+                        return $leaf;
+                    },
                 ));
                 $fiber->start();
 
-                return $fiber->getReturn();
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $fiber->getReturn();
+
+                return $leaf;
             },
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(200)]
     public function benchDynamicCaptureContext(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->newDynamic('capture');
         $this->sink = $container->withinScope(
@@ -100,37 +142,74 @@ final class StructuredScopeBench
     #[Revs(100)]
     public function benchFiberIsolatedScopeRoundTrip(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->newDynamic('fiber-isolated');
 
         $fiber = new Fiber(
             static fn(): object => $container->withinScope(
                 'request',
-                static fn(Container $active): object => $active->get('leaf'),
+                static function (Container $active): object {
+                    /** @var StructuredScopeBenchLeaf $leaf */
+                    $leaf = $active->get('leaf');
+
+                    return $leaf;
+                },
             ),
         );
         $fiber->start();
         $this->sink = $fiber->getReturn();
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchSequentialCompiledResolved(): void
     {
         $this->sink = $this->sequentialCompiled()->withinScope(
             'request',
-            static fn(ProductionContainer $active): object => $active->get('leaf'),
+            static function (ProductionContainer $active): object {
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $active->get('leaf');
+
+                return $leaf;
+            },
         );
     }
 
+    /**
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchSequentialDynamicResolved(): void
     {
         $this->sink = $this->sequentialDynamic()->withinScope(
             'request',
-            static fn(Container $active): object => $active->get('leaf'),
+            static function (Container $active): object {
+                /** @var StructuredScopeBenchLeaf $leaf */
+                $leaf = $active->get('leaf');
+
+                return $leaf;
+            },
         );
     }
 
+    /** @throws \RuntimeException */
+    public function verifyResult(): void
+    {
+        if (!$this->sink instanceof StructuredScopeBenchLeaf && !$this->sink instanceof ScopeContext) {
+            throw new \RuntimeException('Benchmark did not produce the expected result.');
+        }
+        $this->sink = null;
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     private function newCompiled(string $purpose): ProductionContainer
     {
         $builder = ContainerBuilder::create('__structured_scope_bench_compiled_' . $purpose . '_' . bin2hex(random_bytes(4)));
@@ -148,6 +227,10 @@ final class StructuredScopeBench
         return $builder->production($path);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     private function newDynamic(string $purpose): Container
     {
         return ContainerBuilder::create(
@@ -157,6 +240,12 @@ final class StructuredScopeBench
             ->build();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     */
     private function sequentialCompiled(): ProductionContainer
     {
         static $container;
@@ -167,6 +256,10 @@ final class StructuredScopeBench
         return $container;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     private function sequentialDynamic(): Container
     {
         static $container;

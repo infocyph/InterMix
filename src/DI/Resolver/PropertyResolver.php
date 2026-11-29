@@ -14,11 +14,10 @@ use ReflectionException;
 use ReflectionNamedType;
 use ReflectionProperty;
 
-class PropertyResolver
+/** @internal */
+final class PropertyResolver
 {
     private const int PROPERTY_PLAN_CACHE_LIMIT = 1024;
-
-    private ClassResolver $classResolver;
 
     /** @var array<string, array{properties: list<ReflectionProperty>, attributed: bool}> */
     private array $propertyPlanCache = [];
@@ -28,6 +27,7 @@ class PropertyResolver
      */
     public function __construct(
         private readonly Repository $repository,
+        private readonly ClassResolver $classResolver,
     ) {}
 
     /**
@@ -36,6 +36,8 @@ class PropertyResolver
      * @param ReflectionClass<object> $class
      * @param array<string, mixed> $overrides
      * @throws ContainerException|ReflectionException|InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     public function resolve(ReflectionClass $class, object $instance, array $overrides = []): void
     {
@@ -60,6 +62,11 @@ class PropertyResolver
      *
      * @param array<string, mixed> $registered
      * @internal
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function resolveProperty(
         ReflectionProperty $property,
@@ -82,14 +89,6 @@ class PropertyResolver
         if ($value !== AttributeResolution::Unresolved) {
             $property->setValue($property->isStatic() ? null : $instance, $value);
         }
-    }
-
-    /**
-     * Complete the resolver wiring used to construct property injection dependencies.
-     */
-    public function setClassResolverInstance(ClassResolver $classResolver): void
-    {
-        $this->classResolver = $classResolver;
     }
 
     /**
@@ -167,7 +166,11 @@ class PropertyResolver
         return false;
     }
 
-    /** @throws ContainerException|ReflectionException|InvalidArgumentException */
+    /**
+     * @throws ContainerException|ReflectionException|InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
+     */
     private function resolveAttributedValue(ReflectionProperty $property): mixed
     {
         $inject = $property->getAttributes(Inject::class)[0] ?? null;
@@ -195,7 +198,11 @@ class PropertyResolver
         return AttributeResolution::Unresolved;
     }
 
-    /** @throws ContainerException|ReflectionException|InvalidArgumentException */
+    /**
+     * @throws ContainerException|ReflectionException|InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
+     */
     private function resolveWithoutArgument(ReflectionProperty $property): mixed
     {
         $type = $property->getType();

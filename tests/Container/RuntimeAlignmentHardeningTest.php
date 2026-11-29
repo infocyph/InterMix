@@ -2,12 +2,18 @@
 
 declare(strict_types=1);
 
-use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+namespace Infocyph\InterMix\Tests\Container;
+
+use Fiber;
 use Infocyph\InterMix\DI\ContainerBuilder;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Internal\ExecutionContext;
+use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use RuntimeException;
+use stdClass;
 
 final class RuntimeAlignmentCompiledLeaf {}
 
@@ -38,13 +44,17 @@ it('keeps live Fiber carrier identities distinct', function () {
 
     for ($i = 0; $i < 64; ++$i) {
         $fiber = new Fiber(static function (): void {
-            Fiber::suspend(ExecutionContext::id());
+            expect(Fiber::suspend(ExecutionContext::id()))->toBeNull();
         });
-        $ids[] = $fiber->start();
+        $id = $fiber->start();
+        if (!is_string($id)) {
+            throw new RuntimeException('Expected a Fiber carrier identity.');
+        }
+        $ids[] = $id;
         $fibers[] = $fiber;
     }
 
-    expect(array_filter($ids, is_string(...)))->toHaveCount(64)
+    expect($ids)->toHaveCount(64)
         ->and(array_unique($ids))->toHaveCount(64);
 
     foreach ($fibers as $fiber) {
@@ -101,15 +111,19 @@ it('preserves compiled and fallback scoped identity after builder finalization',
         expect(fn() => $builder->value('late.value', 'blocked'))
             ->toThrow(ContainerException::class, 'ContainerBuilder is finalized');
 
-        $fiber = new Fiber(static fn(): array => $runtime->withinScopeContext(
+        $fiber = new Fiber(static fn(): mixed => $runtime->withinScopeContext(
             $context,
-            static fn($active): array => [
+            static fn(RuntimeContainerInterface $active): array => [
                 $active->get('compiled'),
                 $active->get('dynamic'),
             ],
         ));
         $fiber->start();
-        [$childCompiled, $childDynamic] = $fiber->getReturn();
+        $result = $fiber->getReturn();
+        if (!is_array($result) || !array_is_list($result) || count($result) !== 2) {
+            throw new RuntimeException('Expected both child scope results.');
+        }
+        [$childCompiled, $childDynamic] = $result;
 
         expect($childCompiled)->toBe($compiled)
             ->and($childDynamic)->toBe($dynamic);
@@ -126,7 +140,7 @@ it('rejects dynamic configuration mutation from a foreign carrier while its scop
 
     $fiber = new Fiber(static function () use ($container): void {
         testEnterScope($container, 'request');
-        Fiber::suspend();
+        expect(Fiber::suspend())->toBeNull();
         testLeaveScope($container);
     });
     $fiber->start();
@@ -155,11 +169,11 @@ it('keeps a finalized compiled graph immutable while a propagated child is attac
         testEnterScope($runtime, 'request');
         $context = $runtime->captureScopeContext();
 
-        $child = new Fiber(static fn(): RuntimeAlignmentCompiledLeaf => $runtime->withinScopeContext(
+        $child = new Fiber(static fn(): mixed => $runtime->withinScopeContext(
             $context,
-            static function ($active): RuntimeAlignmentCompiledLeaf {
-                $leaf = $active->get('compiled');
-                Fiber::suspend();
+            static function (RuntimeContainerInterface $active): RuntimeAlignmentCompiledLeaf {
+                $leaf = testRequireInstance($active->get('compiled'), RuntimeAlignmentCompiledLeaf::class);
+                expect(Fiber::suspend())->toBeNull();
 
                 return $leaf;
             },
@@ -201,15 +215,45 @@ it('keeps dynamic singleton factories behind the runtime captive-dependency guar
         ->input(RuntimeAlignmentScopedInput::class)
         ->factory(
             'dynamic.singleton',
-            static fn($container) => $container->get(RuntimeAlignmentScopedInput::class),
+            static fn(RuntimeContainerInterface $container): mixed => $container->get(RuntimeAlignmentScopedInput::class),
             LifetimeEnum::Singleton,
         );
 
     $runtime = $builder->build();
 
-    expect(fn() => $runtime->withinScope(
+    expect(fn(): mixed => $runtime->withinScope(
         'request',
-        static fn($active) => $active->get('dynamic.singleton'),
+        static fn(RuntimeContainerInterface $active): mixed => $active->get('dynamic.singleton'),
         [RuntimeAlignmentScopedInput::class => new RuntimeAlignmentScopedInput()],
     ))->toThrow(ContainerException::class, 'cannot capture scoped entry');
+});
+
+it('isolates legacy repository scope mutation from a sequential owner', function (): void {
+    $container = ContainerBuilder::create()
+        ->autowire('leaf', RuntimeAlignmentCompiledLeaf::class, lifetime: LifetimeEnum::Scoped)
+        ->build();
+    $repository = ContainerAccess::repository($container);
+
+    $container->withinScope('request', static function (RuntimeContainerInterface $active) use ($repository): void {
+        $owner = testRequireInstance($active->get('leaf'), RuntimeAlignmentCompiledLeaf::class);
+        $fiber = new Fiber(static function () use ($active, $repository): void {
+            $repository->resetScope();
+            expect($repository->getScope())->toBe('root');
+
+            $local = new RuntimeAlignmentCompiledLeaf();
+            $repository->setResolvedScoped('request', 'leaf', $local);
+            $repository->setScope('request');
+            expect($active->get('leaf'))->toBe($local);
+            $repository->resetScope();
+
+            $repository->setScope('independent');
+            expect($repository->getScope())->toBe('independent');
+            $repository->resetScope();
+            expect($repository->getScope())->toBe('root');
+        });
+        $fiber->start();
+
+        expect($repository->getScope())->toBe('request')
+            ->and($active->get('leaf'))->toBe($owner);
+    });
 });

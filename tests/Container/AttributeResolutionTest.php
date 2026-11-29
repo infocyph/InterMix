@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
-use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\RuntimeContainerInterface;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+namespace Infocyph\InterMix\Tests\Container;
+
+use Attribute;
 use Infocyph\InterMix\DI\Attribute\AttributeResolverInterface;
 use Infocyph\InterMix\DI\Attribute\Inject;
+use Infocyph\InterMix\DI\Container;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
+use Infocyph\InterMix\DI\RuntimeContainerInterface;
+use Infocyph\InterMix\Tests\Fixture\DummyLogger;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttr;
 use Infocyph\InterMix\Tests\Fixture\ExampleAttrResolver;
 use Infocyph\InterMix\Tests\Fixture\LogicOnlyAttr;
@@ -16,24 +20,26 @@ use Infocyph\InterMix\Tests\Fixture\MethodAttr;
 use Infocyph\InterMix\Tests\Fixture\MethodAttrResolver;
 use Infocyph\InterMix\Tests\Fixture\MethodTarget;
 use Infocyph\InterMix\Tests\Fixture\MixedAttributeExample;
+use Reflector;
 
 uses()->group('di', 'attribute');
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class NullInjection {}
+final class NullInjection {}
 
-class NullInjectionResolver implements AttributeResolverInterface
+final class NullInjectionResolver implements AttributeResolverInterface
 {
+    #[\Override]
     public function resolve(object $attributeInstance, Reflector $target, RuntimeContainerInterface $container): mixed
     {
         return null;
     }
 }
 
-class NullableAttributeTarget
+final class NullableAttributeTarget
 {
     #[NullInjection]
-    public ?string $value;
+    public ?string $value = 'not injected';
 }
 
 beforeEach(function () {
@@ -55,7 +61,7 @@ it('resolves built-in and custom attributes', function () {
     );
 
     $c->definitions()->bind('name', 'hello');
-    $instance = $c->get(MixedAttributeExample::class);
+    $instance = testRequireInstance($c->get(MixedAttributeExample::class), MixedAttributeExample::class);
 
     expect($instance->name)
         ->toBe('hello')
@@ -93,7 +99,7 @@ it('supports method parameter attribute injection', function () {
     );
 
     /* 5️⃣  Resolve — constructor + send() are executed */
-    $target = $c->get(MethodTarget::class);
+    $target = testRequireInstance($c->get(MethodTarget::class), MethodTarget::class);
 
     /* 6️⃣  Assert the merged result from:
             - user arg  ('override' => 'FOO')
@@ -117,9 +123,11 @@ it('supports logic-only custom attribute', function () {
         propertyAttributes: true,
     );
 
-    // Expect no failure (resolved, no injection)
-    $instance = $c->get(LogicOnlyTarget::class);
-    expect($instance)->toBeInstanceOf(LogicOnlyTarget::class);
+    $logger = new DummyLogger();
+    $c->definitions()->bind(DummyLogger::class, $logger);
+    $instance = testRequireInstance($c->get(LogicOnlyTarget::class), LogicOnlyTarget::class);
+    expect($instance->value)->toBe('unchanged')
+        ->and($logger->records)->toBe(['debug: value']);
 });
 
 it('returns the first positional Inject method argument when requested explicitly', function () {
@@ -135,7 +143,7 @@ it('treats null as a resolved custom attribute value', function () {
     );
     $this->container->options()->setOptions(propertyAttributes: true);
 
-    $target = $this->container->get(NullableAttributeTarget::class);
+    $target = testRequireInstance($this->container->get(NullableAttributeTarget::class), NullableAttributeTarget::class);
 
     expect($target->value)->toBeNull();
 });

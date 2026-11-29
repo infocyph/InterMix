@@ -2,11 +2,19 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
+use Fiber;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use ReflectionClass;
+use ReflectionProperty;
+use RuntimeException;
+use stdClass;
+use WeakReference;
 
 final class StructuredStressScopedLeaf {}
 
@@ -26,6 +34,11 @@ function removeStructuredStressArtifact(string $path): void
 
 /**
  * @param Container|ProductionContainer $container
+ * @throws \Exception
+ * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
  */
 function exercisePersistentAttachedScopeChurn(object $container, int $iterations): void
 {
@@ -43,7 +56,7 @@ function exercisePersistentAttachedScopeChurn(object $container, int $iterations
         $context = $container->captureScopeContext();
         $fiber = new Fiber(static fn(): array => $container->withinScopeContext(
             $context,
-            static function (Container|ProductionContainer $active) use ($seed): array {
+            static function (Container|ProductionContainer $active): array {
                 $shared = $active->get('leaf');
                 $resolvedSeed = $active->get('request.seed');
                 testEnterScope($active, 'child');
@@ -58,7 +71,11 @@ function exercisePersistentAttachedScopeChurn(object $container, int $iterations
             },
         ));
         $fiber->start();
-        [$shared, $child, $resolvedSeed] = $fiber->getReturn();
+        $result = $fiber->getReturn();
+        if (!is_array($result) || !array_is_list($result) || count($result) !== 3) {
+            throw new RuntimeException('Expected shared, child and seeded scope values.');
+        }
+        [$shared, $child, $resolvedSeed] = $result;
 
         expect($shared)->toBe($parent)
             ->and($child)->not->toBe($parent)
@@ -70,6 +87,11 @@ function exercisePersistentAttachedScopeChurn(object $container, int $iterations
     }
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \RuntimeException
+ * @throws \ReflectionException
+ */
 function exerciseMeasuredStructuredScopeChurn(Container $container, int $iterations): void
 {
     for ($iteration = 0; $iteration < $iterations; ++$iteration) {
@@ -77,7 +99,7 @@ function exerciseMeasuredStructuredScopeChurn(Container $container, int $iterati
         $context = $container->captureScopeContext();
         $fiber = new Fiber(static fn(): object => $container->withinScopeContext(
             $context,
-            static fn(Container $active): object => $active->get('leaf'),
+            static fn(Container $active): object => testRequireInstance($active->get('leaf'), StructuredStressScopedLeaf::class),
         ));
         $fiber->start();
         $resolved = $fiber->getReturn();
@@ -142,16 +164,18 @@ it('cleans nested attached frames after repeated child exceptions', function ():
         testEnterScope($container, 'request');
         $parent = $container->get('leaf');
         $context = $container->captureScopeContext();
-        $fiber = new Fiber(static fn() => $container->withinScopeContext(
-            $context,
-            static function (Container $active): never {
-                testEnterScope($active, 'nested');
-                $active->get('leaf');
-                throw new RuntimeException('expected-child-failure');
-            },
-        ));
+        $fiber = new Fiber(static function () use ($container, $context): void {
+            $container->withinScopeContext(
+                $context,
+                static function (Container $active): never {
+                    testEnterScope($active, 'nested');
+                    $active->get('leaf');
+                    throw new RuntimeException('expected-child-failure');
+                },
+            );
+        });
 
-        expect(fn() => $fiber->start())->toThrow(RuntimeException::class, 'expected-child-failure')
+        expect(fn(): mixed => $fiber->start())->toThrow(RuntimeException::class, 'expected-child-failure')
             ->and($container->get('leaf'))->toBe($parent);
 
         testLeaveScope($container);
@@ -188,7 +212,7 @@ it('stabilizes memory and releases carrier and logical scope bookkeeping after p
     $scopeProperty = new ReflectionProperty($context, 'scope');
     $logicalScope = $scopeProperty->getValue($context);
     $contextReference = WeakReference::create($context);
-    $scopeReference = WeakReference::create($logicalScope);
+    $scopeReference = WeakReference::create(testRequireInstance($logicalScope, \Infocyph\InterMix\DI\Internal\LogicalScopeState::class));
     testLeaveScope($container);
     unset($logicalScope, $context);
     gc_collect_cycles();

@@ -31,7 +31,7 @@ final class BoundedValueInspector
         return self::inspect($value, 0, $visited, $activeReferences, $maxDepth, $maxValues);
     }
 
-    /** @param array<string, true> $activeReferences */
+    /** @param array<string, bool> $activeReferences */
     private static function inspect(
         mixed $value,
         int $depth,
@@ -52,7 +52,7 @@ final class BoundedValueInspector
 
         return array_all(
             $value,
-            function (mixed $item, int|string $key) use (
+            static function (mixed $item, int|string $key) use (
                 $value,
                 $depth,
                 &$visited,
@@ -76,7 +76,7 @@ final class BoundedValueInspector
 
     /**
      * @param array<array-key, mixed> $container
-     * @param array<string, true> $activeReferences
+     * @param array<string, bool> $activeReferences
      */
     private static function inspectElement(
         array $container,

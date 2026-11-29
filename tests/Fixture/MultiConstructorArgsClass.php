@@ -7,7 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 /**
  * Tests multiple constructor args (scalar, interface optional).
  */
-class MultiConstructorArgsClass
+final class MultiConstructorArgsClass
 {
     public function __construct(
         public string $name,

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\TraceLevelEnum;
@@ -36,7 +38,7 @@ it('activates the property-resource flag on late property registration', functio
     );
     $repository = $container->getRepository();
 
-    $before = $container->get(PropertyFastPathSubject::class);
+    $before = testRequireInstance($container->get(PropertyFastPathSubject::class), PropertyFastPathSubject::class);
     expect($repository->hasPropertyResources())->toBeFalse()
         ->and($before->value)->toBe('initial');
 
@@ -45,7 +47,7 @@ it('activates the property-resource flag on late property registration', functio
         ['value' => 'registered'],
     );
 
-    $after = $container->get(PropertyFastPathSubject::class);
+    $after = testRequireInstance($container->get(PropertyFastPathSubject::class), PropertyFastPathSubject::class);
     expect($repository->hasPropertyResources())->toBeTrue()
         ->and($after->value)->toBe('registered');
 })->with([false, true]);

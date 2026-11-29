@@ -87,6 +87,16 @@ final class ExecutionContext
         return $prefix . $id;
     }
 
+    /** Whether the process supports native coroutine identity resolution. */
+    public static function nativeCoroutinesAvailable(): bool
+    {
+        if (!self::$coroutineResolverInitialized) {
+            self::initializeCoroutineResolver();
+        }
+
+        return self::$coroutineIdResolver !== null;
+    }
+
     private static function initializeCoroutineResolver(): void
     {
         self::$coroutineResolverInitialized = true;

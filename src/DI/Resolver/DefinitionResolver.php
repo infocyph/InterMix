@@ -44,6 +44,7 @@ class DefinitionResolver
      * Resolve a recipe with ancestry tracking and normal resolution-hook dispatch.
      *
      * @throws ContainerException|InvalidArgumentException|ReflectionException
+     * @throws \Throwable
      */
     public function resolve(string $name): mixed
     {
@@ -52,6 +53,10 @@ class DefinitionResolver
 
     /**
      * Resolve an eligible value without dispatching runtime resolution hooks.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function resolveForDefinitionCacheWarmup(string $name): mixed
     {
@@ -112,6 +117,10 @@ class DefinitionResolver
      * Runtime lifetime ownership lives in InvocationManager::get(). This layer
      * only decides whether a safe singleton value may use the optional external
      * definition cache; it no longer maintains a second in-process singleton map.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
      */
     private function getFromCacheOrResolve(string $name, bool $skipExternalCache = false): mixed
     {
@@ -125,6 +134,9 @@ class DefinitionResolver
         return $this->resolveSingletonDefinition($name);
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function ignoreDefinitionCacheFailure(Throwable $failure): void
     {
         if (!$this->repository->isDefinitionCacheFailOpen()) {
@@ -132,6 +144,9 @@ class DefinitionResolver
         }
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function persistDefinition(
         CacheItemPoolInterface $cache,
         CacheItemInterface $item,
@@ -147,7 +162,10 @@ class DefinitionResolver
         }
     }
 
-    /** @return array{CacheItemInterface, bool, mixed} */
+    /**
+     * @return array{CacheItemInterface, bool, mixed}
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     private function readCachedDefinition(CacheItemPoolInterface $cache, string $key): array
     {
         $item = $cache->getItem($key);
@@ -158,6 +176,11 @@ class DefinitionResolver
         return [$item, $hit, $value];
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function resolveAliasDefinition(string $name, AliasDefinition $definition): mixed
     {
         if ($this->repository->isTracingEnabled()) {
@@ -167,7 +190,15 @@ class DefinitionResolver
         return $this->repository->container()->get($definition->target);
     }
 
-    /** @param array<int, mixed> $definition */
+    /**
+     * @param array<int, mixed> $definition
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
     private function resolveArrayDefinition(array $definition): mixed
     {
         [$classResolver] = $this->resolvers();
@@ -186,7 +217,15 @@ class DefinitionResolver
         return $method !== null ? $resolved->returned : $resolved->instance;
     }
 
-    /** @param array<int|string, mixed> $definition */
+    /**
+     * @param array<int|string, mixed> $definition
+     * @throws \ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
+     */
     private function resolveArrayDefinitionTracked(string $name, array $definition): mixed
     {
         $class = $definition[0] ?? null;
@@ -197,23 +236,40 @@ class DefinitionResolver
         return $this->resolveArrayDefinition(array_values($definition));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
     private function resolveAutowireDefinition(
         string $name,
         AutowireDefinition $definition,
     ): mixed {
         [$classResolver] = $this->resolvers();
+        $class = $this->repository->getEnvConcrete($name) ?? $definition->class;
         if ($this->repository->isTracingEnabled()) {
-            $this->repository->tracer()->recordDependency($name, $definition->class, 'definition-class');
+            $this->repository->tracer()->recordDependency($name, $class, 'definition-class');
         }
 
         return $classResolver->resolve(
-            ReflectionResource::getClassReflection($definition->class),
+            ReflectionResource::getClassReflection($class),
             make: true,
             constructorParameters: $definition->arguments,
             propertyParameters: $definition->properties,
         )->instance;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
     private function resolveClassDefinition(string $name, string $definition): mixed
     {
         [$classResolver] = $this->resolvers();
@@ -227,6 +283,13 @@ class DefinitionResolver
         )->instance;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
     private function resolveClosure(Closure $definition): mixed
     {
         [, $parameterResolver] = $this->resolvers();
@@ -250,6 +313,12 @@ class DefinitionResolver
         return [$classResolver, $parameterResolver];
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     private function resolveSingletonDefinition(string $name): mixed
     {
         $definitionCache = $this->repository->getDefinitionCache();
@@ -278,6 +347,12 @@ class DefinitionResolver
         return $value;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     private function resolveTracked(string $name, bool $skipExternalCache): mixed
     {
         $context = $this->beginResolutionEntry(

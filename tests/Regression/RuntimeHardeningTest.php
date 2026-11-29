@@ -2,16 +2,19 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
 use Fiber;
 use Infocyph\CacheLayer\Cache\Cache;
 use Infocyph\InterMix\DI\Container;
-use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\BoundedValueInspector;
+use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\ExecutionContext;
 use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use InvalidArgumentException;
+use RuntimeException;
 use stdClass;
 use WeakReference;
 
@@ -19,7 +22,7 @@ final class RuntimeHardeningSuspendingDependency
 {
     public function __construct()
     {
-        Fiber::suspend('dependency');
+        expect(Fiber::suspend('dependency'))->toBeNull();
     }
 }
 
@@ -32,7 +35,7 @@ it('isolates definition and class construction ancestry between independent fibe
         LifetimeEnum::Transient,
     );
 
-    $resolve = static fn(): RuntimeHardeningSuspendingDependency => $container->get('service');
+    $resolve = static fn(): RuntimeHardeningSuspendingDependency => testRequireInstance($container->get('service'), RuntimeHardeningSuspendingDependency::class);
     $first = new Fiber($resolve);
     $second = new Fiber($resolve);
 
@@ -51,11 +54,11 @@ it('still rejects a real same-carrier definition cycle', function (): void {
     $container = new ConfigurationContainer('p1.cycle');
     $container->bind(
         'cycle',
-        static fn() => $container->get('cycle'),
+        static fn(): mixed => $container->get('cycle'),
         LifetimeEnum::Transient,
     );
 
-    expect(fn() => $container->get('cycle'))
+    expect(fn(): mixed => $container->get('cycle'))
         ->toThrow(ContainerException::class, "Circular dependency for definition 'cycle'.");
 });
 
@@ -64,17 +67,17 @@ it('fails fast when another carrier is constructing the same singleton', functio
     $container->bindFactory(
         'singleton',
         static function (): object {
-            Fiber::suspend('singleton');
+            expect(Fiber::suspend('singleton'))->toBeNull();
 
             return new stdClass();
         },
     );
 
-    $first = new Fiber(static fn(): object => $container->get('singleton'));
-    $second = new Fiber(static fn(): object => $container->get('singleton'));
+    $first = new Fiber(static fn(): object => testRequireInstance($container->get('singleton'), stdClass::class));
+    $second = new Fiber(static fn(): object => testRequireInstance($container->get('singleton'), stdClass::class));
 
     expect($first->start())->toBe('singleton')
-        ->and(fn() => $second->start())->toThrow(
+        ->and(fn(): mixed => $second->start())->toThrow(
             ContainerException::class,
             "Singleton service 'singleton' is already being constructed by another execution carrier.",
         );
@@ -103,8 +106,8 @@ it('does not retain the final completed fiber through the carrier fast path', fu
     ExecutionContext::id();
     gc_collect_cycles();
 
+    $payloadReference = testRequireInstance($payloadReference, WeakReference::class);
     expect($fiberReference->get())->toBeNull()
-        ->and($payloadReference)->toBeInstanceOf(WeakReference::class)
         ->and($payloadReference->get())->toBeNull();
 });
 
@@ -122,8 +125,10 @@ it('rejects cyclic cache values without changing the in-process result', functio
     $resolved = $container->get('value');
     $key = $container->getRepository()->makeDefinitionCacheKey('value');
 
-    expect($resolved)->toBeArray()
-        ->and(array_key_exists('self', $resolved))->toBeTrue()
+    if (!is_array($resolved)) {
+        throw new RuntimeException('Expected the cyclic in-process cache result.');
+    }
+    expect(array_key_exists('self', $resolved))->toBeTrue()
         ->and($cache->hasItem($key))->toBeFalse();
 });
 

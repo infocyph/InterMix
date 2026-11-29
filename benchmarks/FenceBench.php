@@ -31,18 +31,33 @@ final class FenceBench
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     #[BeforeMethods('setUpMultiExistingKeyHotPath')]
     public function benchMultiExistingKeyHotPath(): void
     {
         FenceBenchMulti::instance('existing');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     #[BeforeMethods('setUpMultiNewKeyPath')]
     public function benchMultiNewKeyCreationPath(): void
     {
         FenceBenchMulti::instance('new-' . (++$this->newKeyCounter));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     #[BeforeMethods('setUpRequirementCreationPath')]
     public function benchRequirementCreationPath(): void
     {
@@ -52,6 +67,11 @@ final class FenceBench
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     #[BeforeMethods('setUpRequirementHitPath')]
     public function benchRequirementHitPath(): void
     {
@@ -61,12 +81,22 @@ final class FenceBench
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     #[BeforeMethods('setUpSingleHotPath')]
     public function benchSingleInstanceHotPath(): void
     {
         FenceBenchSingle::instance();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     public function setUpLimitExceededPath(): void
     {
         FenceBenchLimit::clearInstances();
@@ -74,6 +104,11 @@ final class FenceBench
         FenceBenchLimit::instance('seed');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     public function setUpMultiExistingKeyHotPath(): void
     {
         FenceBenchMulti::clearInstances();
@@ -92,12 +127,22 @@ final class FenceBench
         FenceBenchMulti::clearInstances();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     public function setUpRequirementHitPath(): void
     {
         FenceBenchMulti::clearInstances();
         FenceBenchMulti::instance('required-hit');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\LimitExceededException
+     * @throws \Infocyph\InterMix\Exceptions\RequirementException
+     * @throws \InvalidArgumentException
+     */
     public function setUpSingleHotPath(): void
     {
         FenceBenchSingle::clearInstances();

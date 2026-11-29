@@ -18,6 +18,7 @@ final class PreloadGenerator
      * deployment-path-specific; discovery does not traverse the whole graph.
      *
      * @throws ReflectionException
+     * @throws \RuntimeException
      */
     public function generate(Container $container, string $filePath): void
     {
@@ -25,8 +26,12 @@ final class PreloadGenerator
 
         $classes = array_keys($repo->getClassResource());
 
-        foreach ($repo->getFunctionReference() as $def) {
-            if (is_string($def) && class_exists($def)) {
+        foreach ($repo->getFunctionReference() as $id => $def) {
+            if ($def instanceof AutowireDefinition) {
+                $classes[] = $repo->getEnvConcrete((string) $id) ?? $def->class;
+            } elseif ($def instanceof FactoryDefinition) {
+                $classes[] = $def->class;
+            } elseif (is_string($def) && class_exists($def)) {
                 $classes[] = $def;
             } elseif (is_array($def) && isset($def[0]) && is_string($def[0]) && class_exists($def[0])) {
                 $classes[] = $def[0];
@@ -36,7 +41,7 @@ final class PreloadGenerator
         $paths = [];
         foreach (array_unique($classes) as $fqcn) {
             $f = (ReflectionResource::getClassReflection($fqcn))->getFileName();
-            if ($f) {
+            if ($f !== false) {
                 $paths[$f] = true;
             }
         }

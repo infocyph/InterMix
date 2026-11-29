@@ -38,6 +38,10 @@ final class ProductionInvocationPlanner
      * Try a native callable recipe, distinguishing unsupported calls from successful null results.
      *
      * @param array<int|string, mixed> $arguments
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
      */
     public function invoke(
         callable $callable,
@@ -64,7 +68,11 @@ final class ProductionInvocationPlanner
         return true;
     }
 
-    /** @return list<string>|null */
+    /**
+     * @return list<string>|null
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function dependencies(object $target, string $method): ?array
     {
         $key = $target::class . '::' . strtolower($method);
@@ -99,7 +107,11 @@ final class ProductionInvocationPlanner
         );
     }
 
-    /** @return list<string>|null */
+    /**
+     * @return list<string>|null
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     */
     private function plan(object $target, string $method): ?array
     {
         if ($this->repository->isTracingEnabled()

@@ -7,7 +7,8 @@ namespace Infocyph\InterMix\DI\Build;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
 /**
- * @phpstan-type ServicePlan array{kind: string, lifetime: LifetimeEnum}
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticLifecycleHookRenderer
@@ -123,7 +124,7 @@ final class StaticLifecycleHookRenderer
     /**
      * Emit value singleton storage only when lifecycle hooks require construction tracking.
      *
-     * @param array<string, ServicePlan> $plans
+     * @param array<int|string, ServicePlan> $plans
      */
     public function renderValueSingletonProperties(DefinitionGraph $graph, array $plans): string
     {

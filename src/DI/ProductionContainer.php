@@ -20,9 +20,13 @@ use Throwable;
 
 abstract class ProductionContainer implements RuntimeContainerInterface
 {
+    private readonly bool $nativeCoroutinesAvailable;
+
     protected bool $compiledSingletonResolutionActive = false;
 
     protected bool $contextScopesActive = false;
+
+    protected bool $requiresCarrierLookup;
 
     protected ScopeState $scope;
 
@@ -47,10 +51,14 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Initialize root scope state and install bridges for an explicitly supplied fallback.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function __construct(private ?ConfigurationContainer $fallback = null)
     {
         $this->scope = new ScopeState('root');
+        $this->nativeCoroutinesAvailable = ExecutionContext::nativeCoroutinesAvailable();
+        $this->requiresCarrierLookup = $this->nativeCoroutinesAvailable;
         if ($fallback instanceof ConfigurationContainer) {
             $this->captureFallbackDefinitions($fallback);
             $this->installFallbackBridges($fallback);
@@ -64,7 +72,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Capture an active native scope and its matching fallback scope for in-process propagation.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
+    #[\Override]
     final public function captureScopeContext(): ScopeContext
     {
         $fallbackContext = $this->fallback === null ? null : $this->dynamic()->captureScopeContext();
@@ -79,7 +89,14 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Use a supported compiled invocation recipe, otherwise delegate to the runtime invoker.
      *
      * @param array<int|string, mixed> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
+    #[\Override]
     final public function invoke(callable $callable, array $arguments = []): mixed
     {
         $result = null;
@@ -93,8 +110,18 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Construct a fresh instance through the runtime invoker without reusing lifetime caches.
      *
+     * @template T of object
+     * @param class-string<T> $class
      * @param array<int|string, mixed> $arguments
+     * @return T
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
+    #[\Override]
     final public function make(string $class, array $arguments = []): object
     {
         return $this->dynamic()->make($class, $arguments);
@@ -105,25 +132,20 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      *
      * Attached carriers close only their nested frames and release the attachment;
      * owning carriers close their own frames in deterministic LIFO order.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
      */
+    #[\Override]
     final public function resetCurrentExecutionScope(): void
     {
-        $failures = [];
-        $failureCount = 0;
-
         if (!$this->contextScopesActive || !$this->productionScopes instanceof ProductionScopeStore) {
-            while ($this->scope->name !== 'root') {
-                try {
-                    $this->leaveSequentialScope(true);
-                } catch (ScopeCleanupException $failure) {
-                    $this->appendCleanupFailure($failure, $failures, $failureCount);
-                }
-            }
-            $this->throwCleanupFailures($failures, $failureCount);
+            $this->resetSequentialExecutionScope();
 
             return;
         }
 
+        $failures = [];
+        $failureCount = 0;
         $this->scope = $this->productionScopes->resetCurrent(
             $this->scope,
             fn(ScopeState $closing) => $this->beforeScopeClose($closing, true),
@@ -144,7 +166,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Yield tagged values lazily and enforce the originating scope while iterating.
      *
      * @return iterable<string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
+    #[\Override]
     final public function tagged(string $tag): iterable
     {
         $scopeContext = $this->compiledScope()->name === 'root'
@@ -162,8 +186,13 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Validate seeds, execute work and close the scope even when the callback fails.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
+     * @throws \Throwable
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
+    #[\Override]
     final public function withinScope(string $scope, callable $callback, array $instances = []): mixed
     {
         $this->enterScope($scope, $instances);
@@ -183,7 +212,12 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Attach a container-owned native and fallback scope for the duration of the callback.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @template TResult
+     * @param callable(static): TResult $callback
+     * @return TResult
      */
+    #[\Override]
     final public function withinScopeContext(ScopeContext $scopeContext, callable $callback): mixed
     {
         [$scope, $fallbackContext] = $this->scopeStore()->unwrap($scopeContext);
@@ -216,6 +250,11 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Delegate an unsupported property attribute to the shared runtime injection algorithm.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     final protected function applyCompiledRuntimePropertyAttribute(
         object $instance,
@@ -227,6 +266,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Reject scoped dependency capture by singleton construction on the same carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function assertCompiledScopedResolution(string $id): void
     {
@@ -246,6 +286,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Assign a reflected property, including inaccessible or static properties.
      *
      * @param class-string $declaringClass
+     * @throws \ReflectionException
      */
     final protected function assignCompiledRuntimeProperty(
         object $instance,
@@ -255,6 +296,24 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     ): void {
         $property = ReflectionResource::getClassReflection($declaringClass)->getProperty($propertyName);
         $property->setValue($property->isStatic() ? null : $instance, $value);
+    }
+
+    /**
+     * Replace the fallback through the package-internal access boundary only.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
+    final protected function attachRuntimeFallback(ConfigurationContainer $fallback): void
+    {
+        if ($this->fallback !== $fallback) {
+            $this->fallbackDefinitions = [];
+            $this->runtimeIslands = null;
+        }
+
+        $this->captureFallbackDefinitions($fallback);
+        $this->installFallbackBridges($fallback);
+        $this->fallback = $fallback;
+        ProductionFallbackState::synchronizeScopes($fallback, $this->compiledScope(), $this->compiledIds());
     }
 
     /**
@@ -269,6 +328,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Expose a native entry's lifetime, or null when no compiled plan exists.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function compiledLifetimeFor(string $id): ?LifetimeEnum
     {
@@ -277,6 +338,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try a compiled invocation return, distinguishing an unsupported recipe from a null result.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function compiledReturn(string $id, mixed &$returned): bool
     {
@@ -288,11 +351,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      */
     final protected function compiledScope(): ScopeState
     {
-        if (!$this->contextScopesActive || !$this->productionScopes instanceof ProductionScopeStore) {
-            return $this->scope;
-        }
-
-        return $this->productionScopes->current($this->scope);
+        return $this->productionScopes?->current($this->scope)
+            ?? (ExecutionContext::id() === null ? $this->scope : new ScopeState('root'));
     }
 
     /**
@@ -308,7 +368,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Try native eager tag resolution; null requests generic tag dispatch.
      *
-     * @return array<string, mixed>|null
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
+     *
+     * @return array<int|string, mixed>|null
      */
     protected function compiledTagged(string $tag): ?array
     {
@@ -317,6 +379,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try native deferred tag resolution; null requests generic tag dispatch.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      *
      * @return iterable<string, callable(): mixed>|null
      */
@@ -327,11 +391,14 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Apply frozen injection and conversion policies when materializing a late runtime invoker.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function configureRuntimeInvoker(ConfigurationContainer $runtime): void {}
 
     /**
      * Cache a scoped result and prevent conflicting construction by attached carriers.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function constructCompiledScoped(
         ScopeState $scope,
@@ -339,7 +406,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         string $id,
         callable $resolver,
     ): mixed {
-        if (!$this->contextScopesActive) {
+        if ($scope === $this->scope || !$this->productionScopes instanceof ProductionScopeStore) {
             return $scope->resolved[$slot] = $resolver();
         }
 
@@ -348,6 +415,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Run matching fallback hooks after successful native construction.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function dispatchCompiledResolvedHooks(string $id, mixed $value): void
     {
@@ -356,6 +424,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Run matching fallback hooks before native construction.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function dispatchCompiledResolvingHooks(string $id): void
     {
@@ -365,7 +434,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * Validate declared seeds, map native slots and enter matching native and fallback scopes.
      *
-     * @param array<string, mixed> $instances
+     * @param array<int|string, mixed> $instances
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function enterScope(string $scope, array $instances = []): static
     {
@@ -392,8 +462,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
             $this->scope = new ScopeState($scope, $this->scope, $seeds, $instances);
         } else {
             $this->scopeStore()->enter($context, $scope, $seeds, $instances);
-            $this->refreshScopeActivity();
         }
+        $this->refreshScopeActivity();
 
         $this->fallback?->enterScope($scope, $fallbackInstances);
 
@@ -402,6 +472,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Resolve through the fallback's declaration contract, without legacy class discovery.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     final protected function fallbackGet(string $id): mixed
     {
@@ -410,6 +483,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Check fallback declaration presence without constructing or discovering classes.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     final protected function fallbackHas(string $id): bool
     {
@@ -420,7 +495,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
      * Combine native and fallback tagged values, preferring native entries with matching
      * identifiers.
      *
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     final protected function findByTag(string $tag): array
     {
@@ -452,7 +530,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         $compiled = $this->compiledTaggedLazy($tag);
         if ($compiled === null) {
             foreach ($compiledIds as $id) {
-                yield $id => fn() => $this->get($id);
+                yield $id => fn(): mixed => $this->get($id);
             }
         } else {
             yield from $compiled;
@@ -472,6 +550,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try a fresh native construction recipe, returning null when unsupported.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function freshCompiled(string $class): ?object
     {
@@ -480,6 +560,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try a fresh native method recipe, preserving null as a successful result.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function freshCompiledInvocation(string $class, string $method, mixed &$result): bool
     {
@@ -488,6 +570,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Try a fresh native method recipe with explicit runtime argument overrides.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      *
      * @param array<int|string, mixed> $parameters
      */
@@ -502,6 +586,11 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Execute a method requiring runtime reflection through the shared injection island.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
+     * @throws \Throwable
      */
     final protected function invokeCompiledRuntimeMethod(
         object $instance,
@@ -513,6 +602,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Identify native declarations for bridge and seed validation.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function isCompiledDefinition(string $id): bool
     {
@@ -521,6 +612,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Identify native scoped declarations eligible for execution-owned seeds.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function isCompiledScopedDefinition(string $id): bool
     {
@@ -537,26 +630,33 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Close the current native scope, run cleanup and restore its parent scope.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     final protected function leaveScope(): static
     {
-        if (!$this->contextScopesActive || !$this->productionScopes instanceof ProductionScopeStore) {
+        $context = $this->productionScopes?->activeContext() ?? ExecutionContext::id();
+        if ($context === null) {
             $this->leaveSequentialScope(true);
 
             return $this;
         }
 
-        $this->scope = $this->productionScopes->leaveCurrent(
-            $this->scope,
-            fn(ScopeState $closing) => $this->beforeScopeClose($closing, true),
-        );
-        $this->refreshScopeActivity();
+        try {
+            $this->scope = $this->productionScopes?->leaveCurrent(
+                $this->scope,
+                fn(ScopeState $closing) => $this->beforeScopeClose($closing, true),
+            ) ?? $this->scope;
+        } finally {
+            $this->refreshScopeActivity();
+        }
 
         return $this;
     }
 
     /**
      * Identify scope names whose generated cleanup contract requires fallback hooks.
+     *
+     * @api Generated artifact extension point; emitted subclasses supply the implementation.
      */
     protected function requiresScopeLeaveHook(string $scope): bool
     {
@@ -588,6 +688,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
 
     /**
      * Return this runtime for container interfaces, otherwise resolve a fallback declaration.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     final protected function runtimeSelfOrFallback(string $id): mixed
     {
@@ -632,6 +735,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         array_push($failures, ...array_slice($failure->cleanupFailures, 0, 32 - count($failures)));
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertTaggedScope(?ScopeContext $scopeContext): void
     {
         if ($scopeContext instanceof ScopeContext) {
@@ -639,6 +745,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function beforeScopeClose(ScopeState $scope, bool $synchronizeFallback): void
     {
         if ($this->requiresScopeLeaveHook($scope->name) && !$this->fallback instanceof ConfigurationContainer) {
@@ -673,6 +782,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function detachScopeContext(string $context, ScopeState $scope, bool $synchronizeFallback): void
     {
         if (!$this->productionScopes instanceof ProductionScopeStore) {
@@ -687,6 +799,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         $this->refreshScopeActivity();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function dynamic(): ConfigurationContainer
     {
         if (!$this->fallback instanceof ConfigurationContainer) {
@@ -703,6 +819,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         return $this->fallback;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function hookRuntime(string $id): ConfigurationContainer
     {
         if ($this->fallback instanceof ConfigurationContainer) {
@@ -714,6 +833,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         );
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function installFallbackBridges(ConfigurationContainer $fallback): void
     {
         foreach ($this->compiledIds() as $id) {
@@ -725,6 +848,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function leaveScopeAfter(Throwable $workFailure): void
     {
         try {
@@ -738,6 +865,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function leaveSequentialScope(bool $synchronizeFallback): void
     {
         if ($this->scope->name === 'root') {
@@ -757,15 +887,44 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         } finally {
             $closing->close();
             $this->scope = $parent;
+            $this->refreshScopeActivity();
         }
     }
 
     private function refreshScopeActivity(): void
     {
-        $this->contextScopesActive = $this->productionScopes instanceof ProductionScopeStore
+        $carrierScopesActive = $this->productionScopes instanceof ProductionScopeStore
             && !$this->productionScopes->isEmpty();
+        $this->requiresCarrierLookup = $this->nativeCoroutinesAvailable || $carrierScopesActive || $this->scope->hasSeeds;
+        $this->contextScopesActive = $this->scope->name !== 'root' || $carrierScopesActive;
     }
 
+    /**
+     * Reset sequential state only from its owning physical execution carrier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     */
+    private function resetSequentialExecutionScope(): void
+    {
+        if (ExecutionContext::id() !== null) {
+            return;
+        }
+
+        $failures = [];
+        $failureCount = 0;
+        while ($this->scope->name !== 'root') {
+            try {
+                $this->leaveSequentialScope(true);
+            } catch (ScopeCleanupException $failure) {
+                $this->appendCleanupFailure($failure, $failures, $failureCount);
+            }
+        }
+        $this->throwCleanupFailures($failures, $failureCount);
+    }
+
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function runtimeIslandResolver(): RuntimeIslandResolver
     {
         if (!$this->fallback instanceof ConfigurationContainer) {
@@ -785,6 +944,7 @@ abstract class ProductionContainer implements RuntimeContainerInterface
     /**
      * @param array<int, string> $compiledIds
      * @return iterable<string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function taggedValues(
         string $tag,
@@ -811,7 +971,10 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
-    /** @param list<Throwable> $failures */
+    /**
+     * @param list<Throwable> $failures
+     * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+     */
     private function throwCleanupFailures(array $failures, int $failureCount): void
     {
         if ($failureCount > 0) {
@@ -819,6 +982,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function validateProductionScopeSeed(string $id, mixed $instance): void
     {
         if ($this->isCompiledScopedDefinition($id)) {

@@ -24,7 +24,14 @@ function removeStructuredParityArtifact(string $path): void
     }
 }
 
-/** @param Container|ProductionContainer $container */
+/**
+ * @param Container|ProductionContainer $container
+ * @throws \Exception
+ * @throws \Psr\Cache\InvalidArgumentException
+ * @throws \Throwable
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \Infocyph\InterMix\Exceptions\ScopeCleanupException
+ */
 function exerciseStructuredScopeParity(object $container): void
 {
     testEnterScope($container, 'request', ['request.seed' => 'seeded']);
@@ -42,7 +49,7 @@ function exerciseStructuredScopeParity(object $container): void
                 testEnterScope($active, 'nested');
                 $nestedLeaf = $active->get('leaf');
                 $nestedIsland = $active->get('island');
-                Fiber::suspend('nested-ready');
+                expect(Fiber::suspend('nested-ready'))->toBeNull();
                 testLeaveScope($active);
 
                 return [
@@ -66,6 +73,11 @@ function exerciseStructuredScopeParity(object $container): void
     $right->resume();
     $leftResult = $left->getReturn();
     $rightResult = $right->getReturn();
+    if (!is_array($leftResult) || !array_is_list($leftResult) || count($leftResult) !== 7
+        || !is_array($rightResult) || !array_is_list($rightResult) || count($rightResult) !== 7
+    ) {
+        throw new RuntimeException('Expected seven scope parity results from each Fiber.');
+    }
 
     foreach ([$leftResult, $rightResult] as $result) {
         expect($result[0])->toBe($parentLeaf)
@@ -80,15 +92,17 @@ function exerciseStructuredScopeParity(object $container): void
     expect($leftResult[2])->not->toBe($rightResult[2])
         ->and($leftResult[3])->not->toBe($rightResult[3]);
 
-    $throwing = new Fiber(static fn() => $container->withinScopeContext(
-        $context,
-        static function (Container|ProductionContainer $active): never {
-            testEnterScope($active, 'nested-failure');
-            $active->get('leaf');
-            throw new RuntimeException('parity-child-failure');
-        },
-    ));
-    expect(fn() => $throwing->start())->toThrow(RuntimeException::class, 'parity-child-failure')
+    $throwing = new Fiber(static function () use ($container, $context): void {
+        $container->withinScopeContext(
+            $context,
+            static function (Container|ProductionContainer $active): never {
+                testEnterScope($active, 'nested-failure');
+                $active->get('leaf');
+                throw new RuntimeException('parity-child-failure');
+            },
+        );
+    });
+    expect(fn(): mixed => $throwing->start())->toThrow(RuntimeException::class, 'parity-child-failure')
         ->and($container->get('leaf'))->toBe($parentLeaf)
         ->and($container->get('island'))->toBe($parentIsland);
 
@@ -96,11 +110,11 @@ function exerciseStructuredScopeParity(object $container): void
     $container->resetCurrentExecutionScope();
     $container->resetCurrentExecutionScope();
 
-    $stale = new Fiber(static fn() => $container->withinScopeContext(
+    $stale = new Fiber(static fn(): mixed => $container->withinScopeContext(
         $context,
         static fn(): null => null,
     ));
-    expect(fn() => $stale->start())->toThrow(ContainerException::class);
+    expect(fn(): mixed => $stale->start())->toThrow(ContainerException::class);
 }
 
 it('keeps structured scope semantics identical in the dynamic container', function (): void {

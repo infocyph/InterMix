@@ -98,6 +98,8 @@ trait MacroMix
      * @param string|object $class The class to load macros from. Can be a class name
      *                             or an instance of the class.
      * @throws ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     public static function loadMacrosFromAnnotations(string|object $class): void
     {
@@ -106,7 +108,7 @@ trait MacroMix
         $macros = [];
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             $docComment = $method->getDocComment();
-            if ($docComment && preg_match('/@Macro\("(\w+)"\)/', $docComment, $matches)) {
+            if ($docComment !== false && preg_match('/@Macro\("(\w+)"\)/', $docComment, $matches) === 1) {
                 $macroName = $matches[1];
                 if (!$method->isStatic() && $instance === null) {
                     throw new InvalidArgumentException(
@@ -114,12 +116,12 @@ trait MacroMix
                     );
                 }
                 $macros[$macroName] = $method->isStatic()
-                    ? static fn(...$args) => $method->invoke(null, ...$args)
-                    : static fn(...$args) => $method->invoke($instance, ...$args);
+                    ? static fn(mixed ...$args): mixed => $method->invoke(null, ...$args)
+                    : static fn(mixed ...$args): mixed => $method->invoke($instance, ...$args);
             }
         }
 
-        static::registerMany($macros);
+        self::registerMany($macros);
     }
 
     /**
@@ -131,10 +133,11 @@ trait MacroMix
      *
      * @param array<string, callable> $config An associative array where keys are
      *                                        macro names and values are callable macros.
+     * @throws \RuntimeException
      */
     public static function loadMacrosFromConfig(array $config): void
     {
-        static::registerMany($config);
+        self::registerMany($config);
     }
 
     /**
@@ -144,16 +147,17 @@ trait MacroMix
      *
      * @param string $name The macro name.
      * @param callable $macro The macro to register.
+     * @throws \RuntimeException
      */
     public static function macro(string $name, callable $macro): void
     {
         if (!self::isLockEnabled()) {
-            static::registerMacroUnlocked($name, $macro);
+            self::registerMacroUnlocked($name, $macro);
 
             return;
         }
 
-        self::mutate(static fn() => static::registerMacroUnlocked($name, $macro));
+        self::mutate(static fn() => self::registerMacroUnlocked($name, $macro));
     }
 
     /**
@@ -168,6 +172,8 @@ trait MacroMix
      * @param bool $replace Whether to replace existing macros with the same names.
      *
      * @throws ReflectionException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
      */
     public static function mix(object|string $mixin, bool $replace = true): void
     {
@@ -190,17 +196,17 @@ trait MacroMix
             $name = $method->name;
 
             $macros[$name] = $method->isStatic()
-                ? static fn(...$args) => $method->invoke(null, ...$args)
-                : static fn(...$args) => $method->invoke($instance, ...$args);
+                ? static fn(mixed ...$args): mixed => $method->invoke(null, ...$args)
+                : static fn(mixed ...$args): mixed => $method->invoke($instance, ...$args);
         }
 
         if (!self::isLockEnabled()) {
-            static::registerMixinUnlocked($macros, $replace);
+            self::registerMixinUnlocked($macros, $replace);
 
             return;
         }
 
-        self::mutate(static fn() => static::registerMixinUnlocked($macros, $replace));
+        self::mutate(static fn() => self::registerMixinUnlocked($macros, $replace));
     }
 
     /**
@@ -209,16 +215,17 @@ trait MacroMix
      * Removes a macro with the specified name from the registered macros array.
      *
      * @param string $name The name of the macro to remove.
+     * @throws \RuntimeException
      */
     public static function removeMacro(string $name): void
     {
         if (!self::isLockEnabled()) {
-            static::removeMacroUnlocked($name);
+            self::removeMacroUnlocked($name);
 
             return;
         }
 
-        self::mutate(static fn() => static::removeMacroUnlocked($name));
+        self::mutate(static fn() => self::removeMacroUnlocked($name));
     }
 
     private static function isLockEnabled(): bool
@@ -228,6 +235,9 @@ trait MacroMix
         return defined("$class::ENABLE_LOCK") && (bool) constant("$class::ENABLE_LOCK");
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function mutate(Closure $operation): mixed
     {
         $directory = sys_get_temp_dir() . '/intermix-locks';
@@ -321,12 +331,13 @@ trait MacroMix
 
     /**
      * @param array<string, callable> $macros
+     * @throws \RuntimeException
      */
     private static function registerMany(array $macros): void
     {
         if (!self::isLockEnabled()) {
             foreach ($macros as $name => $macro) {
-                static::registerMacroUnlocked($name, $macro);
+                self::registerMacroUnlocked($name, $macro);
             }
 
             return;
@@ -334,7 +345,7 @@ trait MacroMix
 
         self::mutate(static function () use ($macros): void {
             foreach ($macros as $name => $macro) {
-                static::registerMacroUnlocked($name, $macro);
+                self::registerMacroUnlocked($name, $macro);
             }
         });
     }
@@ -350,7 +361,7 @@ trait MacroMix
                 continue;
             }
 
-            static::registerMacroUnlocked($name, $macro);
+            self::registerMacroUnlocked($name, $macro);
         }
     }
 

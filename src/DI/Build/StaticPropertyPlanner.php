@@ -11,12 +11,37 @@ use ReflectionNamedType;
 use ReflectionProperty;
 
 /**
- * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
- * @phpstan-type PropertyPlan array{declaring: class-string<object>, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}
+ * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
+ * @psalm-import-type ServiceArgument from StaticRuntimePlanner
+ * @phpstan-import-type PropertyPlan from StaticRuntimePlanner
+ * @psalm-import-type PropertyPlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticPropertyPlanner
 {
+    /**
+     * Resolve the statically representable target shared by environment discovery and planning.
+     */
+    public static function attributeTarget(ReflectionProperty $property): ?string
+    {
+        $inject = $property->getAttributes(Inject::class)[0] ?? null;
+        if ($inject === null) {
+            return null;
+        }
+
+        if ($inject->getArguments() === []) {
+            $type = $property->getType();
+
+            return $type instanceof ReflectionNamedType && !$type->isBuiltin()
+                ? self::normalizeRelativeType($property, $type->getName())
+                : null;
+        }
+
+        $target = $inject->newInstance()->getParameterData('type');
+
+        return is_string($target) && $target !== '' && !function_exists($target) ? $target : null;
+    }
+
     /**
      * Plan property assignments and runtime attribute islands, retaining unsupported reasons.
      *
@@ -54,8 +79,22 @@ final class StaticPropertyPlanner
         return ['properties' => $properties, 'dependencies' => $dependencies];
     }
 
+    private static function normalizeRelativeType(ReflectionProperty $property, string $type): string
+    {
+        if ($type === 'self') {
+            return $property->getDeclaringClass()->getName();
+        }
+        if ($type === 'parent') {
+            $parent = $property->getDeclaringClass()->getParentClass();
+
+            return $parent instanceof ReflectionClass ? $parent->getName() : $type;
+        }
+
+        return $type;
+    }
+
     /**
-     * @param PropertyPlan $plan
+     * @param array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'} $plan
      * @param list<string> $dependencies
      * @param array<string, true> $seenDependencies
      */
@@ -82,48 +121,9 @@ final class StaticPropertyPlanner
         );
     }
 
-    /** @return array{kind: 'service', id: string}|string|null */
-    private function injectArgument(DefinitionGraph $graph, ReflectionProperty $property): array|string|null
-    {
-        $inject = $property->getAttributes(Inject::class)[0] ?? null;
-        if ($inject === null) {
-            return null;
-        }
-
-        if ($inject->getArguments() === []) {
-            $type = $property->getType();
-            if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
-                return "property '{$property->getDeclaringClass()->getName()}::\${$property->getName()}' has an unrepresentable #[Inject] target";
-            }
-
-            return $this->serviceArgument($graph, $this->normalizeRelativeType($property, $type->getName()));
-        }
-
-        $target = $inject->newInstance()->getParameterData('type');
-        if (!is_string($target) || $target === '' || function_exists($target)) {
-            return "property '{$property->getDeclaringClass()->getName()}::\${$property->getName()}' has a dynamic #[Inject] target";
-        }
-
-        return $this->serviceArgument($graph, $target);
-    }
-
-    private function normalizeRelativeType(ReflectionProperty $property, string $type): string
-    {
-        if ($type === 'self') {
-            return $property->getDeclaringClass()->getName();
-        }
-        if ($type === 'parent') {
-            $parent = $property->getDeclaringClass()->getParentClass();
-
-            return $parent instanceof ReflectionClass ? $parent->getName() : $type;
-        }
-
-        return $type;
-    }
-
     /**
      * @param array<string, mixed> $registered
-     * @return PropertyPlan|null
+     * @return array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}|null
      */
     private function propertyPlan(
         DefinitionGraph $graph,
@@ -138,7 +138,7 @@ final class StaticPropertyPlanner
         } elseif (!$graph->propertyAttributesEnabled()) {
             return null;
         } elseif ($property->getAttributes(Inject::class) !== []) {
-            $argument = $this->injectArgument($graph, $property);
+            $argument = $this->serviceArgument($graph, self::attributeTarget($property));
         } else {
             return $this->hasRuntimeAttribute($graph, $property)
                 ? $this->runtimePropertyPlan($property)
@@ -147,7 +147,6 @@ final class StaticPropertyPlanner
 
         return match (true) {
             is_string($argument) => $this->runtimePropertyPlan($property),
-            $argument === null => null,
             default => [
                 'declaring' => $property->getDeclaringClass()->getName(),
                 'property' => $name,
@@ -176,7 +175,7 @@ final class StaticPropertyPlanner
         return $properties;
     }
 
-    /** @return PropertyPlan */
+    /** @return array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'} */
     private function runtimePropertyPlan(ReflectionProperty $property): array
     {
         return [
@@ -189,8 +188,11 @@ final class StaticPropertyPlanner
     }
 
     /** @return array{kind: 'service', id: string}|string */
-    private function serviceArgument(DefinitionGraph $graph, string $target): array|string
+    private function serviceArgument(DefinitionGraph $graph, ?string $target): array|string
     {
+        if ($target === null) {
+            return 'property injection target is not statically representable';
+        }
         if ($graph->hasDefinition($target)) {
             return ['kind' => 'service', 'id' => $target];
         }

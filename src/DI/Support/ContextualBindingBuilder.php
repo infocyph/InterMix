@@ -32,6 +32,7 @@ final class ContextualBindingBuilder
      * giveFactory(), giveReference(), or giveValue() terminals.
      *
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function give(mixed $implementation): Container
     {
@@ -49,6 +50,7 @@ final class ContextualBindingBuilder
 
     /**
      * Use the supplied class when resolving the selected dependency for this consumer.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function giveClass(string $class): Container|ContainerBuilder
     {
@@ -61,6 +63,7 @@ final class ContextualBindingBuilder
 
     /**
      * Resolve this consumer's dependency through an explicit runtime or exportable factory.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function giveFactory(Closure|FactoryDefinition $factory): Container|ContainerBuilder
     {
@@ -73,6 +76,8 @@ final class ContextualBindingBuilder
 
     /**
      * Redirect this consumer's dependency to another declared service identifier.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function giveReference(string $id): Container|ContainerBuilder
     {
@@ -85,6 +90,7 @@ final class ContextualBindingBuilder
 
     /**
      * Supply a literal without interpreting it as a factory or class recipe.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function giveValue(mixed $value): Container|ContainerBuilder
     {
@@ -93,6 +99,7 @@ final class ContextualBindingBuilder
 
     /**
      * Select the dependency that the next contextual binding will replace.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function needs(string $dependency): self
     {
@@ -105,6 +112,9 @@ final class ContextualBindingBuilder
         return $this;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function selectedDependency(string $terminal): string
     {
         if ($this->dependency === null) {
@@ -116,6 +126,9 @@ final class ContextualBindingBuilder
         return $this->dependency;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function store(mixed $binding): Container|ContainerBuilder
     {
         $dependency = $this->selectedDependency('selecting a binding kind');

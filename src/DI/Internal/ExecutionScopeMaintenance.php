@@ -66,6 +66,7 @@ trait ExecutionScopeMaintenance
      *
      * @param callable(): void $leaveScope
      * @return array{failures: list<\Throwable>, count: int}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function resetContext(string $context, callable $leaveScope): array
     {
@@ -98,6 +99,7 @@ trait ExecutionScopeMaintenance
 
     /**
      * Select the frame to close and reject attached or child-owned scopes before cleanup runs.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function scopeForLeave(string $context): string
     {
@@ -139,6 +141,9 @@ trait ExecutionScopeMaintenance
         }
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function closeLogicalFrames(?LogicalScopeState $scope, ?LogicalScopeState $stopBefore = null): void
     {
         while ($scope instanceof LogicalScopeState && $scope !== $stopBefore) {
@@ -180,6 +185,9 @@ trait ExecutionScopeMaintenance
         return null;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function promoteFastState(ExecutionScopeState $state): void
     {
         if ($state->currentScope === 'root') {
@@ -206,6 +214,9 @@ trait ExecutionScopeMaintenance
         $state->resolvedScoped = [];
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function resetLogicalState(string $context, ExecutionScopeState $state): void
     {
         $attached = $state->attachedScope;

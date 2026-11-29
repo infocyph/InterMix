@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\CacheLayer\Cache\Cache;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
@@ -10,6 +12,9 @@ use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\ServiceProviderInterface;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use ReflectionMethod;
+use RuntimeException;
+use stdClass;
 
 final class Builder11Singleton {}
 
@@ -37,6 +42,10 @@ final class Builder11Provider implements ServiceProviderInterface
 {
     public function __construct(private readonly string $value) {}
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    #[\Override]
     public function register(ContainerBuilder $builder): void
     {
         $builder->value('provided', $this->value);
@@ -116,8 +125,10 @@ it('applies explicit autowire constructor and property overrides', function (): 
 
     $configured = $runtime->get('configured');
 
-    expect($configured)->toBeInstanceOf(Builder11Configured::class)
-        ->and($configured->port)->toBe(443)
+    expect($configured)->toBeInstanceOf(Builder11Configured::class);
+    $configured = testRequireInstance($configured, Builder11Configured::class);
+
+    expect($configured->port)->toBe(443)
         ->and($configured->label)->toBe('secure');
 });
 
@@ -141,7 +152,7 @@ it('requires explicit scoped inputs and returns the supplied seed', function ():
             ['request.id' => 'req-42'],
         ),
     )->toBe('req-42')
-        ->and(fn() => $runtime->get('request.id'))
+        ->and(fn(): mixed => $runtime->get('request.id'))
         ->toThrow(ContainerException::class, "Scoped entry 'request.id' requires an active scope.");
 });
 
@@ -325,39 +336,47 @@ it('rejects strict compilation before publishing unsupported definitions', funct
 it('uses explicit contextual binding kinds without mixed dispatch', function (): void {
     $literal = new Builder11ContextAlternate();
 
-    $classRuntime = ContainerBuilder::create(uniqid('builder11_context_class_'))
-        ->autowire('consumer', Builder11ContextConsumer::class, lifetime: LifetimeEnum::Transient)
-        ->when(Builder11ContextConsumer::class)
-        ->needs(Builder11ContextContract::class)
-        ->giveClass(Builder11ContextDefault::class)
-        ->build();
+    $classRuntime = testRequireInstance(
+        ContainerBuilder::create(uniqid('builder11_context_class_'))
+            ->autowire('consumer', Builder11ContextConsumer::class, lifetime: LifetimeEnum::Transient)
+            ->when(Builder11ContextConsumer::class)
+            ->needs(Builder11ContextContract::class)
+            ->giveClass(Builder11ContextDefault::class),
+        ContainerBuilder::class,
+    )->build();
 
-    $valueRuntime = ContainerBuilder::create(uniqid('builder11_context_value_'))
-        ->autowire('consumer', Builder11ContextConsumer::class, lifetime: LifetimeEnum::Transient)
-        ->when(Builder11ContextConsumer::class)
-        ->needs(Builder11ContextContract::class)
-        ->giveValue($literal)
-        ->build();
+    $valueRuntime = testRequireInstance(
+        ContainerBuilder::create(uniqid('builder11_context_value_'))
+            ->autowire('consumer', Builder11ContextConsumer::class, lifetime: LifetimeEnum::Transient)
+            ->when(Builder11ContextConsumer::class)
+            ->needs(Builder11ContextContract::class)
+            ->giveValue($literal),
+        ContainerBuilder::class,
+    )->build();
 
-    $referenceRuntime = ContainerBuilder::create(uniqid('builder11_context_reference_'))
-        ->autowire('alternate', Builder11ContextAlternate::class)
-        ->autowire('consumer', Builder11ContextConsumer::class, lifetime: LifetimeEnum::Transient)
-        ->when(Builder11ContextConsumer::class)
-        ->needs(Builder11ContextContract::class)
-        ->giveReference('alternate')
-        ->build();
+    $referenceRuntime = testRequireInstance(
+        ContainerBuilder::create(uniqid('builder11_context_reference_'))
+            ->autowire('alternate', Builder11ContextAlternate::class)
+            ->autowire('consumer', Builder11ContextConsumer::class, lifetime: LifetimeEnum::Transient)
+            ->when(Builder11ContextConsumer::class)
+            ->needs(Builder11ContextContract::class)
+            ->giveReference('alternate'),
+        ContainerBuilder::class,
+    )->build();
 
-    $factoryRuntime = ContainerBuilder::create(uniqid('builder11_context_factory_'))
-        ->autowire('consumer', Builder11ContextConsumer::class, lifetime: LifetimeEnum::Transient)
-        ->when(Builder11ContextConsumer::class)
-        ->needs(Builder11ContextContract::class)
-        ->giveFactory(static fn(): Builder11ContextContract => new Builder11ContextAlternate())
-        ->build();
+    $factoryRuntime = testRequireInstance(
+        ContainerBuilder::create(uniqid('builder11_context_factory_'))
+            ->autowire('consumer', Builder11ContextConsumer::class, lifetime: LifetimeEnum::Transient)
+            ->when(Builder11ContextConsumer::class)
+            ->needs(Builder11ContextContract::class)
+            ->giveFactory(static fn(): Builder11ContextContract => new Builder11ContextAlternate()),
+        ContainerBuilder::class,
+    )->build();
 
-    expect($classRuntime->get('consumer')->dependency)->toBeInstanceOf(Builder11ContextDefault::class)
-        ->and($valueRuntime->get('consumer')->dependency)->toBe($literal)
-        ->and($referenceRuntime->get('consumer')->dependency)->toBe($referenceRuntime->get('alternate'))
-        ->and($factoryRuntime->get('consumer')->dependency)->toBeInstanceOf(Builder11ContextAlternate::class);
+    expect(testRequireInstance($classRuntime->get('consumer'), Builder11ContextConsumer::class)->dependency)->toBeInstanceOf(Builder11ContextDefault::class)
+        ->and(testRequireInstance($valueRuntime->get('consumer'), Builder11ContextConsumer::class)->dependency)->toBe($literal)
+        ->and(testRequireInstance($referenceRuntime->get('consumer'), Builder11ContextConsumer::class)->dependency)->toBe($referenceRuntime->get('alternate'))
+        ->and(testRequireInstance($factoryRuntime->get('consumer'), Builder11ContextConsumer::class)->dependency)->toBeInstanceOf(Builder11ContextAlternate::class);
 });
 
 it('snapshots autowire metadata without retaining writable array references', function (): void {
@@ -377,10 +396,12 @@ it('snapshots autowire metadata without retaining writable array references', fu
     $port = 80;
     $label = 'mutated';
 
-    $configured = $builder->build()->get('configured');
+    $configured = testRequireInstance($builder->build()->get('configured'), Builder11Configured::class);
 
     expect($configured->port)->toBe(443)
-        ->and($configured->label)->toBe('secure');
+        ->and($configured->label)->toBe('secure')
+        ->and($configured->port)->not->toBe($port)
+        ->and($configured->label)->not->toBe($label);
 });
 
 it('warms only explicitly eligible definition-cache entries through the builder', function (): void {
@@ -455,7 +476,12 @@ it('snapshots declarative factory argument arrays without writable references', 
 
     $port = 80;
 
-    expect($definition->arguments[0]['port'])->toBe(443);
+    $argument = $definition->arguments[0] ?? null;
+    if (!is_array($argument)) {
+        throw new RuntimeException('Expected the snapshotted argument array.');
+    }
+
+    expect($argument['port'])->toBe(443)->not->toBe($port);
 });
 
 
@@ -488,17 +514,14 @@ it('keeps configuration ownership on the builder without manager escape hatches'
     $constructor = new ReflectionMethod(ContainerBuilder::class, '__construct');
     $parameter = $constructor->getParameters()[0] ?? null;
 
-    expect($parameter)->not->toBeNull()
-        ->and((string) $parameter?->getType())->toBe('string')
-        ->and(method_exists(ContainerBuilder::class, 'bind'))->toBeFalse()
-        ->and(method_exists(ContainerBuilder::class, 'bindFactory'))->toBeFalse()
-        ->and(method_exists(ContainerBuilder::class, 'singleton'))->toBeFalse()
-        ->and(method_exists(ContainerBuilder::class, 'scoped'))->toBeFalse()
-        ->and(method_exists(ContainerBuilder::class, 'transient'))->toBeFalse()
-        ->and(method_exists(ContainerBuilder::class, 'definitions'))->toBeFalse()
-        ->and(method_exists(ContainerBuilder::class, 'registration'))->toBeFalse()
-        ->and(method_exists(ContainerBuilder::class, 'options'))->toBeFalse()
-        ->and(method_exists(ContainerBuilder::class, 'development'))->toBeFalse();
+    if ($parameter === null) {
+        throw new RuntimeException('Expected the builder constructor parameter.');
+    }
+    expect((string) $parameter->getType())->toBe('string');
+
+    foreach (['bind', 'bindFactory', 'singleton', 'scoped', 'transient', 'definitions', 'registration', 'options', 'development'] as $method) {
+        expect(method_exists(ContainerBuilder::class, $method))->toBeFalse();
+    }
 });
 
 
@@ -544,8 +567,8 @@ it('loads a self contained production artifact through the public builder API', 
             ->compile($path);
 
         $runtime = ContainerBuilder::loadProductionArtifact($path, $report['graph'], 'production');
-        expect($runtime)->toBeInstanceOf(\Infocyph\InterMix\DI\ProductionContainer::class)
-            ->and($runtime->get('compiled-value'))->toBe('ready');
+        testRequireInstance($runtime, \Infocyph\InterMix\DI\ProductionContainer::class);
+        expect($runtime->get('compiled-value'))->toBe('ready');
     } finally {
         removeBuilder11Artifact($path);
     }

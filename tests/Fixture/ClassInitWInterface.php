@@ -7,7 +7,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
 /**
  * Constructor injection for multiple interfaces + scalar strings.
  */
-class ClassInitWInterface
+final class ClassInitWInterface
 {
     private string $dbS;
 
@@ -21,6 +21,7 @@ class ClassInitWInterface
         $this->dbS = $dbS;
     }
 
+    /** @return array{classA: InterfaceA, classB: InterfaceB, classC: InterfaceC, myString: string, dbS: string} */
     public function getValues(): array
     {
         return [

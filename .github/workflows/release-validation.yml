@@ -32,7 +32,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           changed_files=$(git diff --name-only "$BASE_SHA" HEAD -- \
-            src composer.json benchmarks/HostAcceptance.php benchmarks/HostAcceptanceCompare.php \
+            src composer.json benchmarks/HostAcceptance.php benchmarks/HostAcceptanceCompare.php benchmarks/BenchmarkInput.php \
             .github/workflows/release-validation.yml)
           if [[ -n "$changed_files" ]]; then
             echo "acceptance=true" >> "$GITHUB_OUTPUT"
@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        php-version: ["8.4", "8.5", "8.6"]
         mode: ["dynamic"]
         concurrency: [1, 8, 32, 64]
         include:
@@ -63,6 +63,12 @@ jobs:
             mode: "hybrid"
             concurrency: 32
           - php-version: "8.5"
+            mode: "hybrid"
+            concurrency: 32
+          - php-version: "8.6"
+            mode: "production"
+            concurrency: 32
+          - php-version: "8.6"
             mode: "hybrid"
             concurrency: 32
     steps:
@@ -101,21 +107,19 @@ jobs:
           current_files=()
 
           measure_baseline() {
-            php current/benchmarks/HostAcceptance.php \
-              --autoload="$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
               --duration=30 \
               --concurrency="$CONCURRENCY" \
-              --mode="$MODE" \
-              --output="$1"
+              --mode="$MODE" > "$1"
           }
 
           measure_current() {
-            php current/benchmarks/HostAcceptance.php \
-              --autoload="$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
               --duration=30 \
               --concurrency="$CONCURRENCY" \
-              --mode="$MODE" \
-              --output="$1"
+              --mode="$MODE" > "$1"
           }
 
           for iteration in 1 2 3 4 5 6 7; do
@@ -146,21 +150,19 @@ jobs:
           current_long_files=()
 
           measure_baseline_long() {
-            php current/benchmarks/HostAcceptance.php \
-              --autoload="$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
               --duration=300 \
               --concurrency="$CONCURRENCY" \
-              --mode="$MODE" \
-              --output="$1"
+              --mode="$MODE" > "$1"
           }
 
           measure_current_long() {
-            php current/benchmarks/HostAcceptance.php \
-              --autoload="$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
               --duration=300 \
               --concurrency="$CONCURRENCY" \
-              --mode="$MODE" \
-              --output="$1"
+              --mode="$MODE" > "$1"
           }
 
           for iteration in 1 2; do
@@ -183,12 +185,18 @@ jobs:
 
       - name: Enforce representative host acceptance
         run: |
-          php current/benchmarks/HostAcceptanceCompare.php \
-            --baseline="$HOST_BASELINE_FILES" \
-            --current="$HOST_CURRENT_FILES" \
-            --baseline-long="$HOST_BASELINE_LONG" \
-            --current-long="$HOST_CURRENT_LONG" \
-            --max-rpm-regression=2
+          IFS=, read -r -a baseline_files <<< "$HOST_BASELINE_FILES"
+          IFS=, read -r -a current_files <<< "$HOST_CURRENT_FILES"
+          IFS=, read -r -a baseline_long_files <<< "$HOST_BASELINE_LONG"
+          IFS=, read -r -a current_long_files <<< "$HOST_CURRENT_LONG"
+          baseline_json=$(jq -sc . "${baseline_files[@]}")
+          current_json=$(jq -sc . "${current_files[@]}")
+          baseline_long_json=$(jq -sc . "${baseline_long_files[@]}")
+          current_long_json=$(jq -sc . "${current_long_files[@]}")
+          jq -n --argjson baseline "$baseline_json" --argjson current "$current_json" \
+            --argjson baselineLong "$baseline_long_json" --argjson currentLong "$current_long_json" \
+            '{baseline:$baseline,current:$current,"baseline-long":$baselineLong,"current-long":$currentLong}' | \
+            php current/benchmarks/HostAcceptanceCompare.php --max-rpm-regression=2
 
       - name: Upload host acceptance evidence
         if: always()
@@ -209,7 +217,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        php-version: ["8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -226,20 +234,17 @@ jobs:
 
       - name: Run 30-minute persistent-host soak
         run: |
-          php benchmarks/HostAcceptance.php \
-            --autoload="$GITHUB_WORKSPACE/vendor/autoload.php" \
+          php -d "auto_prepend_file=$GITHUB_WORKSPACE/vendor/autoload.php" \
+            benchmarks/HostAcceptance.php \
             --duration=1800 \
             --concurrency=32 \
             --mode=dynamic \
-            --soak \
-            --output="$RUNNER_TEMP/host-soak-${{ matrix.php-version }}.json"
+            --soak > "$RUNNER_TEMP/host-soak-${{ matrix.php-version }}.json"
 
       - name: Enforce soak resource and correctness ceilings
         run: |
-          php benchmarks/HostAcceptanceCompare.php \
-            --assert-soak="$RUNNER_TEMP/host-soak-${{ matrix.php-version }}.json" \
-            --max-rss-growth-mb=8 \
-            --max-php-growth-mb=4
+          jq '{soak:.}' "$RUNNER_TEMP/host-soak-${{ matrix.php-version }}.json" | \
+            php benchmarks/HostAcceptanceCompare.php --assert-soak --max-rss-growth-mb=8 --max-php-growth-mb=4
 
       - name: Upload soak evidence
         if: always()
@@ -261,7 +266,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        php-version: ["8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -341,7 +346,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.6"
           tools: composer:v2
           coverage: none
 
@@ -396,7 +401,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.6"
           tools: composer:v2
           coverage: none
 
@@ -411,8 +416,8 @@ jobs:
           composer config repositories.intermix path "$GITHUB_WORKSPACE/current"
           composer require infocyph/intermix:@dev --no-interaction --prefer-dist --no-progress
           case "${{ matrix.integration }}" in
-            cachelayer) composer require infocyph/cachelayer:^4.0.2 --no-interaction --prefer-dist --no-progress ;;
-            runwire) composer require infocyph/runwire:^3.0 --no-interaction --prefer-dist --no-progress ;;
+            cachelayer) composer require infocyph/cachelayer:^4.2 --no-interaction --prefer-dist --no-progress ;;
+            runwire) composer require infocyph/runwire:^4.0.1 --no-interaction --prefer-dist --no-progress ;;
             opis) composer require opis/closure:^4.5 --no-interaction --prefer-dist --no-progress ;;
           esac
           composer dump-autoload --classmap-authoritative --no-interaction

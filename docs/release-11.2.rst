@@ -72,6 +72,6 @@ resolve directly through the existing identity map.
 Optional Runwire integration
 ----------------------------
 
-The optional integration now targets Runwire 2.1.1 or later in the 2.x series.
+InterMix 11.2 targeted Runwire 2.1.1 or later in the 2.x series. For the updated 11.3 integration targets, see :doc:`release-11.3` and :doc:`integrations`.
 Registered runtime, request and coroutine inputs compile natively and support
 source-free loading. The host retains runtime and execution lifecycle ownership.

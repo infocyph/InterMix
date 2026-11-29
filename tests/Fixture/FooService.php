@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Tests\Fixture;
 
-class FooService
+final class FooService
 {
     public function answer(): int
     {

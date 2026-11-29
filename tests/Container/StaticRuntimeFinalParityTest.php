@@ -32,12 +32,12 @@ it('keeps native callable invocation identical across dynamic and production run
     try {
         $builder->compile($path);
         foreach ([$builder->build(), $builder->production($path)] as $runtime) {
-            $root = $runtime->invoke(
+            $root = testRequireInstance($runtime->invoke(
                 static fn(StaticFinalParityDependency $dependency): StaticFinalParityRoot =>
                     new StaticFinalParityRoot($dependency),
-            );
+            ), StaticFinalParityRoot::class);
             expect($root->dependency)->toBe($runtime->get(StaticFinalParityDependency::class))
-                ->and($runtime->invoke([$runtime->get('callable'), 'ping']))->toBe('pong')
+                ->and($runtime->invoke([testRequireInstance($runtime->get('callable'), StaticFinalParityCallable::class), 'ping']))->toBe('pong')
                 ->and(method_exists($runtime, 'call'))->toBeFalse()
                 ->and(method_exists($runtime, 'resolveNow'))->toBeFalse();
         }

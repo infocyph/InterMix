@@ -12,10 +12,10 @@ trait Multi
     /**
      * Multiton: keyed instances allowed.
      */
-    public const FENCE_KEYED = true;
+    public const bool FENCE_KEYED = true;
 
     /**
      * Unlimited instances.
      */
-    public const FENCE_LIMIT = PHP_INT_MAX;
+    public const int FENCE_LIMIT = PHP_INT_MAX;
 }

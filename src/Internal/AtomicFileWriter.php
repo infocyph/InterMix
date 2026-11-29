@@ -19,6 +19,7 @@ final class AtomicFileWriter
      * @param string $contents Complete generated contents.
      * @param null|callable(string): void $validate Receives the staged path before activation.
      * @param int $mode Final file permission mode.
+     * @throws \RuntimeException
      */
     public static function write(
         string $filePath,

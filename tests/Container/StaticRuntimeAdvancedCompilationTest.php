@@ -19,7 +19,7 @@ final class AdvancedRegisteredProperty
 final class AdvancedInjectedProperty
 {
     #[Inject]
-    public AdvancedCompiledDependency $dependency;
+    public ?AdvancedCompiledDependency $dependency = null;
 }
 
 final readonly class AdvancedConstructorAttribute
@@ -87,7 +87,7 @@ it('compiles registered public property injection directly', function () {
         properties: ['name' => 'compiled'],
     );
 
-    expect($builder->build()->get(AdvancedRegisteredProperty::class)->name)->toBe('compiled');
+    expect(testRequireInstance($builder->build()->get(AdvancedRegisteredProperty::class), AdvancedRegisteredProperty::class)->name)->toBe('compiled');
 
     $path = advancedCompilationArtifactPath();
     try {
@@ -95,7 +95,7 @@ it('compiles registered public property injection directly', function () {
         $runtime = $builder->production($path);
 
         expect($report['compiled'])->toContain(AdvancedRegisteredProperty::class)
-            ->and($runtime->get(AdvancedRegisteredProperty::class)->name)->toBe('compiled');
+            ->and(testRequireInstance($runtime->get(AdvancedRegisteredProperty::class), AdvancedRegisteredProperty::class)->name)->toBe('compiled');
     } finally {
         removeAdvancedCompilationArtifact($path);
     }
@@ -111,7 +111,7 @@ it('compiles deterministic property Inject attributes', function () {
     try {
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
-        $property = $runtime->get(AdvancedInjectedProperty::class);
+        $property = testRequireInstance($runtime->get(AdvancedInjectedProperty::class), AdvancedInjectedProperty::class);
 
         expect($report['compiled'])->toContain(AdvancedInjectedProperty::class)
             ->and($property->dependency)->toBe($runtime->get(AdvancedCompiledDependency::class));
@@ -130,7 +130,7 @@ it('compiles constructor parameter attributes with the current development seman
     try {
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
-        $constructor = $runtime->get(AdvancedConstructorAttribute::class);
+        $constructor = testRequireInstance($runtime->get(AdvancedConstructorAttribute::class), AdvancedConstructorAttribute::class);
         $typed = $runtime->get(AdvancedCompiledDependency::class);
         $explicit = $runtime->get('advanced.dep');
 
@@ -167,15 +167,13 @@ it('compiles declarative constructor and static factories with service reference
     try {
         $report = $builder->compile($path);
         $runtime = $builder->production($path);
-        $construct = $runtime->get('factory.construct');
-        $static = $runtime->get('factory.static');
+        $construct = testRequireInstance($runtime->get('factory.construct'), AdvancedFactoryProduct::class);
+        $static = testRequireInstance($runtime->get('factory.static'), AdvancedFactoryProduct::class);
 
         expect($report['compiled'])->toContain('factory.construct', 'factory.static')
-            ->and($construct)->toBeInstanceOf(AdvancedFactoryProduct::class)
             ->and($construct->label)->toBe('construct')
             ->and($construct->dependency)->toBe($runtime->get(AdvancedCompiledDependency::class))
             ->and($runtime->get('factory.construct'))->toBe($construct)
-            ->and($static)->toBeInstanceOf(AdvancedFactoryProduct::class)
             ->and($static->label)->toBe('static')
             ->and($runtime->get('factory.static'))->not->toBe($static);
     } finally {
@@ -199,7 +197,7 @@ it('keeps reflection-only property writes as targeted compiled property islands'
 
         expect($report['compiled'])->toContain(AdvancedProtectedProperty::class)
             ->and($source)->toContain('assignCompiledRuntimeProperty')
-            ->and($runtime->get(AdvancedProtectedProperty::class)->name())->toBe('compiled-reflection');
+            ->and(testRequireInstance($runtime->get(AdvancedProtectedProperty::class), AdvancedProtectedProperty::class)->name())->toBe('compiled-reflection');
     } finally {
         removeAdvancedCompilationArtifact($path);
     }
@@ -215,7 +213,7 @@ it('keeps compiled singleton and scope identity after builder finalization', fun
     try {
         $builder->compile($path);
         $runtime = $builder->production($path);
-        $root = $runtime->get(AdvancedDeoptRoot::class);
+        $root = testRequireInstance($runtime->get(AdvancedDeoptRoot::class), AdvancedDeoptRoot::class);
         testEnterScope($runtime, 'request');
         $scoped = $runtime->get(AdvancedDeoptScoped::class);
 

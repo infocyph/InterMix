@@ -11,6 +11,8 @@ use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use RuntimeException;
 
+require_once __DIR__ . '/BenchmarkInput.php';
+
 final class ReleaseRegressionLeaf {}
 
 final class ReleaseRegression
@@ -21,19 +23,20 @@ final class ReleaseRegression
 
     private const int SEQUENTIAL_ITERATIONS = 250000;
 
-    /** @param array<int, string> $arguments */
+    /**
+     * @param array<int, string> $arguments
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
+     * @throws \Throwable
+     */
     public static function main(array $arguments): void
     {
-        $baseline = self::option($arguments, 'compare-baseline');
-        $current = self::option($arguments, 'compare-current');
-        if ($baseline !== null || $current !== null) {
-            if ($baseline === null || $current === null) {
-                throw new RuntimeException('Both --compare-baseline and --compare-current are required.');
-            }
-
+        if (in_array('--compare', $arguments, true)) {
+            $payload = BenchmarkInput::read();
             self::compare(
-                $baseline,
-                $current,
+                BenchmarkInput::group($payload, 'baseline'),
+                BenchmarkInput::group($payload, 'current'),
                 self::floatOption($arguments, 'max-sequential', 3.0),
                 self::floatOption($arguments, 'max-fiber', 5.0),
             );
@@ -41,39 +44,28 @@ final class ReleaseRegression
             return;
         }
 
-        $autoload = self::option($arguments, 'autoload');
-        $output = self::option($arguments, 'output');
-        if ($autoload === null || $output === null) {
-            throw new RuntimeException('--autoload and --output are required for measurement mode.');
+        if (!class_exists(ContainerBuilder::class)) {
+            throw new RuntimeException('Preload the selected Composer autoloader with PHP auto_prepend_file.');
         }
-        if (!is_file($autoload)) {
-            throw new RuntimeException("Autoload file is not readable: {$autoload}");
-        }
-
-        require $autoload;
 
         $result = self::measure();
         $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-        if (file_put_contents($output, $encoded) === false) {
-            throw new RuntimeException("Unable to write benchmark output: {$output}");
-        }
 
         fwrite(STDOUT, $encoded);
     }
 
-    /** @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float, samples: int} */
-    private static function aggregateResults(string $paths): array
+    /**
+     * @param non-empty-list<mixed> $results
+     * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float, samples: int}
+     * @throws \RuntimeException
+     */
+    private static function aggregateResults(array $results): array
     {
-        $pathList = array_values(array_filter(array_map('trim', explode(',', $paths))));
-        if ($pathList === []) {
-            throw new RuntimeException('At least one benchmark result is required.');
-        }
-
         $php = null;
         $sequential = [];
         $fiber = [];
-        foreach ($pathList as $path) {
-            $result = self::readResult($path);
+        foreach ($results as $index => $raw) {
+            $result = self::readResult($raw, $index);
             $php ??= $result['php'];
             if ($result['php'] !== $php) {
                 throw new RuntimeException('Aggregated benchmark results must use the same PHP version.');
@@ -86,18 +78,26 @@ final class ReleaseRegression
             'php' => $php,
             'sequential_production_ns' => self::median($sequential),
             'fiber_isolated_ns' => self::median($fiber),
-            'samples' => count($pathList),
+            'samples' => count($results),
         ];
     }
 
+    /**
+     * @param non-empty-list<mixed> $baselineResults
+     * @param non-empty-list<mixed> $currentResults
+     * @throws \RuntimeException
+     */
     private static function compare(
-        string $baselinePaths,
-        string $currentPaths,
+        array $baselineResults,
+        array $currentResults,
         float $maxSequential,
         float $maxFiber,
     ): void {
-        $baseline = self::aggregateResults($baselinePaths);
-        $current = self::aggregateResults($currentPaths);
+        $baseline = self::aggregateResults($baselineResults);
+        $current = self::aggregateResults($currentResults);
+        if ($baseline['samples'] !== $current['samples']) {
+            throw new RuntimeException('Baseline and current must have the same number of paired samples.');
+        }
         if ($baseline['php'] !== $current['php']) {
             throw new RuntimeException('Baseline and current results must use the same PHP version.');
         }
@@ -108,18 +108,21 @@ final class ReleaseRegression
         );
         $fiber = self::regression($baseline['fiber_isolated_ns'], $current['fiber_isolated_ns']);
 
-        printf(
-            "PHP %s release regression comparison (%d paired process samples)\nsequential production: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\nisolated Fiber: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\n",
-            $current['php'],
-            min($baseline['samples'], $current['samples']),
-            $baseline['sequential_production_ns'],
-            $current['sequential_production_ns'],
-            $sequential,
-            $maxSequential,
-            $baseline['fiber_isolated_ns'],
-            $current['fiber_isolated_ns'],
-            $fiber,
-            $maxFiber,
+        fwrite(
+            STDOUT,
+            sprintf(
+                "PHP %s release regression comparison (%d paired process samples)\nsequential production: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\nisolated Fiber: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\n",
+                $current['php'],
+                min($baseline['samples'], $current['samples']),
+                $baseline['sequential_production_ns'],
+                $current['sequential_production_ns'],
+                $sequential,
+                $maxSequential,
+                $baseline['fiber_isolated_ns'],
+                $current['fiber_isolated_ns'],
+                $fiber,
+                $maxFiber,
+            ),
         );
 
         if ($sequential > $maxSequential || $fiber > $maxFiber) {
@@ -127,7 +130,10 @@ final class ReleaseRegression
         }
     }
 
-    /** @param array<int, string> $arguments */
+    /**
+     * @param array<int, string> $arguments
+     * @throws \RuntimeException
+     */
     private static function floatOption(array $arguments, string $name, float $default): float
     {
         $value = self::option($arguments, $name);
@@ -141,22 +147,28 @@ final class ReleaseRegression
         return (float) $value;
     }
 
-    /** @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float} */
+    /**
+     * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \RuntimeException
+     * @throws \Throwable
+     */
     private static function measure(): array
     {
         $artifact = sys_get_temp_dir() . '/intermix-release-regression-' . bin2hex(random_bytes(8)) . '.php';
 
         try {
             $builder = ContainerBuilder::create('__release_regression_' . bin2hex(random_bytes(4)));
-            if (method_exists($builder, 'autowire')) {
+            if (new \ReflectionClass($builder)->hasMethod('autowire')) {
                 $builder->autowire('leaf', ReleaseRegressionLeaf::class, lifetime: LifetimeEnum::Scoped);
             } else {
-                $builder->scoped('leaf', ReleaseRegressionLeaf::class);
+                new \ReflectionMethod($builder, 'scoped')->invoke($builder, 'leaf', ReleaseRegressionLeaf::class);
             }
             $builder->compile($artifact);
             $production = $builder->production($artifact);
 
-            if (method_exists($builder, 'build')) {
+            if (new \ReflectionClass($builder)->hasMethod('build')) {
                 $dynamic = ContainerBuilder::create(
                     '__release_regression_fiber_' . bin2hex(random_bytes(4)),
                 )
@@ -164,7 +176,7 @@ final class ReleaseRegression
                     ->build();
             } else {
                 $dynamic = new Container('__release_regression_fiber_' . bin2hex(random_bytes(4)));
-                $dynamic->scoped('leaf', ReleaseRegressionLeaf::class);
+                new \ReflectionMethod($dynamic, 'scoped')->invoke($dynamic, 'leaf', ReleaseRegressionLeaf::class);
             }
 
             self::warmSequential($production);
@@ -184,6 +196,9 @@ final class ReleaseRegression
         }
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function measureFiber(Container $container): float
     {
         $samples = [];
@@ -192,9 +207,9 @@ final class ReleaseRegression
             $started = hrtime(true);
             for ($iteration = 0; $iteration < self::FIBER_ITERATIONS; ++$iteration) {
                 $fiber = new Fiber(
-                    static fn(): object => $container->withinScope(
+                    static fn(): mixed => $container->withinScope(
                         'request',
-                        static fn(Container $active): object => $active->get('leaf'),
+                        static fn(Container $active): mixed => $active->get('leaf'),
                     ),
                 );
                 $fiber->start();
@@ -209,6 +224,9 @@ final class ReleaseRegression
         return self::median($samples);
     }
 
+    /**
+     * @throws \Throwable
+     */
     private static function measureSequential(ProductionContainer $container): float
     {
         return $container->withinScope(
@@ -255,30 +273,30 @@ final class ReleaseRegression
         return null;
     }
 
-    /** @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float} */
-    private static function readResult(string $path): array
+    /**
+     * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float}
+     * @throws \RuntimeException
+     */
+    private static function readResult(mixed $decoded, int $index): array
     {
-        $contents = file_get_contents($path);
-        if (!is_string($contents)) {
-            throw new RuntimeException("Unable to read benchmark result: {$path}");
-        }
-        $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($decoded)
             || !isset($decoded['php'], $decoded['sequential_production_ns'], $decoded['fiber_isolated_ns'])
-            || !is_string($decoded['php'])
             || !is_numeric($decoded['sequential_production_ns'])
             || !is_numeric($decoded['fiber_isolated_ns'])
         ) {
-            throw new RuntimeException("Invalid benchmark result: {$path}");
+            throw new RuntimeException("Invalid benchmark result at sample {$index}.");
         }
 
         return [
-            'php' => $decoded['php'],
+            'php' => BenchmarkInput::phpVersion($decoded['php']),
             'sequential_production_ns' => (float) $decoded['sequential_production_ns'],
             'fiber_isolated_ns' => (float) $decoded['fiber_isolated_ns'],
         ];
     }
 
+    /**
+     * @throws \RuntimeException
+     */
     private static function regression(float $baseline, float $current): float
     {
         if ($baseline <= 0.0) {
@@ -301,6 +319,9 @@ final class ReleaseRegression
         }
     }
 
+    /**
+     * @throws \Throwable
+     */
     private static function warmSequential(ProductionContainer $container): void
     {
         $container->withinScope(
@@ -314,6 +335,7 @@ final class ReleaseRegression
     }
 }
 
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    ReleaseRegression::main($argv);
+$script = $_SERVER['SCRIPT_FILENAME'] ?? null;
+if (is_string($script) && realpath($script) === __FILE__) {
+    ReleaseRegression::main($argv ?? []);
 }

@@ -4,45 +4,70 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Benchmarks;
 
+use Closure;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use PhpBench\Attributes\Warmup;
 
+#[AfterMethods('verifyResult')]
 #[Iterations(5)]
 #[Warmup(1)]
 final class RequestPathBench
 {
     private int $sequence = 0;
 
-    private mixed $sink;
+    private mixed $sink = null;
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[Revs(100)]
     public function benchColdContainerConstruction(): void
     {
         $this->sink = ContainerBuilder::create($this->alias('construct'))->build();
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[Revs(50)]
     public function benchColdRegister10(): void
     {
         $this->sink = $this->registeredContainer(10, 'register-10');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[Revs(10)]
     public function benchColdRegister100(): void
     {
         $this->sink = $this->registeredContainer(100, 'register-100');
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     #[Revs(20)]
     public function benchColdRegister50(): void
     {
         $this->sink = $this->registeredContainer(50, 'register-50');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchFirstAutowiredGraph(): void
     {
@@ -50,6 +75,14 @@ final class RequestPathBench
         $this->sink = $container->get(RequestBenchRoot::class);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Exception
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchFirstDiClosure(): void
     {
@@ -58,14 +91,26 @@ final class RequestPathBench
         $this->sink = $container->invoke($handler);
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchFirstMethodInvocation(): void
     {
         $container = $this->graphBuilder($this->alias('first-method'), includeController: true)->build();
+        /** @var RequestBenchController $controller */
         $controller = $container->get(RequestBenchController::class);
         $this->sink = $container->invoke([$controller, 'handle']);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchFirstScopedResolution(): void
     {
@@ -75,10 +120,17 @@ final class RequestPathBench
         )->build();
         $this->sink = $container->withinScope(
             'request',
-            static fn(Container $active): object => $active->get('root'),
+            static fn(Container $active): mixed => $active->get('root'),
         );
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(100)]
     public function benchFirstSingletonResolution(): void
     {
@@ -88,12 +140,22 @@ final class RequestPathBench
         $this->sink = $container->get('service');
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchHotOneDependencyClosure(): void
     {
+        /** @var Container|null $container */
         static $container;
+        /** @var Closure(RequestBenchLeaf): int|null $handler */
         static $handler;
-        if (!$container instanceof Container) {
+        if (!$container instanceof Container || $handler === null) {
             $container = $this->hotContainer();
             $handler = static fn(RequestBenchLeaf $leaf): int => $leaf->value();
             $container->invoke($handler);
@@ -101,6 +163,10 @@ final class RequestPathBench
         $this->sink = $container->invoke($handler);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchHotScopedResolution(): void
     {
@@ -112,18 +178,24 @@ final class RequestPathBench
             )->build();
             $container->withinScope(
                 'request',
-                static fn(Container $active): object => $active->get('root'),
+                static fn(Container $active): mixed => $active->get('root'),
             );
         }
         $this->sink = $container->withinScope(
             'request',
-            static fn(Container $active): object => $active->get('root'),
+            static fn(Container $active): mixed => $active->get('root'),
         );
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     #[Revs(1000)]
     public function benchHotSingletonResolution(): void
     {
+        /** @var Container|null $container */
         static $container;
         $container ??= $this->hotContainer();
         $this->sink = $container->get('root');
@@ -137,11 +209,24 @@ final class RequestPathBench
         ))->handle();
     }
 
+    /** @throws \RuntimeException */
+    public function verifyResult(): void
+    {
+        if (!is_object($this->sink) && !is_int($this->sink)) {
+            throw new \RuntimeException('Benchmark did not produce the expected result.');
+        }
+        $this->sink = null;
+    }
+
     private function alias(string $purpose): string
     {
         return '__request_path_' . $purpose . '_' . (++$this->sequence);
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
+     */
     private function graphBuilder(
         string $alias,
         LifetimeEnum $lifetime = LifetimeEnum::Singleton,
@@ -164,6 +249,12 @@ final class RequestPathBench
         return $builder;
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function hotContainer(): Container
     {
         $container = $this->graphBuilder($this->alias('hot'))->build();
@@ -172,6 +263,10 @@ final class RequestPathBench
         return $container;
     }
 
+    /**
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
     private function registeredContainer(int $count, string $purpose): Container
     {
         $builder = ContainerBuilder::create($this->alias($purpose));

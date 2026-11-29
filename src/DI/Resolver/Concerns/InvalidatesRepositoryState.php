@@ -11,6 +11,7 @@ trait InvalidatesRepositoryState
 
     /**
      * Apply repository lock and concurrency checks before changing configuration.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function assertMutable(): void
     {

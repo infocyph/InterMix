@@ -34,6 +34,7 @@ final class StaticRuntimeArtifactMetadata
      * Encode manifest metadata deterministically and wrap JSON failures as container errors.
      *
      * @param array<string, mixed> $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function encode(array $manifest): string
     {
@@ -54,8 +55,8 @@ final class StaticRuntimeArtifactMetadata
      * Describe genuine runtime requirements and hash an explicitly supplied opaque-release
      * identity.
      *
-     * @param array<string, mixed> $plans
-     * @param array<string, string> $skipped
+     * @param array<int|string, mixed> $plans
+     * @param array<int|string, string> $skipped
      * @return array{
      *   required: bool,
      *   identity_required: bool,
@@ -69,7 +70,7 @@ final class StaticRuntimeArtifactMetadata
         array $skipped,
         ?string $releaseIdentity,
     ): array {
-        /** @var array<string, array{kind: string, properties: list<array{declaring: class-string, property: string, static: bool, argument: array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|null, runtime?: 'assign'|'attribute'}>, postMethod?: array{method: string, arguments: list<array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, bound?: bool, runtime?: bool}|null, invocation?: array{method: string, arguments: list<array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, bound?: bool, runtime?: bool}}> $plans */
+        /** @var array<int|string, array{kind: string, properties: list<array{declaring: class-string, property: string, static: bool, argument: array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|null, runtime?: 'assign'|'attribute'}>, postMethod?: array{method: string, arguments: list<array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, bound?: bool, runtime?: bool}|null, invocation?: array{method: string, arguments: list<array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, bound?: bool, runtime?: bool}}> $plans */
         $reasons = new StaticRuntimeRequirements()->fallbackReasons($graph, $plans, $skipped);
         $defined = array_fill_keys(
             array_map(
@@ -101,8 +102,9 @@ final class StaticRuntimeArtifactMetadata
     /**
      * Hash canonical frozen configuration and native plans without executing opaque callbacks.
      *
-     * @param array<string, array<string, mixed>> $plans
-     * @param array<string, string> $skipped
+     * @param array<int|string, array<string, mixed>> $plans
+     * @param array<int|string, string> $skipped
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function graphIdentity(
         DefinitionGraph $graph,
@@ -165,7 +167,7 @@ final class StaticRuntimeArtifactMetadata
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{
      *     required: bool,
      *     identity_required: bool,
@@ -175,6 +177,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function readCompatible(string $artifactPath): array
     {
@@ -195,7 +198,7 @@ final class StaticRuntimeArtifactMetadata
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{
      *     required: bool,
      *     identity_required: bool,
@@ -205,6 +208,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function validate(string $artifactPath): array
     {
@@ -228,7 +232,7 @@ final class StaticRuntimeArtifactMetadata
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{
      *     required: bool,
      *     identity_required: bool,
@@ -245,7 +249,7 @@ final class StaticRuntimeArtifactMetadata
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{
      *     required: bool,
      *     identity_required: bool,
@@ -255,6 +259,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function withBuildIdentity(array $manifest): array
     {
@@ -272,7 +277,7 @@ final class StaticRuntimeArtifactMetadata
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{
      *     required: bool,
      *     identity_required: bool,
@@ -282,6 +287,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * } $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertCompatibility(array $manifest, string $artifactPath): void
     {
@@ -311,7 +317,10 @@ final class StaticRuntimeArtifactMetadata
         }
     }
 
-    /** @param array<array-key, mixed> $manifest */
+    /**
+     * @param array<array-key, mixed> $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertEntries(array $manifest): void
     {
         $compiled = $manifest['compiled'] ?? null;
@@ -338,7 +347,10 @@ final class StaticRuntimeArtifactMetadata
         }
     }
 
-    /** @param array<array-key, mixed> $manifest */
+    /**
+     * @param array<array-key, mixed> $manifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function assertShape(array $manifest): void
     {
         if (!isset(
@@ -397,7 +409,10 @@ final class StaticRuntimeArtifactMetadata
             && (is_string($fallback['release_identity']) || $fallback['release_identity'] === null);
     }
 
-    /** @param array<string, mixed> $value */
+    /**
+     * @param array<string, mixed> $value
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
     private function hashIdentity(array $value): string
     {
         try {
@@ -488,7 +503,7 @@ final class StaticRuntimeArtifactMetadata
      *   graph: string,
      *   environment: ?string,
      *   compiled: list<string>,
-     *   skipped: array<string, string>,
+     *   skipped: array<int|string, string>,
      *   fallback: array{
      *     required: bool,
      *     identity_required: bool,
@@ -498,6 +513,7 @@ final class StaticRuntimeArtifactMetadata
      *   artifact: string,
      *   build: string
      * }
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function read(string $artifactPath): array
     {
@@ -531,7 +547,7 @@ final class StaticRuntimeArtifactMetadata
          *   graph: string,
          *   environment: ?string,
          *   compiled: list<string>,
-         *   skipped: array<string, string>,
+         *   skipped: array<int|string, string>,
          *   fallback: array{
          *     required: bool,
          *     identity_required: bool,

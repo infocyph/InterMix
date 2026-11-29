@@ -27,7 +27,8 @@ use ReflectionNamedType;
 use ReflectionParameter;
 use ReflectionUnionType;
 
-class ParameterResolver
+/** @internal */
+final class ParameterResolver
 {
     use ResolvesAssociativeParameters;
     use ResolvesNumericAndVariadicParameters;
@@ -48,8 +49,6 @@ class ParameterResolver
 
     private readonly InvocationManager $invocationManager;
 
-    private ClassResolver $classResolver;
-
     /** @var array<string, array<int, ReflectionAttribute<Inject>>> */
     private array $injectCache = [];
 
@@ -65,8 +64,10 @@ class ParameterResolver
     /**
      * Reuse the container's invocation guard while resolving reflected parameter dependencies.
      */
-    public function __construct(private readonly Repository $repository)
-    {
+    public function __construct(
+        private readonly Repository $repository,
+        private readonly ClassResolver $classResolver,
+    ) {
         $this->invocationManager = ContainerAccess::invocationManager($repository->container());
     }
 
@@ -95,6 +96,8 @@ class ParameterResolver
      *
      * @param class-string $class
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public static function bindValue(string $class, mixed $value, bool $nullable = false): mixed
     {
@@ -118,6 +121,8 @@ class ParameterResolver
      *
      * @param class-string $class
      * @internal
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
      */
     public static function supportsAutoBinding(string $class): bool
     {
@@ -147,12 +152,18 @@ class ParameterResolver
      * Combine named, positional, default, attribute and variadic arguments in declaration order.
      *
      * @param array<int|string, mixed> $suppliedParameters
-     * @return array<int|string, mixed>
+     * @return array<int<0, max>|string, mixed>
+     * @throws \Exception
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \ReflectionException
+     * @throws \Throwable
      */
     public function resolve(
         ReflectionFunctionAbstract $reflector,
         array $suppliedParameters,
         string $type,
+        ?string $consumer = null,
     ): array {
         if ($this->repository->isTracingEnabled()) {
             $this->repository->tracer()->push(
@@ -180,6 +191,7 @@ class ParameterResolver
             $type,
             $suppliedParameters,
             $plan['attributeData'],
+            $consumer ?? $this->ownerFor($reflector),
         );
         if ($paramsLeft === []) {
             return $processed;
@@ -204,6 +216,9 @@ class ParameterResolver
     /**
      * Prefer named declarations and seeds before compatible type declarations; preserve captive
      * guards.
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function resolveByDefinitionType(string $name, ReflectionParameter $parameter): mixed
     {
@@ -242,51 +257,13 @@ class ParameterResolver
      * Resolve a consumer-specific override or return the unresolved marker when absent.
      *
      * @param ReflectionClass<object> $dependency
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
      */
     public function resolveContextualDependency(string $consumer, ReflectionClass $dependency): mixed
     {
-        if ($consumer === ''
-            || !$this->repository->hasContextualBinding($consumer, $dependency->getName())
-        ) {
-            return AttributeResolution::Unresolved;
-        }
-
-        $binding = $this->repository->getContextualBinding($consumer, $dependency->getName());
-        $container = $this->repository->container();
-
-        if ($binding instanceof ServiceReference) {
-            return $container->get($binding->id);
-        }
-        if ($binding instanceof ValueDefinition) {
-            return $binding->value;
-        }
-        if ($binding instanceof RuntimeFactoryDefinition || $binding instanceof FactoryDefinition) {
-            return $binding->resolve($container);
-        }
-        if (is_string($binding) && (class_exists($binding) || interface_exists($binding))) {
-            return $this->classResolver->resolveClassInstance(
-                ReflectionResource::getClassReflection($this->applyEnvOverride($binding)),
-            );
-        }
-
-        // Transitional 10.x runtime contextual semantics. Builder-owned 11.0
-        // configuration stores only the explicit wrapper/class forms above.
-        if (is_callable($binding)) {
-            return $binding($container);
-        }
-        if (is_string($binding) && $this->repository->hasFunctionReference($binding)) {
-            return $container->get($binding);
-        }
-
-        return $binding;
-    }
-
-    /**
-     * Complete the resolver wiring used for autowired class dependencies.
-     */
-    public function setClassResolverInstance(ClassResolver $classResolver): void
-    {
-        $this->classResolver = $classResolver;
+        return $this->resolveContextualBinding($consumer, $dependency->getName());
     }
 
     /**
@@ -450,23 +427,18 @@ class ParameterResolver
             . ($this->repository->isMethodAttributeEnabled() ? '1' : '0');
     }
 
-    /**
-     * @return array<int, ReflectionNamedType>
-     */
+    /** @return list<ReflectionNamedType> */
     private function namedIntersectionMembers(ReflectionIntersectionType $type): array
     {
-        $members = [];
-        foreach ($type->getTypes() as $member) {
-            if ($member instanceof ReflectionNamedType) {
-                $members[] = $member;
-            }
-        }
+        /** @var list<ReflectionNamedType> $members */
+        $members = $type->getTypes();
 
         return $members;
     }
 
     /**
      * @param ReflectionClass<object>|null $declaring
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function normalizeSelfParent(string $className, ?ReflectionClass $declaring): string
     {
@@ -569,6 +541,54 @@ class ParameterResolver
         return $value;
     }
 
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    private function resolveContextualBinding(string $consumer, string $dependency): mixed
+    {
+        if ($consumer === ''
+            || !$this->repository->hasContextualBinding($consumer, $dependency)
+        ) {
+            return AttributeResolution::Unresolved;
+        }
+
+        $binding = $this->repository->getContextualBinding($consumer, $dependency);
+        $container = $this->repository->container();
+
+        if ($binding instanceof ServiceReference) {
+            return $container->get($binding->id);
+        }
+        if ($binding instanceof ValueDefinition) {
+            return $binding->value;
+        }
+        if ($binding instanceof RuntimeFactoryDefinition || $binding instanceof FactoryDefinition) {
+            return $binding->resolve($container);
+        }
+        if (is_string($binding) && (class_exists($binding) || interface_exists($binding))) {
+            return $this->classResolver->resolveClassInstance(
+                ReflectionResource::getClassReflection($this->applyEnvOverride($binding)),
+            );
+        }
+
+        // Transitional 10.x runtime contextual semantics. Builder-owned 11.0
+        // configuration stores only the explicit wrapper/class forms above.
+        if (is_callable($binding)) {
+            return $binding($container);
+        }
+        if (is_string($binding) && $this->repository->hasFunctionReference($binding)) {
+            return $container->get($binding);
+        }
+
+        return $binding;
+    }
+
+    /**
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
     private function resolveNamedDefinitionType(string $name, mixed &$seeded): mixed
     {
         $container = $this->repository->container();

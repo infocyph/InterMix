@@ -4,23 +4,51 @@ declare(strict_types=1);
 
 use Infocyph\InterMix\Remix\MacroMix;
 
-class MacroTestClass
+/**
+ * @method static string sayHello()
+ * @method self setName(string $name)
+ * @method string greet(string $name)
+ * @method string whisper(string $message)
+ * @method string ping()
+ * @method string uppercase(string $value)
+ * @method string reverse(string $value)
+ * @method string shout(string $value)
+ * @method static int lockedDirect()
+ * @method static int lockedA()
+ * @method static int lockedB()
+ * @method static string lockFreeRead()
+ */
+final class MacroTestClass
 {
     use MacroMix;
 
     public const ENABLE_LOCK = true;
 
     public string $name = '';
+
+    /** @return Closure(string): self */
+    public function nameMacro(): Closure
+    {
+        return function (string $name): self {
+            $this->name = $name;
+
+            return $this;
+        };
+    }
 }
 
-class UnlockedMacroTestClass
+/**
+ * @method static string direct()
+ * @method static string configured()
+ */
+final class UnlockedMacroTestClass
 {
     use MacroMix;
 
     public const ENABLE_LOCK = false;
 }
 
-class StaticMacroMixin
+final class StaticMacroMixin
 {
     public static function ping(): string
     {
@@ -41,25 +69,23 @@ it('detects & removes macros', function () {
 });
 
 it('supports method chaining in macros', function () {
-    // Use a block closure that returns $this, not an arrow that returns the assignment result
-    MacroTestClass::macro('setName', function ($name) {
-        $this->name = $name;
-        return $this; // Ensure method chaining
-    });
+    $origin = new MacroTestClass();
+    MacroTestClass::macro('setName', $origin->nameMacro());
 
     $object = new MacroTestClass();
     $object->setName('MacroMix')->setName('Chained!');
-    expect($object->name)->toBe('Chained!');
+    expect($object->name)->toBe('Chained!')
+        ->and($origin->name)->toBe('');
 });
 
 it('mixes methods from another class', function () {
     $mixin = new class {
-        public function greet($name)
+        public function greet(string $name): string
         {
             return "Hello, $name!";
         }
 
-        protected function whisper($message)
+        protected function whisper(string $message): string
         {
             return "psst... $message";
         }
@@ -82,8 +108,8 @@ it('mixes via class string', function () {
 
 it('loads macros from a configuration array', function () {
     $config = [
-        'uppercase' => fn ($value) => strtoupper($value),
-        'reverse'   => fn ($value) => strrev($value),
+        'uppercase' => fn (string $value): string => strtoupper($value),
+        'reverse'   => fn (string $value): string => strrev($value),
     ];
 
     MacroTestClass::loadMacrosFromConfig($config);
@@ -98,7 +124,7 @@ it('loads macros from annotations', function () {
         /**
          * @Macro("shout")
          */
-        public function shout($value)
+        public function shout(string $value): string
         {
             return strtoupper($value).'!';
         }
@@ -123,7 +149,7 @@ it('retrieves all registered macros', function () {
 
 it('throws when calling an undefined macro', function () {
     $object = new MacroTestClass();
-    expect(fn () => $object->undefinedMacro())
+    expect(fn (): mixed => $object->__call('undefinedMacro', []))
         ->toThrow(Exception::class, sprintf(
             'Method %s::undefinedMacro does not exist.',
             MacroTestClass::class
@@ -161,7 +187,7 @@ it('protects direct and bulk mutations when locking is enabled', function () {
 it('releases the mutation lock when an operation throws', function () {
     $mutate = new ReflectionMethod(MacroTestClass::class, 'mutate');
 
-    expect(fn() => $mutate->invoke(null, static fn() => throw new RuntimeException('failed')))
+    expect(fn(): mixed => $mutate->invoke(null, static fn() => throw new RuntimeException('failed')))
         ->toThrow(RuntimeException::class, 'failed');
 
     $path = sys_get_temp_dir() . '/intermix-locks/macro-' . hash('xxh128', MacroTestClass::class) . '.lock';

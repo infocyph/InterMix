@@ -7,10 +7,16 @@ namespace Infocyph\InterMix\DI\Build;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 
 /**
- * @phpstan-type ServiceArgument array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}
- * @phpstan-type PropertyPlan array{declaring: class-string, property: string, static: bool, argument: ServiceArgument|null, runtime?: 'attribute'|'assign'}
- * @phpstan-type MethodPlan array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, runtime?: bool}
- * @phpstan-type InvocationPlan array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>}
+ * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
+ * @psalm-import-type ServiceArgument from StaticRuntimePlanner
+ * @phpstan-import-type PropertyPlan from StaticRuntimePlanner
+ * @psalm-import-type PropertyPlan from StaticRuntimePlanner
+ * @phpstan-import-type MethodPlan from StaticRuntimePlanner
+ * @psalm-import-type MethodPlan from StaticRuntimePlanner
+ * @phpstan-import-type InvocationPlan from StaticRuntimePlanner
+ * @psalm-import-type InvocationPlan from StaticRuntimePlanner
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticInvocationRenderer
@@ -19,8 +25,8 @@ final class StaticInvocationRenderer
      * Render invocation resolution with seed precedence, lifetime caching and optional lifecycle
      * hooks.
      *
-     * @param InvocationPlan $plan
-     * @param array<string, int> $slots
+     * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
+     * @param array<int|string, int> $slots
      */
     public function renderMethod(
         int $slot,
@@ -55,7 +61,7 @@ final class StaticInvocationRenderer
     /**
      * Emit invocation singleton storage only when a plan requires it.
      *
-     * @param array<string, array{kind: string, lifetime: LifetimeEnum}> $plans
+     * @param array<int|string, ServicePlan> $plans
      */
     public function renderSingletonProperties(array $plans): string
     {
@@ -97,8 +103,8 @@ final class StaticInvocationRenderer
     }
 
     /**
-     * @param InvocationPlan $plan
-     * @param array<string, int> $slots
+     * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
+     * @param array<int|string, int> $slots
      */
     private function renderPlainMethod(
         int $slot,
@@ -132,8 +138,8 @@ final class StaticInvocationRenderer
     }
 
     /**
-     * @param InvocationPlan $plan
-     * @param array<string, int> $slots
+     * @param array{kind: 'invocation', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, invocation: MethodPlan, dependencies: list<string>} $plan
+     * @param array<int|string, int> $slots
      */
     private function statements(array $plan, array $slots): string
     {

@@ -58,6 +58,9 @@ trait ManagerProxy
      * @param string $id The service or parameter ID
      * @return mixed The resolved service or parameter value
      * @throws InvalidArgumentException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function __get(string $id): mixed
     {
@@ -72,6 +75,9 @@ trait ManagerProxy
      *
      * @throws InvalidArgumentException
      * @example $service = $manager('service_id');
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function __invoke(string $id): mixed
     {
@@ -95,6 +101,7 @@ trait ManagerProxy
      * @param string $id The service or parameter ID
      * @param mixed $definition The service definition or parameter value
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     public function __set(string $id, mixed $definition): void
     {
@@ -130,6 +137,9 @@ trait ManagerProxy
      * @param mixed $offset The offset to retrieve
      * @return mixed The value at the specified offset
      * @throws InvalidArgumentException
+     * @throws \Psr\Container\ContainerExceptionInterface
+     * @throws \Psr\Container\NotFoundExceptionInterface
+     * @throws \Throwable
      */
     public function offsetGet(mixed $offset): mixed
     {
@@ -142,6 +152,7 @@ trait ManagerProxy
      * @param mixed $offset The offset to set
      * @param mixed $value The value to set
      * @throws ContainerException
+     * @throws \InvalidArgumentException
      */
     public function offsetSet(mixed $offset, mixed $value): void
     {
@@ -152,6 +163,8 @@ trait ManagerProxy
      * Remove a binding through the owning manager's checked mutation path.
      *
      * @param mixed $offset The offset to unset.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function offsetUnset(mixed $offset): void
     {

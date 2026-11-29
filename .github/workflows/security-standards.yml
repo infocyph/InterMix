@@ -56,27 +56,133 @@ jobs:
     secrets:
       COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
 
+  artifact-publication:
+    if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
+    name: Concurrent artifact publication
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          tools: composer:v2
+          coverage: none
+
+      - name: Install production dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress --classmap-authoritative
+
+      - name: Qualify competing staged builds in separate PHP processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=$(mktemp -d)
+          trap 'rm -rf "$root"' EXIT
+
+          build=$(php -r '
+              require "vendor/autoload.php";
+              $report = \Infocyph\InterMix\DI\ContainerBuilder::create()->value("mode", "shared")->compile($argv[1]);
+              echo $report["build"];
+          ' "$root/probe.php")
+          [[ "$build" =~ ^[a-f0-9]{32}$ ]]
+
+          path="$root/current.php"
+          mkdir -p "$path.builds"
+          for worker in a b; do
+            stage="$path.builds/.staging-$worker"
+            mkdir "$stage"
+            cp "$root/probe.php.builds/$build/runtime.php" "$stage/runtime.php"
+            cp "$root/probe.php.builds/$build/manifest.json" "$stage/manifest.json"
+          done
+
+          publish() {
+            local worker="$1"
+            timeout 20s php -r '
+                require "vendor/autoload.php";
+                [$path, $build, $worker, $barrier] = array_slice($argv, 1);
+                $staging = $path . ".builds/.staging-" . $worker;
+                $published = $path . ".builds/" . $build;
+                if (!touch($barrier . "." . $worker)) {
+                    throw new RuntimeException("Unable to signal readiness");
+                }
+                while (!is_file($barrier)) {
+                    clearstatcache(true, $barrier);
+                    usleep(10000);
+                }
+                new ReflectionMethod(\Infocyph\InterMix\DI\Build\StaticRuntimeGenerator::class, "publishStagedBuild")
+                    ->invoke(new \Infocyph\InterMix\DI\Build\StaticRuntimeGenerator(), $staging, $published, $build);
+                $builder = \Infocyph\InterMix\DI\ContainerBuilder::create()->value("mode", "shared");
+                $report = $builder->compile($path);
+                if ($report["build"] !== $build
+                    || $builder->productionPrevalidated($path, $report["digest"])->get("mode") !== "shared"
+                    || hash_file("xxh128", $report["artifact"]) !== $report["digest"]
+                ) {
+                    throw new RuntimeException("Published build does not match the expected runtime");
+                }
+                echo json_encode([$report["build"], $report["digest"], $report["graph"]], JSON_THROW_ON_ERROR), PHP_EOL;
+            ' "$path" "$build" "$worker" "$root/start" > "$root/$worker.json"
+          }
+
+          publish a &
+          first=$!
+          publish b &
+          second=$!
+          for attempt in {1..500}; do
+            if [[ -f "$root/start.a" && -f "$root/start.b" ]]; then
+              break
+            fi
+            sleep 0.02
+          done
+          ready=0
+          if [[ -f "$root/start.a" && -f "$root/start.b" ]]; then
+            ready=1
+          fi
+          touch "$root/start"
+
+          failed=0
+          wait "$first" || failed=1
+          wait "$second" || failed=1
+          [[ "$ready" == 1 && "$failed" == 0 ]]
+          cmp "$root/a.json" "$root/b.json"
+          [[ "$(realpath "$path")" == "$path.builds/$build/runtime.php" ]]
+          [[ -f "$path.builds/$build/manifest.json" ]]
+          if [[ -d "$path.builds/.staging-a" ]]; then
+            [[ ! -d "$path.builds/.staging-b" ]]
+          else
+            [[ -d "$path.builds/.staging-b" ]]
+          fi
+          cat "$root/a.json"
+
   release-regression:
     if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
-    name: Release regression - PHP ${{ matrix.php-version }}
+    name: ${{ matrix.baseline == '10.1.1' && format('Release regression - PHP {0}', matrix.php-version) || format('Release regression vs 11.2.1 - PHP {0}', matrix.php-version) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        php-version: ["8.4", "8.5", "8.6"]
+        baseline: ["10.1.1", "11.2.1"]
+        include:
+          - baseline: "10.1.1"
+            baseline-ref: "f687452b9b8d10333e7beb7d6905b479b2b8480e"
+          - baseline: "11.2.1"
+            baseline-ref: "4ddb59961a0076f182378412fbc4ff5031e1f5af"
     steps:
       - name: Checkout InterMix candidate
         uses: actions/checkout@v7
         with:
           path: current
 
-      - name: Checkout InterMix 10.1.1 baseline
+      - name: Checkout InterMix ${{ matrix.baseline }} baseline
         uses: actions/checkout@v7
         with:
           repository: infocyph/InterMix
-          ref: "f687452b9b8d10333e7beb7d6905b479b2b8480e"
+          ref: ${{ matrix.baseline-ref }}
           path: baseline
 
       - name: Setup PHP
@@ -100,21 +206,19 @@ jobs:
 
           measure_baseline() {
             local output="$1"
-            php current/benchmarks/ReleaseRegression.php \
-              --autoload="$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
-              --output="$output"
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+              current/benchmarks/ReleaseRegression.php > "$output"
           }
 
           measure_current() {
             local output="$1"
-            php current/benchmarks/ReleaseRegression.php \
-              --autoload="$GITHUB_WORKSPACE/current/vendor/autoload.php" \
-              --output="$output"
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+              current/benchmarks/ReleaseRegression.php > "$output"
           }
 
           for iteration in 1 2 3 4 5; do
-            baseline_file="$RUNNER_TEMP/intermix-10.1.1-${{ matrix.php-version }}-$iteration.json"
-            current_file="$RUNNER_TEMP/intermix-11.0-${{ matrix.php-version }}-$iteration.json"
+            baseline_file="$RUNNER_TEMP/intermix-${{ matrix.baseline }}-${{ matrix.php-version }}-$iteration.json"
+            current_file="$RUNNER_TEMP/intermix-candidate-${{ matrix.php-version }}-$iteration.json"
             baseline_files+=("$baseline_file")
             current_files+=("$current_file")
 
@@ -133,18 +237,20 @@ jobs:
       - name: Enforce release regression budgets
         shell: bash
         run: |
-          php current/benchmarks/ReleaseRegression.php \
-            --compare-baseline="$INTERMIX_BASELINE_FILES" \
-            --compare-current="$INTERMIX_CURRENT_FILES" \
-            --max-sequential=3 \
-            --max-fiber=5
+          IFS=, read -r -a baseline_files <<< "$INTERMIX_BASELINE_FILES"
+          IFS=, read -r -a current_files <<< "$INTERMIX_CURRENT_FILES"
+          baseline_json=$(jq -sc . "${baseline_files[@]}")
+          current_json=$(jq -sc . "${current_files[@]}")
+          jq -n --argjson baseline "$baseline_json" --argjson current "$current_json" \
+            '{baseline:$baseline,current:$current}' | \
+            php current/benchmarks/ReleaseRegression.php --compare --max-sequential=3 --max-fiber=5
 
       - name: Upload release regression evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: intermix-release-regression-php-${{ matrix.php-version }}
+          name: ${{ matrix.baseline == '10.1.1' && format('intermix-release-regression-php-{0}', matrix.php-version) || format('intermix-release-regression-vs-11.2.1-php-{0}', matrix.php-version) }}
           path: |
-            ${{ runner.temp }}/intermix-10.1.1-${{ matrix.php-version }}-*.json
-            ${{ runner.temp }}/intermix-11.0-${{ matrix.php-version }}-*.json
+            ${{ runner.temp }}/intermix-${{ matrix.baseline }}-${{ matrix.php-version }}-*.json
+            ${{ runner.temp }}/intermix-candidate-${{ matrix.php-version }}-*.json
           retention-days: 61

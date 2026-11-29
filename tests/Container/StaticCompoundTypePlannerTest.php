@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Container;
+
 use Infocyph\InterMix\DI\Build\DefinitionGraph;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\Container;
@@ -59,17 +61,16 @@ it('compiles ordered union autowiring with development parity', function () {
     $container = new ConfigurationContainer(uniqid('static_compound_union_'));
     $container->singleton('consumer', StaticCompoundUnionConsumer::class);
 
-    $development = $container->get('consumer');
+    $development = testRequireInstance($container->get('consumer'), StaticCompoundUnionConsumer::class);
     $path = staticCompoundArtifactPath();
     try {
         $generated = new StaticRuntimeGenerator()->generate(
             DefinitionGraph::from($container->getRepository()),
             $path,
         );
-        $production = $generated['runtime']->get('consumer');
+        $production = testRequireInstance($generated['runtime']->get('consumer'), StaticCompoundUnionConsumer::class);
 
         expect($generated['compiled'])->toContain('consumer', StaticCompoundFirst::class)
-            ->and($production)->toBeInstanceOf(StaticCompoundUnionConsumer::class)
             ->and($production->dependency::class)->toBe($development->dependency::class)
             ->and($production->dependency)->toBeInstanceOf(StaticCompoundFirst::class);
     } finally {
@@ -88,12 +89,11 @@ it('compiles intersection types through a parameter-name definition', function (
             DefinitionGraph::from($container->getRepository()),
             $path,
         );
-        $consumer = $generated['runtime']->get('consumer');
+        $consumer = testRequireInstance($generated['runtime']->get('consumer'), StaticCompoundIntersectionConsumer::class);
 
         expect($generated['compiled'])->toContain('dependency', 'consumer')
             ->and($consumer->dependency)->toBeInstanceOf(StaticCompoundBoth::class)
-            ->and($consumer->dependency)->toBeInstanceOf(StaticCompoundLeft::class)
-            ->and($consumer->dependency)->toBeInstanceOf(StaticCompoundRight::class);
+            ->and(class_implements($consumer->dependency))->toContain(StaticCompoundLeft::class, StaticCompoundRight::class);
     } finally {
         removeStaticCompoundArtifact($path);
     }
@@ -114,7 +114,7 @@ it('proves aliases targeting implicit classes for compound parameters', function
             DefinitionGraph::from($container->getRepository()),
             $path,
         );
-        $consumer = $generated['runtime']->get('consumer');
+        $consumer = testRequireInstance($generated['runtime']->get('consumer'), StaticCompoundIntersectionConsumer::class);
 
         expect($generated['compiled'])->toContain('dependency', StaticCompoundBoth::class, 'consumer')
             ->and($consumer->dependency)->toBeInstanceOf(StaticCompoundBoth::class);
@@ -127,14 +127,14 @@ it('compiles DNF types using the first statically resolvable group', function ()
     $container = new ConfigurationContainer(uniqid('static_compound_dnf_'));
     $container->singleton('consumer', StaticCompoundDnfConsumer::class);
 
-    $development = $container->get('consumer');
+    $development = testRequireInstance($container->get('consumer'), StaticCompoundDnfConsumer::class);
     $path = staticCompoundArtifactPath();
     try {
         $generated = new StaticRuntimeGenerator()->generate(
             DefinitionGraph::from($container->getRepository()),
             $path,
         );
-        $production = $generated['runtime']->get('consumer');
+        $production = testRequireInstance($generated['runtime']->get('consumer'), StaticCompoundDnfConsumer::class);
 
         expect($production->dependency::class)->toBe($development->dependency::class)
             ->and($production->dependency)->toBeInstanceOf(StaticCompoundFallback::class)
@@ -160,7 +160,7 @@ it('folds environment bindings for interface intersections', function () {
             DefinitionGraph::from($container->getRepository()),
             $path,
         );
-        $consumer = $generated['runtime']->get('consumer');
+        $consumer = testRequireInstance($generated['runtime']->get('consumer'), StaticCompoundIntersectionConsumer::class);
 
         expect($generated['compiled'])->toContain(StaticCompoundBoth::class, 'consumer')
             ->and($consumer->dependency)->toBeInstanceOf(StaticCompoundBoth::class);
@@ -200,7 +200,7 @@ it('compiles unresolved nullable compound parameters as null', function () {
             DefinitionGraph::from($container->getRepository()),
             $path,
         );
-        $consumer = $generated['runtime']->get('consumer');
+        $consumer = testRequireInstance($generated['runtime']->get('consumer'), StaticCompoundNullableConsumer::class);
 
         expect($generated['compiled'])->toContain('consumer')
             ->and($consumer->dependency)->toBeNull();

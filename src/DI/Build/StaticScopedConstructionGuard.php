@@ -14,6 +14,8 @@ use Infocyph\InterMix\Exceptions\ContainerException;
  * method is renamed and invoked only on a cold miss, so existing renderers keep
  * ownership of class/factory/alias/invocation/hook construction semantics.
  *
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
  * @internal
  */
 final class StaticScopedConstructionGuard
@@ -22,8 +24,9 @@ final class StaticScopedConstructionGuard
      * Wrap generated scoped construction with ownership guards when shared execution can require
      * them.
      *
-     * @param array<string, array{lifetime: LifetimeEnum}> $plans
-     * @param array<string, int> $slots
+     * @param array<int|string, ServicePlan> $plans
+     * @param array<int|string, int> $slots
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function apply(string $source, array $plans, array $slots): string
     {
@@ -51,7 +54,7 @@ final class StaticScopedConstructionGuard
                 . "        if (\$this->compiledSingletonResolutionActive) {\n"
                 . "            \$this->assertCompiledScopedResolution({$exportedId});\n"
                 . "        }\n"
-                . "        \$scope = \$this->contextScopesActive ? \$this->compiledScope() : \$this->scope;\n"
+                . "        \$scope = (\$this->requiresCarrierLookup || \\Fiber::getCurrent() !== null) ? \$this->compiledScope() : \$this->scope;\n"
                 . "        if (\$scope->hasSeeds && array_key_exists({$slot}, \$scope->seeds)) {\n"
                 . "            return \$scope->seeds[{$slot}];\n"
                 . "        }\n"

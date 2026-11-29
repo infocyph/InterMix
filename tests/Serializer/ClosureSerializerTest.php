@@ -52,6 +52,26 @@ it('round-trips a signed Closure', function () {
         ->and($closure(6))->toBe(12);
 });
 
+it('enforces the complete signed envelope size in both directions', function () {
+    $captured = str_repeat('x', 1024);
+    $closure = static fn(): string => $captured;
+    $payload = ClosureSerializer::signed('size-key')->serialize($closure);
+    $limit = strlen($payload);
+    $exact = ClosureSerializer::signed('size-key', $limit);
+    $encoded = $exact->serialize($closure);
+
+    expect(strlen($encoded))->toBe($limit)
+        ->and(($exact->unserialize($encoded))())->toBe($captured);
+
+    $tooSmall = ClosureSerializer::signed('size-key', $limit - 1);
+    expect(fn(): string => $tooSmall->serialize($closure))
+        ->toThrow(InvalidArgumentException::class, 'exceeds the configured size limit')
+        ->and(fn(): Closure => $tooSmall->unserialize($payload))
+        ->toThrow(InvalidArgumentException::class, 'exceeds the configured size limit')
+        ->and(fn(): string => ClosureSerializer::signed('size-key', 1)->serialize($closure))
+        ->toThrow(InvalidArgumentException::class, 'exceeds the configured size limit');
+});
+
 it('rejects an empty signing key', function () {
     expect(fn() => ClosureSerializer::signed(''))
         ->toThrow(InvalidArgumentException::class);
@@ -61,7 +81,10 @@ it('rejects a wrong signing key and tampering', function () {
     $serializer = ClosureSerializer::signed('correct-key');
     $payload = $serializer->serialize(static fn(): string => 'safe');
     $parts = explode('.', $payload, 3);
-    $parts[2][0] = $parts[2][0] === 'A' ? 'B' : 'A';
+    if (count($parts) !== 3 || $parts[2] === '') {
+        throw new RuntimeException('Expected a complete signed closure envelope.');
+    }
+    $parts[2] = ($parts[2][0] === 'A' ? 'B' : 'A') . substr($parts[2], 1);
     $tampered = implode('.', $parts);
 
     expect(fn() => ClosureSerializer::signed('wrong-key')->unserialize($payload))

@@ -2,21 +2,30 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Regression;
+
+use DateTimeInterface;
 use Infocyph\InterMix\DI\Container;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\PreloadGenerator;
 use Infocyph\InterMix\DI\Support\TraceLevelEnum;
+use Infocyph\InterMix\Internal\ReflectionResource;
 use Infocyph\InterMix\Tests\Fixture\NamespacedClosureFactory;
+use InvalidArgumentException;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use ReflectionClass;
+use ReflectionFunction;
+use ReflectionMethod;
+use stdClass;
 
 interface RegressionTokenSource
 {
     public function token(): string;
 }
 
-class RegressionTransientTokenSource implements RegressionTokenSource
+final class RegressionTransientTokenSource implements RegressionTokenSource
 {
     private readonly string $value;
 
@@ -25,13 +34,14 @@ class RegressionTransientTokenSource implements RegressionTokenSource
         $this->value = $value ?? bin2hex(random_bytes(8));
     }
 
+    #[\Override]
     public function token(): string
     {
         return $this->value;
     }
 }
 
-class RegressionMethodConsumer
+final class RegressionMethodConsumer
 {
     public function current(RegressionTokenSource $tokenSource): string
     {
@@ -62,9 +72,13 @@ it('generates a syntactically valid preload file', function () {
 
 it('supports pure PSR-6 pools when resolving definitions', function () {
     $pool = new class () implements CacheItemPoolInterface {
+        /** @var array<string, CacheItemInterface> */
         private array $deferred = [];
+
+        /** @var array<string, mixed> */
         private array $store = [];
 
+        #[\Override]
         public function getItem(string $key): CacheItemInterface
         {
             $hit = array_key_exists($key, $this->store);
@@ -78,21 +92,25 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
                 ) {
                 }
 
+                #[\Override]
                 public function getKey(): string
                 {
                     return $this->key;
                 }
 
+                #[\Override]
                 public function get(): mixed
                 {
                     return $this->value;
                 }
 
+                #[\Override]
                 public function isHit(): bool
                 {
                     return $this->hit;
                 }
 
+                #[\Override]
                 public function set(mixed $value): static
                 {
                     $this->value = $value;
@@ -100,6 +118,7 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
                     return $this;
                 }
 
+            #[\Override]
             public function expiresAt(?DateTimeInterface $expiration): static
             {
                 $this->value = [$this->value, $expiration];
@@ -107,6 +126,7 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
                 return $this;
             }
 
+            #[\Override]
             public function expiresAfter(int|\DateInterval|null $time): static
             {
                 $this->hit = $this->hit && $time !== -1;
@@ -116,6 +136,8 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
         };
         }
 
+        /** @return iterable<string, CacheItemInterface> */
+        #[\Override]
         public function getItems(array $keys = []): iterable
         {
             foreach ($keys as $key) {
@@ -123,11 +145,13 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
             }
         }
 
+        #[\Override]
         public function hasItem(string $key): bool
         {
             return array_key_exists($key, $this->store);
         }
 
+        #[\Override]
         public function clear(): bool
         {
             $this->store = [];
@@ -135,12 +159,14 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
             return true;
         }
 
+        #[\Override]
         public function deleteItem(string $key): bool
         {
             unset($this->store[$key], $this->deferred[$key]);
             return true;
         }
 
+        #[\Override]
         public function deleteItems(array $keys): bool
         {
             foreach ($keys as $key) {
@@ -149,18 +175,21 @@ it('supports pure PSR-6 pools when resolving definitions', function () {
             return true;
         }
 
+        #[\Override]
         public function save(CacheItemInterface $item): bool
         {
             $this->store[$item->getKey()] = $item->get();
             return true;
         }
 
+        #[\Override]
         public function saveDeferred(CacheItemInterface $item): bool
         {
             $this->deferred[$item->getKey()] = $item;
             return true;
         }
 
+        #[\Override]
         public function commit(): bool
         {
             foreach ($this->deferred as $key => $item) {
@@ -205,8 +234,10 @@ it('does not reuse closure parameter resolution across different closures', func
     $noArgResult = $c->call(static fn (): string => 'ok');
     $token = $c->call(static fn (RegressionTokenSource $tokenSource): string => $tokenSource->token());
 
+    if (!is_string($token)) {
+        throw new \RuntimeException('Expected a string token.');
+    }
     expect($noArgResult)->toBe('ok')
-        ->and($token)->toBeString()
         ->and(strlen($token))->toBeGreaterThan(0);
 });
 
@@ -215,6 +246,15 @@ it('distinguishes namespaced method closures on PHP 8.4', function () {
 
     [$withoutArguments, $withArgument] = NamespacedClosureFactory::invoke($container);
 
-    expect($withoutArguments)->toBe('ok')
-        ->and($withArgument)->toBeInstanceOf(stdClass::class);
+    testRequireInstance($withArgument, stdClass::class);
+    expect($withoutArguments)->toBe('ok');
+});
+
+it('dispatches interface reflection and rejects malformed callable arrays', function () {
+    $reflection = ReflectionResource::getReflection(RegressionTokenSource::class);
+    expect($reflection)->toBeInstanceOf(ReflectionClass::class)
+        ->and($reflection->getName())->toBe(RegressionTokenSource::class);
+
+    expect(static fn(): ReflectionMethod|ReflectionFunction => ReflectionResource::getCallableReflection([RegressionTokenSource::class, 'token', 'extra']))
+        ->toThrow(InvalidArgumentException::class);
 });

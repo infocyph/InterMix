@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use Infocyph\InterMix\DI\ContainerBuilder;
 
-final class RuntimePropertyIslandPayload {}
-
 final class RuntimePropertyIslandConsumer
 {
     public mixed $payload = null;
@@ -25,7 +23,7 @@ function removeRuntimePropertyIslandArtifact(string $path): void
     }
 }
 
-it('keeps non-exportable registered property values in a targeted runtime island', function () {
+it('compiles exportable registered property values', function () {
     $payload = 'explicit-property';
     $builder = ContainerBuilder::create(uniqid('runtime_property_island_'));
     $builder->autowire(
@@ -37,12 +35,11 @@ it('keeps non-exportable registered property values in a targeted runtime island
 
     try {
         $report = $builder->compile($path);
-        $source = file_get_contents($path);
         $runtime = $builder->productionPrevalidated($path, $report['digest']);
-        $consumer = $runtime->get(RuntimePropertyIslandConsumer::class);
+        $consumer = testRequireInstance($runtime->get(RuntimePropertyIslandConsumer::class), RuntimePropertyIslandConsumer::class);
 
         expect($report['compiled'])->toContain(RuntimePropertyIslandConsumer::class)
-                        ->and($consumer->payload)->toBe($payload);
+            ->and($consumer->payload)->toBe($payload);
     } finally {
         removeRuntimePropertyIslandArtifact($path);
     }

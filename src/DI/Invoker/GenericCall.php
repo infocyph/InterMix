@@ -39,6 +39,8 @@ final readonly class GenericCall
      * @param array<int|string, mixed> $methodParameters Ephemeral method arguments.
      * @param array<string, mixed> $propertyParameters Ephemeral property overrides.
      * @throws ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     public function classSettler(
         string $class,
@@ -55,7 +57,10 @@ final readonly class GenericCall
         // Constructor parameters
         $ctorParams = $constructorParameters
             + $this->readNestedArray($classResource, ['constructor', 'params']);
-        $instance = ReflectionResource::getClassReflection($class)->newInstanceArgs($ctorParams);
+        // Reflection consumes integer keys positionally; preserve order and named arguments.
+        /** @var array<int<0, max>|string, mixed> $arguments */
+        $arguments = array_merge($ctorParams);
+        $instance = ReflectionResource::getClassReflection($class)->newInstanceArgs($arguments);
         $this->repository->markResolved($class);
 
         // Set class properties (if any)
@@ -69,7 +74,7 @@ final readonly class GenericCall
 
         $explicitMethod = is_string($method) && $method !== '';
         $method ??= $this->readNestedString($classResource, ['method', 'on']) ?? $this->repository->getDefaultMethod();
-        if (!$method || !method_exists($instance, $method)) {
+        if ($method === null || $method === '' || $method === '0' || !method_exists($instance, $method)) {
             if ($explicitMethod) {
                 throw new ContainerException('Method ' . $instance::class . "::{$method}() does not exist.");
             }
@@ -111,7 +116,7 @@ final readonly class GenericCall
                 "Required scoped input '{$name}' was not supplied.",
             ),
             $definition instanceof AutowireDefinition => $this->classSettler(
-                $definition->class,
+                $this->repository->getEnvConcrete($name) ?? $definition->class,
                 false,
                 true,
                 $definition->arguments,
@@ -141,6 +146,7 @@ final readonly class GenericCall
     /**
      * @param array<string, mixed> $classResource
      * @param array<int|string, mixed> $supplied
+     * @throws \ReflectionException
      */
     private function invokeMethod(
         object $instance,
@@ -193,6 +199,8 @@ final readonly class GenericCall
      * @param array<int|string, mixed> $definition
      *
      * @throws ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function resolveArrayDefinition(array $definition): mixed
     {
@@ -209,6 +217,8 @@ final readonly class GenericCall
 
     /**
      * @throws ReflectionException
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \InvalidArgumentException
      */
     private function resolveScalarDefinition(mixed $definition): mixed
     {
@@ -230,6 +240,7 @@ final readonly class GenericCall
      * @param array<int|string, mixed> $properties Properties to set
      *
      * @throws ReflectionException
+     * @throws \InvalidArgumentException
      */
     private function setProperties(object $instance, array $properties): void
     {

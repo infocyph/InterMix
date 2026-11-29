@@ -17,7 +17,7 @@ trait ResolvesNumericAndVariadicParameters
      * @param array<int|string, mixed> $processed
      * @param array<int|string, mixed> $variadic
      * @param array<string, int> $sort
-     * @return array<int|string, mixed>
+     * @return array<int<0, max>|string, mixed>
      */
     private function processVariadic(
         array $processed,
@@ -36,7 +36,11 @@ trait ResolvesNumericAndVariadicParameters
             return $processed;
         }
 
-        return array_merge($processed, $variadicValue);
+        // PHP array_merge preserves named keys and renumbers every integer key from zero.
+        /** @var array<int<0, max>|string, mixed> $merged */
+        $merged = array_merge($processed, $variadicValue);
+
+        return $merged;
     }
 
     /**
@@ -65,7 +69,7 @@ trait ResolvesNumericAndVariadicParameters
      * @param array<int, ReflectionParameter> $availableParams
      * @param array<int|string, mixed> $suppliedParameters
      * @return array{
-     *   processed: array<int|string, mixed>,
+     *   processed: array<string, mixed>,
      *   variadic: array<int|string, mixed>|null
      * }
      *

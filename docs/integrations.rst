@@ -8,8 +8,8 @@ not require Runwire or CacheLayer.
 Supported targets
 -----------------
 
-The current InterMix integration matrix targets ``infocyph/runwire:^3.0`` and
-``infocyph/cachelayer:^4.0.2``. Core definition caching remains a PSR-6 boundary;
+The current InterMix integration matrix targets ``infocyph/runwire:^4.0.1`` and
+``infocyph/cachelayer:^4.2``. Core definition caching remains a PSR-6 boundary;
 production InterMix code does not require CacheLayer.
 
 Runwire ownership
@@ -81,7 +81,7 @@ The host must await or join child work before completing the request boundary.
 CacheLayer forwarding
 ---------------------
 
-When CacheLayer 4.0.2 or newer is installed, InterMix forwards the same ``RuntimeContext``,
+When using the supported CacheLayer 4.2 series, InterMix forwards the same ``RuntimeContext``,
 ``RequestContext`` and ``CoroutineScope`` through CacheLayer's existing Runwire
 integration. Only one host-designated bridge should use
 ``ownsCacheLayerLifecycle: true``. Borrower bridges never release a downstream

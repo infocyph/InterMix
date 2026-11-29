@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Infocyph\InterMix\Tests\Integration;
+
 use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheLayerRunwireIntegration;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ContainerBuilder;
@@ -18,26 +20,49 @@ use Infocyph\Runwire\Runtime\RequestExecutionPolicy;
 use Infocyph\Runwire\RuntimeCapabilities;
 use Infocyph\Runwire\RuntimeContext;
 use LogicException;
+use RuntimeException;
 
 final class RunwireBridgeScopedLeaf {}
 
-beforeEach(function (): void {
-    $this->runwireArtifacts = [];
-});
+/** @return list<string> */
+function &runwireBridgeArtifacts(): array
+{
+    /** @var list<string> $paths */
+    static $paths = [];
+
+    return $paths;
+}
 
 afterEach(function (): void {
-    foreach ($this->runwireArtifacts as $path) {
-        foreach (glob($path . '.builds/*/*') ?: [] as $file) {
-            unlink($file);
+    $paths = &runwireBridgeArtifacts();
+    try {
+        foreach ($paths as $path) {
+            $files = glob($path . '.builds/*/*');
+            $directories = glob($path . '.builds/*');
+            if ($files === false || $directories === false) {
+                throw new RuntimeException('Unable to enumerate Runwire bridge artifacts.');
+            }
+            foreach ($files as $file) {
+                unlink($file);
+            }
+            foreach ($directories as $directory) {
+                rmdir($directory);
+            }
+            if (is_dir($path . '.builds')) {
+                rmdir($path . '.builds');
+            }
+            if (is_file($path)) {
+                unlink($path);
+            }
         }
-        foreach (glob($path . '.builds/*') ?: [] as $directory) {
-            rmdir($directory);
-        }
-        rmdir($path . '.builds');
-        unlink($path);
+    } finally {
+        $paths = [];
     }
 });
 
+/**
+ * @throws \InvalidArgumentException
+ */
 function runwireBridgeContext(): RuntimeContext
 {
     return RuntimeContext::fromCapabilities(
@@ -52,6 +77,12 @@ function runwireBridgeContext(): RuntimeContext
     );
 }
 
+/**
+ * @throws \Infocyph\InterMix\Exceptions\ContainerException
+ * @throws \ReflectionException
+ * @throws \RuntimeException
+ * @throws \InvalidArgumentException
+ */
 function runwireBridgeContainer(string $loader = 'dynamic'): RuntimeContainerInterface
 {
     $builder = ContainerBuilder::create(uniqid('runwire_bridge_', true));
@@ -67,7 +98,8 @@ function runwireBridgeContainer(string $loader = 'dynamic'): RuntimeContainerInt
     }
 
     $path = sys_get_temp_dir() . '/intermix-runwire-bridge-' . bin2hex(random_bytes(8)) . '.php';
-    test()->runwireArtifacts = [...test()->runwireArtifacts, $path];
+    $paths = &runwireBridgeArtifacts();
+    $paths[] = $path;
     $report = $builder->compile($path);
     expect($report['skipped'])->toBe([]);
 
@@ -87,7 +119,7 @@ it('shares Runwire identities and one logical DI scope through child work', func
         $result = new CoroutineRuntime()->runRequest(
             $request,
             static function (CoroutineScope $scope) use ($bridge, $request): array {
-                return $bridge->withinRequest(
+                $result = $bridge->withinRequest(
                     $request,
                     $scope,
                     static function (RuntimeContainerInterface $active) use (
@@ -103,7 +135,7 @@ it('shares Runwire identities and one logical DI scope through child work', func
                                 $request,
                                 $scope,
                                 static fn(RuntimeContainerInterface $childRuntime): object =>
-                                    $childRuntime->get('leaf'),
+                                    testRequireInstance($childRuntime->get('leaf'), RunwireBridgeScopedLeaf::class),
                             ),
                         );
 
@@ -119,6 +151,11 @@ it('shares Runwire identities and one logical DI scope through child work', func
                         ];
                     },
                 );
+                if (!is_array($result)) {
+                    throw new RuntimeException('Expected the Runwire bridge result tuple.');
+                }
+
+                return $result;
             },
         );
 
@@ -237,17 +274,14 @@ it('rejects cancelled request entry before invoking the callback', function (str
     $request->cancel(CancellationReason::HOST_CANCELLED);
     $bridge = new RunwireIntegration(runwireBridgeContainer($loader));
     $bridge->bind($runtime);
-    $entered = false;
-
     try {
         expect(fn(): mixed => $bridge->withinRequest(
             $request,
             null,
-            static function () use (&$entered): void {
-                $entered = true;
+            static function (): void {
+                throw new RuntimeException('Cancelled request entered its callback.');
             },
         ))->toThrow(CancelledException::class);
-        expect($entered)->toBeFalse();
 
         expect(fn() => $bridge->checkpoint(request: $request))->toThrow(CancelledException::class);
     } finally {
@@ -265,18 +299,15 @@ it('rejects already-expired request deadlines without executing user work', func
     );
     $bridge = new RunwireIntegration(runwireBridgeContainer($loader));
     $bridge->bind($runtime);
-    $entered = false;
-
     try {
         expect(fn(): mixed => $bridge->withinRequest(
             $request,
             null,
-            static function () use (&$entered): void {
-                $entered = true;
+            static function (): void {
+                throw new RuntimeException('Cancelled request entered its callback.');
             },
         ))->toThrow(CancelledException::class);
-        expect($request->cancellation->reason())->toBe(CancellationReason::DEADLINE_EXCEEDED)
-            ->and($entered)->toBeFalse();
+        expect($request->cancellation->reason())->toBe(CancellationReason::DEADLINE_EXCEEDED);
     } finally {
         $bridge->release($runtime);
         $request->complete();
@@ -307,19 +338,16 @@ it('rejects cancelled request with an otherwise healthy coroutine scope', functi
     $request->cancel(CancellationReason::HOST_CANCELLED);
     $bridge = new RunwireIntegration(runwireBridgeContainer($loader));
     $bridge->bind($runtime);
-    $entered = false;
-
     try {
         expect(fn(): mixed => new CoroutineRuntime()->run(
             static fn(CoroutineScope $scope): mixed => $bridge->withinRequest(
                 $request,
                 $scope,
-                static function () use (&$entered): void {
-                    $entered = true;
+                static function (): void {
+                    throw new RuntimeException('Cancelled request entered its callback.');
                 },
             ),
         ))->toThrow(CancelledException::class);
-        expect($entered)->toBeFalse();
     } finally {
         $bridge->release($runtime);
         $request->complete();

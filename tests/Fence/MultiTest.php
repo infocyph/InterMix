@@ -3,7 +3,7 @@
 declare(strict_types=1);
 use Infocyph\InterMix\Fence\Multi;
 
-class MultiTraitTest
+final class MultiTraitTest
 {
     use Multi;
 }
@@ -34,4 +34,27 @@ test('it clears all instances', function () {
     MultiTraitTest::clearInstances();
 
     expect(MultiTraitTest::getInstances())->toBeEmpty();
+});
+
+final class TypedMultiConstantConsumer
+{
+    use Multi;
+
+    public const bool FENCE_KEYED = true;
+    public const int FENCE_LIMIT = PHP_INT_MAX;
+}
+
+test('preserves composition with matching typed multiton constants', function (): void {
+    TypedMultiConstantConsumer::reset();
+
+    try {
+        $first = TypedMultiConstantConsumer::instance('first');
+        $second = TypedMultiConstantConsumer::instance('second');
+
+        expect($first)->not->toBe($second)
+            ->and(TypedMultiConstantConsumer::instance('first'))->toBe($first)
+            ->and(TypedMultiConstantConsumer::countInstances())->toBe(2);
+    } finally {
+        TypedMultiConstantConsumer::reset();
+    }
 });

@@ -8,7 +8,7 @@ namespace Infocyph\InterMix\Tests\Fixture;
  * A simple logger implementing LoggerInterface.
  * In tests, we store logs in a static array to avoid file IO.
  */
-class FileLogger implements LoggerInterface
+final class FileLogger implements LoggerInterface
 {
     private string $filePath;
 
@@ -17,6 +17,7 @@ class FileLogger implements LoggerInterface
         $this->filePath = $filePath;
     }
 
+    #[\Override]
     public function log(string $message): void
     {
         // Instead of writing to a real file, store in a static array for test verification
