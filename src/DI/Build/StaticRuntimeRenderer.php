@@ -52,7 +52,7 @@ final class StaticRuntimeRenderer
         $source .= $lifecycleRenderer->renderValueSingletonProperties($graph, $plans);
         $source .= $this->renderSingletonProperties($plans, $slots);
         $dispatchRenderer = new StaticRuntimeDispatchRenderer();
-        $source .= $dispatchRenderer->renderGet($plans, $slots);
+        $source .= $dispatchRenderer->renderGet($plans, $slots, $guardCaptive);
         $source .= $dispatchRenderer->renderHas($plans);
         $source .= $this->renderSlotMap($slots);
         $source .= $this->renderCompiledIds($plans);

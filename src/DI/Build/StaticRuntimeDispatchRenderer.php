@@ -21,7 +21,7 @@ final class StaticRuntimeDispatchRenderer
      * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, int> $slots
      */
-    public function renderGet(array $plans, array $slots): string
+    public function renderGet(array $plans, array $slots, bool $guardCaptive): string
     {
         $source = "    /** {@inheritDoc} */\n    public function get(string \$id): mixed\n    {\n";
         $source .= "        return match (\$id) {\n";
@@ -36,7 +36,8 @@ final class StaticRuntimeDispatchRenderer
                 $call = '$this->resolveCompiledSingleton(fn(): mixed => ' . $call . ')';
             } elseif ($plan['lifetime'] === LifetimeEnum::Scoped) {
                 $slot = $slots[$id];
-                $call = '(!$this->requiresCarrierLookup && !$this->compiledSingletonResolutionActive'
+                $call = '(!$this->requiresCarrierLookup'
+                    . ($guardCaptive ? ' && !$this->compiledSingletonResolutionActive' : '')
                     . ' && \\Fiber::getCurrent() === null)'
                     . ' ? ($this->scope->resolved[' . $slot . '] ?? ' . $call . ') : ' . $call;
             }

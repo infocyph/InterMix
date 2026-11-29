@@ -61,10 +61,13 @@ it('separates build configuration from the generated production runtime', functi
     }
 });
 
-it('specializes scoped identity and scope seeds in production', function () {
+it('specializes scoped identity and scope seeds in production', function (bool $withSingleton): void {
     $builder = ContainerBuilder::create(uniqid('production_scope_'))
         ->releaseIdentity('intermix-test')
         ->autowire('leaf', ProductionRuntimeLeaf::class, lifetime: LifetimeEnum::Scoped);
+    if ($withSingleton) {
+        $builder->autowire('singleton', ProductionRuntimeLeaf::class);
+    }
 
     $path = productionRuntimeArtifactPath();
 
@@ -73,7 +76,9 @@ it('specializes scoped identity and scope seeds in production', function () {
         $source = file_get_contents($path);
         expect($source)->toBeString()
             ->toContain('$scope = ($this->requiresCarrierLookup || \\Fiber::getCurrent() !== null) ? $this->compiledScope() : $this->scope;')
-            ->toContain('!$this->requiresCarrierLookup && !$this->compiledSingletonResolutionActive && \\Fiber::getCurrent() === null')
+            ->toContain($withSingleton
+                ? '!$this->requiresCarrierLookup && !$this->compiledSingletonResolutionActive && \\Fiber::getCurrent() === null'
+                : '!$this->requiresCarrierLookup && \\Fiber::getCurrent() === null')
             ->toContain('$scope->hasSeeds && array_key_exists(');
 
         $runtime = $builder->production($path);
@@ -99,7 +104,7 @@ it('specializes scoped identity and scope seeds in production', function () {
     } finally {
         removeProductionRuntimeArtifact($path);
     }
-});
+})->with([false, true]);
 
 it('keeps dynamic definitions and arbitrary classes as cold fallback islands', function () {
     $builder = ContainerBuilder::create(uniqid('production_dynamic_'))
