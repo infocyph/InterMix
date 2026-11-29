@@ -6,7 +6,7 @@ namespace Infocyph\InterMix\Benchmarks;
 
 use RuntimeException;
 
-require_once __DIR__ . '/BenchmarkFiles.php';
+require_once __DIR__ . '/BenchmarkInput.php';
 
 /**
  * @phpstan-type HostAcceptanceResult array{php: string, mode: string, concurrency: int, duration_seconds: float, successful: int, unexpected_failures: int, wrong_outputs: int, rps: float, rpm: float, p99_ms: float, rss_peak_bytes: int, php_memory_peak_bytes: int, soak: bool, expected_failures: int, expected_cancellations: int, idle_windows: int, rss_growth_bytes: int, php_memory_growth_bytes: int}
@@ -20,10 +20,10 @@ final class HostAcceptanceCompare
      */
     public static function main(array $arguments): void
     {
-        $soak = self::option($arguments, 'assert-soak');
-        if ($soak !== null) {
+        $payload = BenchmarkInput::read();
+        if (in_array('--assert-soak', $arguments, true)) {
             self::assertSoak(
-                self::read($soak),
+                self::read($payload['soak'] ?? null, 'soak'),
                 self::floatOption($arguments, 'max-rss-growth-mb', 8.0),
                 self::floatOption($arguments, 'max-php-growth-mb', 4.0),
             );
@@ -31,10 +31,10 @@ final class HostAcceptanceCompare
             return;
         }
 
-        $baseline = self::readMany(self::requiredOption($arguments, 'baseline'));
-        $current = self::readMany(self::requiredOption($arguments, 'current'));
-        $baselineLong = self::readMany(self::requiredOption($arguments, 'baseline-long'));
-        $currentLong = self::readMany(self::requiredOption($arguments, 'current-long'));
+        $baseline = self::readMany(BenchmarkInput::group($payload, 'baseline'), 'baseline');
+        $current = self::readMany(BenchmarkInput::group($payload, 'current'), 'current');
+        $baselineLong = self::readMany(BenchmarkInput::group($payload, 'baseline-long'), 'baseline-long');
+        $currentLong = self::readMany(BenchmarkInput::group($payload, 'current-long'), 'current-long');
 
         self::assertComparable($baseline, $current, $baselineLong, $currentLong);
         self::assertCorrect($baseline);
@@ -284,18 +284,8 @@ final class HostAcceptanceCompare
      * @return HostAcceptanceResult
      * @throws \RuntimeException
      */
-    private static function read(string $path): array
+    private static function read(mixed $decoded, string $path): array
     {
-        $contents = file_get_contents(BenchmarkFiles::readable($path));
-        if (!is_string($contents)) {
-            throw new RuntimeException("Unable to read acceptance result: {$path}");
-        }
-
-        try {
-            $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (\JsonException $exception) {
-            throw new RuntimeException("Invalid acceptance result: {$path}", previous: $exception);
-        }
         if (!is_array($decoded)) {
             throw new RuntimeException("Invalid acceptance result: {$path}");
         }
@@ -371,18 +361,15 @@ final class HostAcceptanceCompare
     }
 
     /**
+     * @param non-empty-list<mixed> $samples
      * @return non-empty-list<HostAcceptanceResult>
      * @throws \RuntimeException
      */
-    private static function readMany(string $paths): array
+    private static function readMany(array $samples, string $group): array
     {
         $results = [];
-        foreach (array_filter(array_map('trim', explode(',', $paths))) as $path) {
-            $results[] = self::read($path);
-        }
-
-        if ($results === []) {
-            throw new RuntimeException('At least one acceptance result is required.');
+        foreach ($samples as $index => $sample) {
+            $results[] = self::read($sample, "{$group}[{$index}]");
         }
 
         return $results;
@@ -395,20 +382,6 @@ final class HostAcceptanceCompare
     {
         if (!is_string($value)) {
             throw new RuntimeException("Acceptance result contains invalid metric '{$key}': {$path}");
-        }
-
-        return $value;
-    }
-
-    /**
-     * @param list<string> $arguments
-     * @throws \RuntimeException
-     */
-    private static function requiredOption(array $arguments, string $name): string
-    {
-        $value = self::option($arguments, $name);
-        if ($value === null || $value === '') {
-            throw new RuntimeException("--{$name} is required.");
         }
 
         return $value;

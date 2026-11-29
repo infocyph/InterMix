@@ -106,16 +106,14 @@ jobs:
 
           measure_baseline() {
             local output="$1"
-            php current/benchmarks/ReleaseRegression.php \
-              --autoload="$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
-              --output="$output"
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+              current/benchmarks/ReleaseRegression.php > "$output"
           }
 
           measure_current() {
             local output="$1"
-            php current/benchmarks/ReleaseRegression.php \
-              --autoload="$GITHUB_WORKSPACE/current/vendor/autoload.php" \
-              --output="$output"
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+              current/benchmarks/ReleaseRegression.php > "$output"
           }
 
           for iteration in 1 2 3 4 5; do
@@ -139,11 +137,13 @@ jobs:
       - name: Enforce release regression budgets
         shell: bash
         run: |
-          php current/benchmarks/ReleaseRegression.php \
-            --compare-baseline="$INTERMIX_BASELINE_FILES" \
-            --compare-current="$INTERMIX_CURRENT_FILES" \
-            --max-sequential=3 \
-            --max-fiber=5
+          IFS=, read -r -a baseline_files <<< "$INTERMIX_BASELINE_FILES"
+          IFS=, read -r -a current_files <<< "$INTERMIX_CURRENT_FILES"
+          baseline_json=$(jq -sc . "${baseline_files[@]}")
+          current_json=$(jq -sc . "${current_files[@]}")
+          jq -n --argjson baseline "$baseline_json" --argjson current "$current_json" \
+            '{baseline:$baseline,current:$current}' | \
+            php current/benchmarks/ReleaseRegression.php --compare --max-sequential=3 --max-fiber=5
 
       - name: Upload release regression evidence
         if: always()

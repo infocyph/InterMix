@@ -11,7 +11,7 @@ use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use RuntimeException;
 
-require_once __DIR__ . '/BenchmarkFiles.php';
+require_once __DIR__ . '/BenchmarkInput.php';
 
 final class ReleaseRegressionLeaf {}
 
@@ -32,16 +32,11 @@ final class ReleaseRegression
      */
     public static function main(array $arguments): void
     {
-        $baseline = self::option($arguments, 'compare-baseline');
-        $current = self::option($arguments, 'compare-current');
-        if ($baseline !== null || $current !== null) {
-            if ($baseline === null || $current === null) {
-                throw new RuntimeException('Both --compare-baseline and --compare-current are required.');
-            }
-
+        if (in_array('--compare', $arguments, true)) {
+            $payload = BenchmarkInput::read();
             self::compare(
-                $baseline,
-                $current,
+                BenchmarkInput::group($payload, 'baseline'),
+                BenchmarkInput::group($payload, 'current'),
                 self::floatOption($arguments, 'max-sequential', 3.0),
                 self::floatOption($arguments, 'max-fiber', 5.0),
             );
@@ -49,37 +44,28 @@ final class ReleaseRegression
             return;
         }
 
-        $autoload = self::option($arguments, 'autoload');
-        $output = self::option($arguments, 'output');
-        if ($autoload === null || $output === null) {
-            throw new RuntimeException('--autoload and --output are required for measurement mode.');
+        if (!class_exists(ContainerBuilder::class)) {
+            throw new RuntimeException('Preload the selected Composer autoloader with PHP auto_prepend_file.');
         }
-        $autoload = BenchmarkFiles::readable($autoload);
-        require $autoload;
 
         $result = self::measure();
         $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-        BenchmarkFiles::write($output, $encoded);
 
         fwrite(STDOUT, $encoded);
     }
 
     /**
+     * @param non-empty-list<mixed> $results
      * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float, samples: int}
      * @throws \RuntimeException
      */
-    private static function aggregateResults(string $paths): array
+    private static function aggregateResults(array $results): array
     {
-        $pathList = array_values(array_filter(array_map('trim', explode(',', $paths))));
-        if ($pathList === []) {
-            throw new RuntimeException('At least one benchmark result is required.');
-        }
-
         $php = null;
         $sequential = [];
         $fiber = [];
-        foreach ($pathList as $path) {
-            $result = self::readResult($path);
+        foreach ($results as $index => $raw) {
+            $result = self::readResult($raw, $index);
             $php ??= $result['php'];
             if ($result['php'] !== $php) {
                 throw new RuntimeException('Aggregated benchmark results must use the same PHP version.');
@@ -92,21 +78,26 @@ final class ReleaseRegression
             'php' => $php,
             'sequential_production_ns' => self::median($sequential),
             'fiber_isolated_ns' => self::median($fiber),
-            'samples' => count($pathList),
+            'samples' => count($results),
         ];
     }
 
     /**
+     * @param non-empty-list<mixed> $baselineResults
+     * @param non-empty-list<mixed> $currentResults
      * @throws \RuntimeException
      */
     private static function compare(
-        string $baselinePaths,
-        string $currentPaths,
+        array $baselineResults,
+        array $currentResults,
         float $maxSequential,
         float $maxFiber,
     ): void {
-        $baseline = self::aggregateResults($baselinePaths);
-        $current = self::aggregateResults($currentPaths);
+        $baseline = self::aggregateResults($baselineResults);
+        $current = self::aggregateResults($currentResults);
+        if ($baseline['samples'] !== $current['samples']) {
+            throw new RuntimeException('Baseline and current must have the same number of paired samples.');
+        }
         if ($baseline['php'] !== $current['php']) {
             throw new RuntimeException('Baseline and current results must use the same PHP version.');
         }
@@ -283,20 +274,15 @@ final class ReleaseRegression
      * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float}
      * @throws \RuntimeException
      */
-    private static function readResult(string $path): array
+    private static function readResult(mixed $decoded, int $index): array
     {
-        $contents = file_get_contents(BenchmarkFiles::readable($path));
-        if (!is_string($contents)) {
-            throw new RuntimeException("Unable to read benchmark result: {$path}");
-        }
-        $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($decoded)
             || !isset($decoded['php'], $decoded['sequential_production_ns'], $decoded['fiber_isolated_ns'])
             || !is_string($decoded['php'])
             || !is_numeric($decoded['sequential_production_ns'])
             || !is_numeric($decoded['fiber_isolated_ns'])
         ) {
-            throw new RuntimeException("Invalid benchmark result: {$path}");
+            throw new RuntimeException("Invalid benchmark result at sample {$index}.");
         }
 
         return [

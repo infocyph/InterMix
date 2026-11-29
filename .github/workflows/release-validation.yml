@@ -31,7 +31,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           changed_files=$(git diff --name-only "$BASE_SHA" HEAD -- \
-            src composer.json benchmarks/HostAcceptance.php benchmarks/HostAcceptanceCompare.php \
+            src composer.json benchmarks/HostAcceptance.php benchmarks/HostAcceptanceCompare.php benchmarks/BenchmarkInput.php \
             .github/workflows/release-validation.yml)
           if [[ -n "$changed_files" ]]; then
             echo "acceptance=true" >> "$GITHUB_OUTPUT"
@@ -106,21 +106,19 @@ jobs:
           current_files=()
 
           measure_baseline() {
-            php current/benchmarks/HostAcceptance.php \
-              --autoload="$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
               --duration=30 \
               --concurrency="$CONCURRENCY" \
-              --mode="$MODE" \
-              --output="$1"
+              --mode="$MODE" > "$1"
           }
 
           measure_current() {
-            php current/benchmarks/HostAcceptance.php \
-              --autoload="$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
               --duration=30 \
               --concurrency="$CONCURRENCY" \
-              --mode="$MODE" \
-              --output="$1"
+              --mode="$MODE" > "$1"
           }
 
           for iteration in 1 2 3 4 5 6 7; do
@@ -151,21 +149,19 @@ jobs:
           current_long_files=()
 
           measure_baseline_long() {
-            php current/benchmarks/HostAcceptance.php \
-              --autoload="$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
               --duration=300 \
               --concurrency="$CONCURRENCY" \
-              --mode="$MODE" \
-              --output="$1"
+              --mode="$MODE" > "$1"
           }
 
           measure_current_long() {
-            php current/benchmarks/HostAcceptance.php \
-              --autoload="$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/current/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
               --duration=300 \
               --concurrency="$CONCURRENCY" \
-              --mode="$MODE" \
-              --output="$1"
+              --mode="$MODE" > "$1"
           }
 
           for iteration in 1 2; do
@@ -188,12 +184,18 @@ jobs:
 
       - name: Enforce representative host acceptance
         run: |
-          php current/benchmarks/HostAcceptanceCompare.php \
-            --baseline="$HOST_BASELINE_FILES" \
-            --current="$HOST_CURRENT_FILES" \
-            --baseline-long="$HOST_BASELINE_LONG" \
-            --current-long="$HOST_CURRENT_LONG" \
-            --max-rpm-regression=2
+          IFS=, read -r -a baseline_files <<< "$HOST_BASELINE_FILES"
+          IFS=, read -r -a current_files <<< "$HOST_CURRENT_FILES"
+          IFS=, read -r -a baseline_long_files <<< "$HOST_BASELINE_LONG"
+          IFS=, read -r -a current_long_files <<< "$HOST_CURRENT_LONG"
+          baseline_json=$(jq -sc . "${baseline_files[@]}")
+          current_json=$(jq -sc . "${current_files[@]}")
+          baseline_long_json=$(jq -sc . "${baseline_long_files[@]}")
+          current_long_json=$(jq -sc . "${current_long_files[@]}")
+          jq -n --argjson baseline "$baseline_json" --argjson current "$current_json" \
+            --argjson baselineLong "$baseline_long_json" --argjson currentLong "$current_long_json" \
+            '{baseline:$baseline,current:$current,"baseline-long":$baselineLong,"current-long":$currentLong}' | \
+            php current/benchmarks/HostAcceptanceCompare.php --max-rpm-regression=2
 
       - name: Upload host acceptance evidence
         if: always()
@@ -231,20 +233,17 @@ jobs:
 
       - name: Run 30-minute persistent-host soak
         run: |
-          php benchmarks/HostAcceptance.php \
-            --autoload="$GITHUB_WORKSPACE/vendor/autoload.php" \
+          php -d "auto_prepend_file=$GITHUB_WORKSPACE/vendor/autoload.php" \
+            benchmarks/HostAcceptance.php \
             --duration=1800 \
             --concurrency=32 \
             --mode=dynamic \
-            --soak \
-            --output="$RUNNER_TEMP/host-soak-${{ matrix.php-version }}.json"
+            --soak > "$RUNNER_TEMP/host-soak-${{ matrix.php-version }}.json"
 
       - name: Enforce soak resource and correctness ceilings
         run: |
-          php benchmarks/HostAcceptanceCompare.php \
-            --assert-soak="$RUNNER_TEMP/host-soak-${{ matrix.php-version }}.json" \
-            --max-rss-growth-mb=8 \
-            --max-php-growth-mb=4
+          jq '{soak:.}' "$RUNNER_TEMP/host-soak-${{ matrix.php-version }}.json" | \
+            php benchmarks/HostAcceptanceCompare.php --assert-soak --max-rss-growth-mb=8 --max-php-growth-mb=4
 
       - name: Upload soak evidence
         if: always()

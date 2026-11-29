@@ -20,7 +20,7 @@ The suites cover dynamic and compiled resolution, definition caching, request pa
 Release regression
 ------------------
 
-benchmarks/ReleaseRegression.php compares the immutable 10.1.1 baseline with the current candidate on PHP 8.4 and 8.5. It remains a mandatory diagnostic signal for hot-path regressions.
+benchmarks/ReleaseRegression.php compares the immutable 10.1.1 and 11.2.1 baselines with the current candidate on PHP 8.4, 8.5 and 8.6. It remains a mandatory diagnostic signal for hot-path regressions.
 
 Representative host acceptance
 ------------------------------
@@ -44,3 +44,22 @@ The workload is closed-loop and has no external request queue, so it reports tha
 The release comparison uses seven alternating baseline/candidate process pairs plus two five-minute sustained baseline/candidate pairs run in opposite orders. Both throughput gates retain the 2% regression ceiling; the balanced long-run ordering reduces host-frequency and thermal drift without widening the budget. Tail-latency and resource ceilings use the worst observed five-minute baseline/candidate evidence. Response validation is mandatory; invalid or failed responses never count as successful throughput.
 
 A component microbenchmark is diagnostic evidence, not proof of application-level performance.
+
+Benchmark process input and output
+---------------------------------
+
+The repository-only acceptance commands preload the chosen Composer autoloader
+with PHP's ``auto_prepend_file`` setting. Measurement JSON is emitted on stdout;
+redirect it to a local file using the shell. Comparison commands consume a
+bounded JSON object on stdin rather than reading paths supplied through PHP CLI
+options. The release comparison object contains ``baseline`` and ``current``
+sample lists; host comparison also requires ``baseline-long`` and
+``current-long``. A soak comparison receives a single result under ``soak``.
+The hosted workflow constructs these objects from the original paired sample
+files, without changing sample counts or regression thresholds.
+
+.. code-block:: bash
+
+   php -d "auto_prepend_file=$PWD/vendor/autoload.php" benchmarks/ReleaseRegression.php > result.json
+   # comparison.json contains baseline and current sample lists
+   php benchmarks/ReleaseRegression.php --compare --max-sequential=3 --max-fiber=5 < comparison.json

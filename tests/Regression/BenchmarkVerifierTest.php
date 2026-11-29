@@ -7,6 +7,7 @@ namespace Infocyph\InterMix\Benchmarks;
 use RuntimeException;
 
 require_once __DIR__ . '/../../benchmarks/CompiledRuntimeBench.php';
+require_once __DIR__ . '/../../benchmarks/BenchmarkInput.php';
 require_once __DIR__ . '/../../benchmarks/HostAcceptance.php';
 require_once __DIR__ . '/../../benchmarks/ManualObjectGraphBench.php';
 require_once __DIR__ . '/../../benchmarks/ProductionRequestPathBench.php';
@@ -216,27 +217,13 @@ it('exercises both creation and resumption of all persistent benchmark Fibers', 
     }
 });
 
-it('restricts benchmark result files to local regular paths', function (): void {
-    $directory = sys_get_temp_dir() . '/intermix-benchmark-files-' . bin2hex(random_bytes(8));
-    mkdir($directory, 0700);
-    $file = $directory . '/result.json';
-    $link = $directory . '/link.json';
-    try {
-        BenchmarkFiles::write($file, 'first');
-        expect(BenchmarkFiles::readable($file))->toBe(realpath($file));
-        BenchmarkFiles::write($file, 'second');
-        expect(file_get_contents($file))->toBe('second');
-        symlink($file, $link);
-        expect(fn() => BenchmarkFiles::write($link, 'unexpected'))->toThrow(RuntimeException::class)
-            ->and(fn() => BenchmarkFiles::readable('data:text/plain,unexpected'))->toThrow(RuntimeException::class)
-            ->and(fn() => BenchmarkFiles::write('data://text/plain,unexpected', 'unexpected'))->toThrow(RuntimeException::class)
-            ->and(file_get_contents($file))->toBe('second');
-    } finally {
-        foreach ([$link, $file] as $path) {
-            if (is_link($path) || is_file($path)) {
-                unlink($path);
-            }
-        }
-        rmdir($directory);
-    }
+it('accepts bounded comparison data but rejects malformed JSON and groups', function (): void {
+    $payload = BenchmarkInput::decode('{"baseline":[{"sample":1}],"current":[{"sample":2}]}');
+    expect(BenchmarkInput::group($payload, 'baseline'))->toBe([['sample' => 1]])
+        ->and(BenchmarkInput::group($payload, 'current'))->toBe([['sample' => 2]])
+        ->and(fn() => BenchmarkInput::group($payload, 'missing'))->toThrow(RuntimeException::class)
+        ->and(fn() => BenchmarkInput::group(['baseline' => []], 'baseline'))->toThrow(RuntimeException::class)
+        ->and(fn() => BenchmarkInput::decode('data://text/plain,unexpected'))->toThrow(RuntimeException::class)
+        ->and(fn() => BenchmarkInput::decode('[]'))->toThrow(RuntimeException::class)
+        ->and(fn() => BenchmarkInput::decode(str_repeat(' ', 1_048_577)))->toThrow(RuntimeException::class);
 });

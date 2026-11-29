@@ -11,8 +11,6 @@ use ReflectionMethod;
 use RuntimeException;
 use Throwable;
 
-require_once __DIR__ . '/BenchmarkFiles.php';
-
 final class HostAcceptanceDynamicMarker
 {
     public string $marker = 'dynamic';
@@ -66,8 +64,6 @@ final class HostAcceptance
      */
     public static function main(array $arguments): void
     {
-        $autoload = self::requiredOption($arguments, 'autoload');
-        $output = self::requiredOption($arguments, 'output');
         $duration = self::floatOption($arguments, 'duration', 30.0);
         $concurrency = self::intOption($arguments, 'concurrency', 1);
         $mode = self::stringOption($arguments, 'mode', 'dynamic');
@@ -79,8 +75,9 @@ final class HostAcceptance
         if (!in_array($mode, ['dynamic', 'production', 'hybrid'], true)) {
             throw new RuntimeException('Mode must be dynamic, production, or hybrid.');
         }
-        $autoload = BenchmarkFiles::readable($autoload);
-        require $autoload;
+        if (!class_exists(ContainerBuilder::class)) {
+            throw new RuntimeException('Preload the selected Composer autoloader with PHP auto_prepend_file.');
+        }
 
         $runtime = self::runtime($mode);
         $calls = self::runtimeCalls($runtime, $mode);
@@ -88,7 +85,6 @@ final class HostAcceptance
 
         $result = self::measure($calls, $duration, $concurrency, $soak);
         $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-        BenchmarkFiles::write($output, $encoded);
 
         fwrite(STDOUT, $encoded);
     }
@@ -440,20 +436,6 @@ final class HostAcceptance
         if (isset($samples[$slot])) {
             $samples[$slot] = $value;
         }
-    }
-
-    /**
-     * @param list<string> $arguments
-     * @throws \RuntimeException
-     */
-    private static function requiredOption(array $arguments, string $name): string
-    {
-        $value = self::option($arguments, $name);
-        if ($value === null || $value === '') {
-            throw new RuntimeException('--' . $name . ' is required.');
-        }
-
-        return $value;
     }
 
     /** @return array<string, int> */
