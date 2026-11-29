@@ -45,6 +45,7 @@ final class CompiledCall
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
      */
     public function classSettler(
         string|object $class,

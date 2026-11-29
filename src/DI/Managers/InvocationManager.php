@@ -252,6 +252,7 @@ class InvocationManager
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
      */
     public function make(string $class, array $arguments = []): object
     {
@@ -438,6 +439,7 @@ class InvocationManager
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveAndCache(string $id, bool $cacheable, ?string $scope): mixed
     {
@@ -494,6 +496,7 @@ class InvocationManager
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveAndCacheGuarded(
         string $id,
@@ -517,6 +520,7 @@ class InvocationManager
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
+     * @throws \Throwable
      */
     private function resolveAndCacheSingleton(string $id, ?ConcurrentRepository $repository): mixed
     {

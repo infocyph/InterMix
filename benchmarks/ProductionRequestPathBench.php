@@ -25,6 +25,8 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     #[Revs(100)]
     public function benchArtifactLoad(): void
@@ -38,6 +40,7 @@ final class ProductionRequestPathBench
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     #[Revs(500)]
     public function benchCompiledControllerInvocation(): void
@@ -55,6 +58,7 @@ final class ProductionRequestPathBench
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     #[Revs(500)]
     public function benchCompiledControllerRuntimeParameter(): void
@@ -177,6 +181,7 @@ final class ProductionRequestPathBench
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
+     * @throws \Exception
      */
     #[Revs(500)]
     public function benchCompiledStaticMethodPath(): void
@@ -363,6 +368,8 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     #[Revs(100)]
     public function benchPrevalidatedArtifactLoad(): void
@@ -425,6 +432,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function bootFixture(): array
     {
@@ -452,6 +460,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function controllerRuntime(): ProductionContainer
     {
@@ -478,6 +487,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function declaredInputRuntime(): ProductionContainer
     {
@@ -495,6 +505,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function hybridRuntime(): ProductionContainer
     {
@@ -508,6 +519,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function methodRuntime(string $class, string $id): ProductionContainer
     {
@@ -522,6 +534,7 @@ final class ProductionRequestPathBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     private function production(ContainerBuilder $builder): ProductionContainer
     {
@@ -537,6 +550,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function propertyInjectRuntime(): ProductionContainer
     {
@@ -560,6 +574,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function staticMethodRuntime(): ProductionContainer
     {
@@ -573,6 +588,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function taggedRuntime(): ProductionContainer
     {
@@ -587,6 +603,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function tenNodeRuntime(LifetimeEnum $lifetime, string $purpose): ProductionContainer
     {
@@ -612,6 +629,7 @@ final class ProductionRequestPathBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \RuntimeException
      */
     private function threeNodeRuntime(LifetimeEnum $lifetime, string $purpose): ProductionContainer
     {

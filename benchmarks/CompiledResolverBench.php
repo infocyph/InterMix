@@ -82,6 +82,7 @@ final class CompiledResolverBench
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
+     * @throws \InvalidArgumentException
      */
     #[Revs(5)]
     public function benchCacheGeneration(): void
@@ -93,6 +94,7 @@ final class CompiledResolverBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     #[Revs(100)]
     public function benchCompiledBoot(): void
@@ -103,6 +105,7 @@ final class CompiledResolverBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     #[Revs(100)]
     public function benchCompiledFirstResolution(): void
@@ -169,6 +172,7 @@ final class CompiledResolverBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     #[Revs(100)]
     public function benchPrevalidatedCompiledBoot(): void
@@ -180,6 +184,7 @@ final class CompiledResolverBench
     /**
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
+     * @throws \InvalidArgumentException
      */
     #[Revs(100)]
     public function benchPrevalidatedCompiledFirstResolution(): void

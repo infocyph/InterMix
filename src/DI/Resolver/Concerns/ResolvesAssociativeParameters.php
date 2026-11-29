@@ -122,6 +122,7 @@ trait ResolvesAssociativeParameters
      * @throws \ReflectionException
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Exception
      */
     private function resolveAutowireGroups(
         ReflectionFunctionAbstract $reflector,

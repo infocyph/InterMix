@@ -66,6 +66,7 @@ final readonly class InjectedCall
      * @throws \InvalidArgumentException
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function classSettler(
         string|object $class,

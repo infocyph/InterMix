@@ -114,6 +114,7 @@ class ClassResolver
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \ReflectionException
      * @throws \Exception
+     * @throws \Throwable
      */
     public function resolveClassInstance(ReflectionClass $class): object
     {
