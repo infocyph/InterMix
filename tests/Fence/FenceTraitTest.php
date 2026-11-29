@@ -76,6 +76,8 @@ test('clearInstances resets state', function () {
 class InheritedFenceParent
 {
     use Fence;
+
+    final public function __construct() {}
 }
 
 final class InheritedFenceChild extends InheritedFenceParent {}

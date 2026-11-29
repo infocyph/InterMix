@@ -12,15 +12,23 @@ use Infocyph\InterMix\Remix\MacroMix;
 return [
     new class {
         use Fence;
+
+        final public function __construct() {}
     },
     new class {
         use Limit;
+
+        final public function __construct() {}
     },
     new class {
         use Multi;
+
+        final public function __construct() {}
     },
     new class {
         use Single;
+
+        final public function __construct() {}
     },
     new class {
         use ConditionableTappable;

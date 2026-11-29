@@ -321,8 +321,8 @@ final class HostAcceptanceCompare
         }
 
         return [
-            'php' => BenchmarkInput::phpVersion($decoded['php']),
-            'mode' => BenchmarkInput::mode($decoded['mode']),
+            'php' => BenchmarkInput::phpVersion($decoded['php'] ?? null),
+            'mode' => BenchmarkInput::mode($decoded['mode'] ?? null),
             'concurrency' => self::readInt($decoded['concurrency'] ?? null, 'concurrency', $path),
             'duration_seconds' => self::readFloat($decoded['duration_seconds'] ?? null, 'duration_seconds', $path),
             'successful' => self::readInt($decoded['successful'] ?? null, 'successful', $path),
@@ -380,7 +380,6 @@ final class HostAcceptanceCompare
 
         return $results;
     }
-
 }
 
 $script = $_SERVER['SCRIPT_FILENAME'] ?? null;
