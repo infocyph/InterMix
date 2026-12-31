@@ -42,7 +42,7 @@ final class StaticRuntimeIslandRenderer
     /**
      * Restore portable invocation configuration if the runtime lazily opens a reflection island.
      */
-    public function invokerConfiguration(DefinitionGraph $graph): string
+    public static function invokerConfiguration(DefinitionGraph $graph): string
     {
         $source = '';
         if (!$graph->injectionEnabled() || $graph->methodAttributesEnabled()
@@ -56,7 +56,7 @@ final class StaticRuntimeIslandRenderer
                 . ', defaultMethod: ' . var_export($graph->defaultMethod(), true) . ");\n";
         }
 
-        $source .= $this->invokerBindings($graph);
+        $source .= self::invokerBindings($graph);
         foreach ($graph->registeredAttributeResolvers() as $attribute => $resolver) {
             $source .= '        $runtime->getRepository()->attributeRegistry()->register('
                 . var_export($attribute, true) . ', ' . var_export($resolver, true) . ");\n";
@@ -73,7 +73,7 @@ final class StaticRuntimeIslandRenderer
      * @param array{method: string, arguments: list<ServiceArgument>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, runtime?: bool} $method
      * @param array<int|string, int> $slots
      */
-    public function methodExpression(
+    public static function methodExpression(
         string $class,
         array $method,
         array $slots,
@@ -105,7 +105,7 @@ final class StaticRuntimeIslandRenderer
      * @param list<PropertyPlan> $properties
      * @param array<int|string, int> $slots
      */
-    public function propertyStatements(
+    public static function propertyStatements(
         array $properties,
         array $slots,
         string $instance = '$instance',
@@ -150,7 +150,7 @@ final class StaticRuntimeIslandRenderer
         return $source;
     }
 
-    private function contextualExpression(mixed $binding): ?string
+    private static function contextualExpression(mixed $binding): ?string
     {
         if ($binding instanceof ServiceReference) {
             return 'new \\' . ServiceReference::class . '(' . var_export($binding->id, true) . ')';
@@ -161,7 +161,7 @@ final class StaticRuntimeIslandRenderer
                 : null;
         }
         if ($binding instanceof FactoryDefinition) {
-            $arguments = array_map($this->contextualExpression(...), $binding->arguments);
+            $arguments = array_map(self::contextualExpression(...), $binding->arguments);
             $target = var_export($binding->class, true);
             $supplied = '[' . implode(', ', $arguments) . ']';
 
@@ -175,7 +175,7 @@ final class StaticRuntimeIslandRenderer
         return BoundedValueInspector::isScalarNullArray($binding) ? var_export($binding, true) : null;
     }
 
-    private function invokerBindings(DefinitionGraph $graph): string
+    private static function invokerBindings(DefinitionGraph $graph): string
     {
         $source = '';
         if ($graph->environment() !== null) {
@@ -188,7 +188,7 @@ final class StaticRuntimeIslandRenderer
         }
         foreach ($graph->contextualBindings() as $consumer => $bindings) {
             foreach ($bindings as $dependency => $binding) {
-                $expression = $this->contextualExpression($binding);
+                $expression = self::contextualExpression($binding);
                 if ($expression !== null) {
                     $source .= '        $runtime->getRepository()->setContextualBinding('
                         . var_export($consumer, true) . ', ' . var_export($dependency, true) . ', ' . $expression . ");\n";

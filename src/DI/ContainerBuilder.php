@@ -762,11 +762,15 @@ final class ContainerBuilder
      */
     private function captiveDependencyIssues(DefinitionGraph $graph): array
     {
-        $plans = new StaticRuntimePlanner()->dependencyPlans($graph);
         $scoped = array_filter(
             $graph->definitionMeta(),
             static fn(array $meta): bool => $meta['lifetime'] === LifetimeEnum::Scoped,
         );
+        if ($scoped === []) {
+            return [];
+        }
+
+        $plans = new StaticRuntimePlanner()->dependencyPlans($graph);
         $causes = DefinitionGraph::dependentCauses(array_keys($scoped), DefinitionGraph::dependents($plans));
 
         $issues = [];

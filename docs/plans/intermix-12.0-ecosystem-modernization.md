@@ -75,7 +75,7 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 83 items implemented, including all P00 through P08 items. Hosted verification and the remaining 32 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 92 items implemented, including all P00 through P09 items. Hosted verification and the remaining 23 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -88,11 +88,11 @@ Total **115 unique tasks**, 13 phases. The candidate has 83 items implemented, i
 | P06 | PSR-6 definition caching and CacheLayer 4.3 | 8 | 8 | 8 | Verified |
 | P07 | Generated artifacts, deployment integrity and preload | 8 | 8 | 8 | Verified |
 | P08 | Fence, Remix, MacroMix, serialization and helpers | 8 | 0 | 8 | Hosted verification pending |
-| P09 | Whole-source consolidation and measurable structural reduction | 1 | 0 | 10 | Hosted verification pending |
+| P09 | Whole-source consolidation and measurable structural reduction | 10 | 0 | 10 | Hosted verification pending |
 | P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **83** | **52** | **115** | **In progress** |
+| **Total** | | **92** | **52** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -328,16 +328,144 @@ PHP 8.5.4, CLI OPcache enabled and JIT disabled, five alternating pairs. Median 
 
 User explicitly requests consolidation/removal wherever possible. This phase owns every production file, with structural decisions made throughout relevant implementation phases.
 
-- [ ] **P09-01 — Record whole-source structural map.** Record all 109 baseline src files, each class/interface/enum/trait/function, visibility/API status, method counts, caller/callee edges, duplicate responsibilities, graph/compiler/fallback ownership and source/LOC/package size. Classify retain, merge into owner, inline/remove, simplify, or measured keep; every current/new file gets a disposition.
-- [ ] **P09-02 — DI graph and configuration consolidation.** Audit all ContainerBuilder/Container and internal configuration, Repository and Managers/Support types; remove redundant proxies, accessors and forwarding methods with real caller migration. Prefer direct cohesive methods, no unrelated merge or public BC break without approval.
-- [ ] **P09-03 — DI resolver and invoker consolidation.** Audit all Resolver/Concerns/Invoker and reflection helpers; collapse duplicate parameter/class/property/call dispatch, repeated metadata conversion and call hops where proven equivalent. Preserve type/callable semantics, trusted boundary validation and specialized measured fast paths.
+- [x] **P09-01 — Record whole-source structural map.** Record all 109 baseline src files, each class/interface/enum/trait/function, visibility/API status, method counts, caller/callee edges, duplicate responsibilities, graph/compiler/fallback ownership and source/LOC/package size. Classify retain, merge into owner, inline/remove, simplify, or measured keep; every current/new file gets a disposition.
+- [x] **P09-02 — DI graph and configuration consolidation.** Audit all ContainerBuilder/Container and internal configuration, Repository and Managers/Support types; remove redundant proxies, accessors and forwarding methods with real caller migration. Prefer direct cohesive methods, no unrelated merge or public BC break without approval.
+- [x] **P09-03 — DI resolver and invoker consolidation.** Audit all Resolver/Concerns/Invoker and reflection helpers; collapse duplicate parameter/class/property/call dispatch, repeated metadata conversion and call hops where proven equivalent. Preserve type/callable semantics, trusted boundary validation and specialized measured fast paths.
 - [x] **P09-04 — Compiler/planner/renderer consolidation.** Start with `StaticRuntimeRequirements::fallbackReasons()`, which has one tracked caller in `StaticRuntimeArtifactMetadata`. Try owning it as a private method there after checking downstream and generated references, plan type annotations, fallback IDs and deterministic manifests. `StaticRuntimeDispatchRenderer` also has one owner in `StaticRuntimeRenderer`. Evaluate moving its get/has emission only if the resulting renderer stays cohesive and within the active complexity limits. Compare emitted code and behavior for direct services, fallback, runtime self IDs and scoped/singleton lookups.
-- [ ] **P09-05 — Scope/runtime/fallback consolidation.** Compare all Internal scope state/access/maintenance and ProductionContainer, ConcurrentRepository/ConcurrentScopeConstruction/Lookup, RuntimeIslandResolver; eliminate truly duplicate state transitions or pointless wrappers, keep carrier/owner security boundaries.
-- [ ] **P09-06 — Integration, utility and support consolidation.** Review Integration, Exceptions, Fence, Internal, Remix, Serializer and functions.php end-to-end; remove unnecessary abstractions/obsolete internal methods or duplicate helpers, preserve documented public behavior, optional dependency and security boundaries.
-- [ ] **P09-07 — Unreachable legacy code removal.** Find unused private/protected/internal methods, dead branches, duplicate option paths, deprecated/version-locked compatibility shims and unreferenced types with real callsites/API/reflective/generated usage search. Remove only proven unreachable or approved superseded public contracts; update all generated templates, tests and docs.
-- [ ] **P09-08 — New type and method budget.** Require each new type/file/interface/method/public API to show meaningful independent benefit, no interface-per-class, no needless DTO/wrapper/manager/accessor, no mechanical splitting purely to reduce local complexity. Adopt SPL/native PHP only where semantics and measured throughput justify it.
-- [ ] **P09-09 — Verify every file and changed caller.** Review by cohesive owner. Reconcile each file disposition with direct callers, generated and reflective references, public docs and consumer usage. Verify architecture, API, static analysis and affected behavior. Keep a separate type when a supported contract, lifecycle or trust boundary requires it.
-- [ ] **P09-10 — Footprint comparison and final simplification gate.** Record changed source bytes, files, symbols, methods and relevant call hops per consolidation. Compare the final candidate with 11.3 (109 tracked production files / 769,905 blob bytes) using matched counting rules. Report LOC, package and generated artifact size, OPcache and RSS independently. Favor a net reduction and explain any increase with a demonstrated contract, safety, capability or performance need.
+- [x] **P09-05 — Scope/runtime/fallback consolidation.** Compare all Internal scope state/access/maintenance and ProductionContainer, ConcurrentRepository/ConcurrentScopeConstruction/Lookup, RuntimeIslandResolver; eliminate truly duplicate state transitions or pointless wrappers, keep carrier/owner security boundaries.
+- [x] **P09-06 — Integration, utility and support consolidation.** Review Integration, Exceptions, Fence, Internal, Remix, Serializer and functions.php end-to-end; remove unnecessary abstractions/obsolete internal methods or duplicate helpers, preserve documented public behavior, optional dependency and security boundaries.
+- [x] **P09-07 — Unreachable legacy code removal.** Find unused private/protected/internal methods, dead branches, duplicate option paths, deprecated/version-locked compatibility shims and unreferenced types with real callsites/API/reflective/generated usage search. Remove only proven unreachable or approved superseded public contracts; update all generated templates, tests and docs.
+- [x] **P09-08 — New type and method budget.** Require each new type/file/interface/method/public API to show meaningful independent benefit, no interface-per-class, no needless DTO/wrapper/manager/accessor, no mechanical splitting purely to reduce local complexity. Adopt SPL/native PHP only where semantics and measured throughput justify it.
+- [x] **P09-09 — Verify every file and changed caller.** Review by cohesive owner. Reconcile each file disposition with direct callers, generated and reflective references, public docs and consumer usage. Verify architecture, API, static analysis and affected behavior. Keep a separate type when a supported contract, lifecycle or trust boundary requires it.
+- [x] **P09-10 — Footprint comparison and final simplification gate.** Record changed source bytes, files, symbols, methods and relevant call hops per consolidation. Compare the final candidate with 11.3 (109 tracked production files / 769,905 blob bytes) using matched counting rules. Report LOC, package and generated artifact size, OPcache and RSS independently. Favor a net reduction and explain any increase with a demonstrated contract, safety, capability or performance need.
+
+#### P09 implementation evidence
+
+| Tasks | Decision and evidence | PHPForge rulings |
+| --- | --- | --- |
+| P09-01/06/09 | Inventory covers every production file in the 11.3 baseline and candidate. PHP AST inventory counts declared types, global functions and methods, including non-public methods. Direct type and method references were checked alongside generated source, test entry points and the downstream contract ledger. | EXEC-01/03, STRUCT-02, COMPAT-01 |
+| P09-02/03/04/07/08 | The frozen graph takes the repository's sorted contextual snapshot directly. Finalization skips dependency planning when no service is scoped. One stateless dispatch owner emits native get/has and scope guards. Runtime-island emission no longer allocates stateless renderer instances per service. The checked hybrid fixture emitted byte-identical runtime and manifest files before and after consolidation. | STRUCT-01/02/08, PERF-03, TYPE-01 |
+| P09-05 | Retained the dynamic and compiled scope stores, readonly captured handles and protected runtime access boundaries. They own different storage and publication rules. Retained generated protected extension points covered by boundary tests. | STRUCT-02, REQUEST-01, COMPAT-01 |
+| P09-10 | Measured 109 → 105 tracked PHP files, 769,905 → 759,430 source bytes, 23,048 → 22,557 physical source lines, 113 → 109 declared types/functions and 1,093 → 1,078 methods. Matched Composer ZIP inputs measured 195,645 → 193,031 bytes. The 7,666-byte checked hybrid fixture stayed byte-identical. P11 owns final OPcache and RSS qualification. | PERF-01, MEM-02, STRUCT-08 |
+
+The inventory lists method counts as baseline / candidate. “Retain contract” includes types without an internal marker and preserves their public and protected boundaries.
+
+<details>
+<summary>Production file inventory</summary>
+
+| File under src | Contract disposition | Methods | File disposition |
+| --- | --- | ---: | --- |
+| `DI/Attribute/AttributeRegistry.php` | Retain contract | 6 / 6 | Retained |
+| `DI/Attribute/AttributeResolution.php` | Retain contract | 0 / 0 | Retained |
+| `DI/Attribute/AttributeResolverInterface.php` | Retain contract | 1 / 1 | Retained |
+| `DI/Attribute/Inject.php` | Retain contract | 3 / 3 | Retained |
+| `DI/Build/DefinitionGraph.php` | Internal | 39 / 43 | Revised in an owning batch |
+| `DI/Build/EnvironmentBindingSnapshot.php` | Internal | 11 / – | Folded into the selected environment snapshot |
+| `DI/Build/StaticCompoundTypePlanner.php` | Internal | 16 / 16 | Retained |
+| `DI/Build/StaticFreshInvocationRenderer.php` | Internal | 9 / 9 | Revised in an owning batch |
+| `DI/Build/StaticInjectPlanner.php` | Internal | 6 / 6 | Retained |
+| `DI/Build/StaticInvocationRenderer.php` | Internal | 6 / 6 | Revised in an owning batch |
+| `DI/Build/StaticLifecycleHookRenderer.php` | Internal | 5 / 5 | Revised in an owning batch |
+| `DI/Build/StaticMethodPlanner.php` | Internal | 8 / 8 | Retained |
+| `DI/Build/StaticParameterPlanner.php` | Internal | 13 / 12 | Revised in an owning batch |
+| `DI/Build/StaticPropertyPlanner.php` | Internal | 9 / 9 | Retained |
+| `DI/Build/StaticRuntimeArtifactMetadata.php` | Internal | 17 / 18 | Revised in an owning batch |
+| `DI/Build/StaticRuntimeDispatchRenderer.php` | Internal | 3 / 7 | Revised in an owning batch |
+| `DI/Build/StaticRuntimeGenerator.php` | Internal | 21 / 20 | Revised in an owning batch |
+| `DI/Build/StaticRuntimeIslandRenderer.php` | Internal | 3 / 6 | Revised in an owning batch |
+| `DI/Build/StaticRuntimePlanner.php` | Internal | 21 / 17 | Revised in an owning batch |
+| `DI/Build/StaticRuntimeRenderer.php` | Internal | 23 / 22 | Revised in an owning batch |
+| `DI/Build/StaticRuntimeRequirements.php` | Internal | 1 / – | Folded into manifest metadata |
+| `DI/Build/StaticScopeAccessRenderer.php` | Internal | 3 / – | Folded into native dispatch emission |
+| `DI/Build/StaticScopedConstructionGuard.php` | Internal | 1 / – | Replaced by per-constructor guard emission |
+| `DI/Container.php` | Retain contract | 59 / 59 | Revised in an owning batch |
+| `DI/ContainerBuilder.php` | Retain contract | 49 / 47 | Revised in an owning batch |
+| `DI/Internal/BoundedValueInspector.php` | Internal | 4 / 5 | Revised in an owning batch |
+| `DI/Internal/CapturedScopeContext.php` | Internal | 5 / 5 | Retained |
+| `DI/Internal/ClassResolution.php` | Internal | 1 / 1 | Retained |
+| `DI/Internal/ConfigurationContainer.php` | Internal | 46 / 46 | Retained |
+| `DI/Internal/ContainerAccess.php` | Internal | 5 / 5 | Retained |
+| `DI/Internal/ExecutionContext.php` | Internal | 4 / 4 | Revised in an owning batch |
+| `DI/Internal/ExecutionScopeMaintenance.php` | Internal | 13 / 13 | Retained |
+| `DI/Internal/ExecutionScopeState.php` | Internal | 0 / 0 | Retained |
+| `DI/Internal/ExecutionScopeStore.php` | Internal | 31 / 31 | Retained |
+| `DI/Internal/LogicalScopeState.php` | Internal | 3 / 3 | Retained |
+| `DI/Internal/ProductionCapturedScopeContext.php` | Internal | 5 / 5 | Retained |
+| `DI/Internal/ProductionContainerAccess.php` | Internal | 1 / 1 | Retained |
+| `DI/Internal/ProductionExecutionScopeState.php` | Internal | 0 / 0 | Retained |
+| `DI/Internal/ProductionFallbackState.php` | Internal | 4 / 4 | Retained |
+| `DI/Internal/ProductionInvocationPlanner.php` | Internal | 6 / 6 | Retained |
+| `DI/Internal/ProductionScopeStore.php` | Internal | 23 / 23 | Retained |
+| `DI/Internal/RuntimeIslandResolver.php` | Internal | 4 / 4 | Retained |
+| `DI/Internal/ScopeState.php` | Internal | 3 / 3 | Retained |
+| `DI/Internal/ServiceId.php` | Internal | 1 / 1 | Retained |
+| `DI/Invoker/CompiledCall.php` | Internal | 6 / 6 | Retained |
+| `DI/Invoker/GenericCall.php` | Retain contract | 10 / 10 | Retained |
+| `DI/Invoker/InjectedCall.php` | Retain contract | 6 / 6 | Revised in an owning batch |
+| `DI/Managers/DefinitionManager.php` | Internal | 18 / 17 | Revised in an owning batch |
+| `DI/Managers/InvocationManager.php` | Internal | 28 / 27 | Revised in an owning batch |
+| `DI/Managers/ManagerProxy.php` | Retain contract | 10 / 10 | Revised in an owning batch |
+| `DI/Managers/OptionsManager.php` | Internal | 13 / 13 | Retained |
+| `DI/Managers/RegistrationManager.php` | Internal | 9 / 9 | Retained |
+| `DI/ProductionContainer.php` | Retain contract | 60 / 60 | Revised in an owning batch |
+| `DI/Resolver/ClassResolver.php` | Internal | 24 / 24 | Retained |
+| `DI/Resolver/CompiledDefinitionResolver.php` | Internal | 1 / 1 | Retained |
+| `DI/Resolver/Concerns/InvalidatesRepositoryState.php` | Internal | 6 / 6 | Retained |
+| `DI/Resolver/Concerns/ManagesDefinitionCache.php` | Internal | 14 / 15 | Revised in an owning batch |
+| `DI/Resolver/Concerns/ResolvesAssociativeParameters.php` | Retain contract | 13 / 14 | Revised in an owning batch |
+| `DI/Resolver/Concerns/ResolvesMissingServices.php` | Internal | 4 / 4 | Retained |
+| `DI/Resolver/Concerns/ResolvesNumericAndVariadicParameters.php` | Retain contract | 3 / 3 | Revised in an owning batch |
+| `DI/Resolver/Concerns/ResolvesParameterAttributes.php` | Retain contract | 1 / 1 | Retained |
+| `DI/Resolver/ConcurrentRepository.php` | Internal | 24 / 24 | Retained |
+| `DI/Resolver/ConcurrentScopeConstruction.php` | Internal | 6 / 6 | Retained |
+| `DI/Resolver/ConcurrentScopeLookup.php` | Internal | 5 / 5 | Retained |
+| `DI/Resolver/DefinitionResolver.php` | Retain contract | 19 / 18 | Revised in an owning batch |
+| `DI/Resolver/ParameterResolver.php` | Internal | 30 / 30 | Revised in an owning batch |
+| `DI/Resolver/PropertyResolver.php` | Internal | 9 / 9 | Retained |
+| `DI/Resolver/Repository.php` | Retain contract | 96 / 97 | Revised in an owning batch |
+| `DI/Resolver/TracksResolutionAncestry.php` | Internal | 3 / 3 | Retained |
+| `DI/RuntimeContainerInterface.php` | Retain contract | 7 / 7 | Retained |
+| `DI/ScopeContext.php` | Retain contract | 0 / 0 | Retained |
+| `DI/Support/AliasDefinition.php` | Internal | 1 / 1 | Retained |
+| `DI/Support/AutomaticClassCompiler.php` | Internal | 9 / 9 | Retained |
+| `DI/Support/AutowireDefinition.php` | Internal | 1 / 1 | Retained |
+| `DI/Support/CompiledResolverGenerator.php` | Retain contract | 20 / 20 | Retained |
+| `DI/Support/ContextualBindingBuilder.php` | Retain contract | 9 / 9 | Retained |
+| `DI/Support/DebugTracer.php` | Retain contract | 18 / 18 | Retained |
+| `DI/Support/DirectFactory.php` | Retain contract | 2 / 2 | Retained |
+| `DI/Support/FactoryDefinition.php` | Retain contract | 8 / 8 | Retained |
+| `DI/Support/InputDefinition.php` | Internal | 0 / 0 | Retained |
+| `DI/Support/LifetimeEnum.php` | Retain contract | 0 / 0 | Retained |
+| `DI/Support/PendingFactoryBinding.php` | Retain contract | 6 / 6 | Retained |
+| `DI/Support/PreloadGenerator.php` | Retain contract | 1 / 1 | Retained |
+| `DI/Support/RuntimeFactoryDefinition.php` | Internal | 2 / 2 | Retained |
+| `DI/Support/ServiceProviderInterface.php` | Retain contract | 1 / 1 | Retained |
+| `DI/Support/ServiceReference.php` | Retain contract | 1 / 1 | Retained |
+| `DI/Support/TaggedPipeline.php` | Retain contract | 3 / 3 | Retained |
+| `DI/Support/TraceEntry.php` | Retain contract | 2 / 2 | Retained |
+| `DI/Support/TraceLevelEnum.php` | Retain contract | 0 / 0 | Retained |
+| `DI/Support/ValueDefinition.php` | Internal | 1 / 1 | Revised in an owning batch |
+| `Exceptions/ContainerException.php` | Retain contract | 0 / 0 | Retained |
+| `Exceptions/LimitExceededException.php` | Retain contract | 0 / 0 | Retained |
+| `Exceptions/NotFoundException.php` | Retain contract | 0 / 0 | Retained |
+| `Exceptions/RequirementException.php` | Retain contract | 0 / 0 | Retained |
+| `Exceptions/ScopeCleanupException.php` | Retain contract | 1 / 1 | Retained |
+| `Fence/Fence.php` | Retain contract | 17 / 14 | Revised in an owning batch |
+| `Fence/Limit.php` | Retain contract | 0 / 0 | Retained |
+| `Fence/Multi.php` | Retain contract | 0 / 0 | Retained |
+| `Fence/Single.php` | Retain contract | 0 / 0 | Retained |
+| `Integration/Runwire/RunwireIntegration.php` | Retain contract | 17 / 17 | Revised in an owning batch |
+| `Internal/AtomicFileWriter.php` | Internal | 1 / 1 | Retained |
+| `Internal/ReflectionResource.php` | Retain contract | 17 / 16 | Revised in an owning batch |
+| `Remix/ConditionableTappable.php` | Retain contract | 3 / 3 | Retained |
+| `Remix/ConditionalProxy.php` | Retain contract | 8 / 8 | Revised in an owning batch |
+| `Remix/MacroMix.php` | Retain contract | 16 / 17 | Revised in an owning batch |
+| `Remix/TapProxy.php` | Retain contract | 2 / 2 | Revised in an owning batch |
+| `Serializer/ClosureSerializer.php` | Retain contract | 5 / 5 | Retained |
+| `Serializer/SignedClosureSerializer.php` | Retain contract | 4 / 4 | Retained |
+| `functions.php` | Retain contract | 0 / 0 | Revised in an owning batch |
+
+</details>
 
 ### P10 — Security, correctness and resource efficiency
 

@@ -156,22 +156,12 @@ final readonly class DefinitionGraph
             $definitionMeta[$id] = $repository->getDefinitionMeta($id);
         }
 
-        $contextualBindings = [];
-        foreach ($repository->getContextualBindingShape() as $consumer => $dependencies) {
-            foreach ($dependencies as $dependency) {
-                $contextualBindings[$consumer][$dependency] = $repository->getContextualBinding(
-                    $consumer,
-                    $dependency,
-                );
-            }
-        }
-
         return new self(
             definitions: $definitions,
             definitionMeta: $definitionMeta,
             classResources: $repository->getClassResource(),
             closureResources: $repository->getClosureResource(),
-            contextualBindings: $contextualBindings,
+            contextualBindings: $repository->contextualBindings(),
             environmentBindings: self::selectedEnvironmentBindings($repository),
             attributeResolvers: $repository->getRegisteredAttributeResolvers(),
             dynamicServiceIds: array_fill_keys($dynamicServiceIds, true),

@@ -24,16 +24,10 @@ class ConditionalProxy
     ) {}
 
     /**
-     * Proxy a method call to the target.
-     *
-     * If no condition has been set yet, calls the target method and captures its return value as the condition (optionally negated).
-     * If a condition is already set, calls the method only if the condition is truthy; otherwise returns the original target.
-     */
-    /**
      * Capture a deferred condition or invoke the target only when the captured condition permits
      * it.
      *
-     * @param array<int, mixed> $parameters
+     * @param array<int|string, mixed> $parameters
      */
     public function __call(string $method, array $parameters): mixed
     {
