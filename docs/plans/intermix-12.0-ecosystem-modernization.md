@@ -522,6 +522,12 @@ Correctness/security first; compare against 11.3 on equivalent workloads and sep
 - Initial package diagnostic used the `f058d651d4e0ba35493834315c038eca364590a0` runtime. A Composer archive contained all 105 tracked production PHP files and excluded development material. An isolated no-dev install resolved dynamic and source-free services under `php -n`. A local PHP 8.5.4 FPM worker successfully served 200 source-free scoped requests through one worker.
 - Phase-level performance diagnostics are recorded with their owning changes. Exact revision A/A–A/B, sustained RPM, provider matrix and persistent soaks determine the remaining P11 checks.
 
+#### P11 sustained-host follow-up
+
+The first exact sustained run on `c3c6d8b7d4c9776f3e4a884bbbd481a399efab54` passed all three 30-minute soaks with 153,417,824 successful requests, zero unexpected failures or wrong outputs, and roughly 0.9–1.2 MiB RSS growth. Multiple calibrated dynamic workloads exceeded the 2% RPM regression ceiling. Five matched PHP 8.4.29 local pairs reproduced the dynamic concurrency-8 slowdown with a 2.87% median regression to 11.3.
+
+The follow-up avoids repeated type-group lookup, empty argument normalization and compound-candidate allocations when a parameter has one type. Compound compatibility and variadic/reference behavior retain their regressions. In a separate five-round PHP 8.4.29 diagnostic with balanced ordering, the revised path reduced median time per validated request by 8.16% relative to the prior candidate. The [first sustained run](https://github.com/infocyph/InterMix/actions/runs/52972766411) remains historical evidence. A/A, paired throughput, latency, and soak budgets still apply to the follow-up revision.
+
 ### P12 — Docs, migration, downstream handoff and release
 
 Finish all tasks, close tracker and verify exact prospective release head; do not merge/tag/release automatically.

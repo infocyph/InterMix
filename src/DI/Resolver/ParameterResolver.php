@@ -123,6 +123,10 @@ final class ParameterResolver
      */
     public static function normalizeSuppliedParameters(array $parameters, array $supplied): array
     {
+        if ($supplied === []) {
+            return [];
+        }
+
         $names = [];
         foreach ($parameters as $position => $parameter) {
             if ($parameter->isVariadic() || !array_key_exists($position, $supplied)) {
@@ -246,11 +250,12 @@ final class ParameterResolver
     /**
      * Prefer named declarations and seeds before compatible type declarations; preserve captive
      * guards.
+     * @param array<int, array<int, ReflectionNamedType>>|null $groups
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Throwable
      */
-    public function resolveByDefinitionType(string $name, ReflectionParameter $parameter): mixed
+    public function resolveByDefinitionType(string $name, ReflectionParameter $parameter, ?array $groups = null): mixed
     {
         $container = $this->repository->container();
         if ($this->repository->hasFunctionReference($name)) {
@@ -263,26 +268,20 @@ final class ParameterResolver
 
             return $seeded;
         }
-        $groups = $this->extractTypeGroups($parameter);
+        $groups ??= $this->extractTypeGroups($parameter);
         $declaring = $parameter->getDeclaringClass();
-        $compound = count($groups) > 1 || count($groups[0] ?? []) > 1;
-        $seen = [];
-        foreach (array_merge(...$groups) as $named) {
-            $typeName = $this->normalizeSelfParent($named->getName(), $declaring);
-            if ($named->isBuiltin() || isset($seen[$typeName])) {
-                continue;
-            }
-            $seen[$typeName] = true;
-
-            $resolved = $this->resolveNamedDefinitionType($typeName, $seeded);
-            if ($resolved !== AttributeResolution::Unresolved
-                && (!$compound || $this->satisfiesAnyTypeGroup($resolved, $groups, $parameter))
-            ) {
-                return $resolved;
-            }
+        if (isset($groups[1]) || isset($groups[0][1])) {
+            return $this->resolveCompoundDefinition($groups, $declaring);
         }
 
-        return AttributeResolution::Unresolved;
+        $named = $groups[0][0] ?? null;
+
+        return $named === null || $named->isBuiltin()
+            ? AttributeResolution::Unresolved
+            : $this->resolveNamedDefinitionType(
+                $this->normalizeSelfParent($named->getName(), $declaring),
+                $seeded,
+            );
     }
 
     /**
@@ -550,6 +549,35 @@ final class ParameterResolver
         $this->resolutionPlanCache[$key] = $value;
 
         return $value;
+    }
+
+    /**
+     * @param array<int, array<int, ReflectionNamedType>> $groups
+     * @param ReflectionClass<object>|null $declaring
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    private function resolveCompoundDefinition(array $groups, ?ReflectionClass $declaring): mixed
+    {
+        $seen = [];
+        $seeded = null;
+        foreach (array_merge(...$groups) as $named) {
+            $typeName = $this->normalizeSelfParent($named->getName(), $declaring);
+            if ($named->isBuiltin() || isset($seen[$typeName])) {
+                continue;
+            }
+            $seen[$typeName] = true;
+
+            $resolved = $this->resolveNamedDefinitionType($typeName, $seeded);
+            if ($resolved !== AttributeResolution::Unresolved
+                && $this->satisfiesAnyTypeGroup($resolved, $groups, $declaring)
+            ) {
+                return $resolved;
+            }
+        }
+
+        return AttributeResolution::Unresolved;
     }
 
     /**
