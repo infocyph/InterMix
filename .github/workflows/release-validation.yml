@@ -83,6 +83,9 @@ jobs:
           - php-version: "8.6"
             mode: "hybrid"
             concurrency: 32
+          - php-version: "8.5"
+            mode: "prevalidated"
+            concurrency: 32
     steps:
       - name: Checkout InterMix candidate
         uses: actions/checkout@v7

@@ -53,9 +53,7 @@ final class BenchmarkInput
     public static function mode(mixed $mode): string
     {
         return match ($mode) {
-            'dynamic' => 'dynamic',
-            'production' => 'production',
-            'hybrid' => 'hybrid',
+            'dynamic', 'production', 'hybrid', 'prevalidated' => $mode,
             default => throw new RuntimeException('Invalid benchmark execution mode.'),
         };
     }

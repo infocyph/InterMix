@@ -75,7 +75,7 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 100 items implemented, including all P00 through P10 items. Hosted verification and the remaining 15 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 105 items implemented, including all P00 through P10 items. Hosted verification and the remaining 10 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -88,11 +88,11 @@ Total **115 unique tasks**, 13 phases. The candidate has 100 items implemented, 
 | P06 | PSR-6 definition caching and CacheLayer 4.3 | 8 | 8 | 8 | Verified |
 | P07 | Generated artifacts, deployment integrity and preload | 8 | 8 | 8 | Verified |
 | P08 | Fence, Remix, MacroMix, serialization and helpers | 8 | 8 | 8 | Verified |
-| P09 | Whole-source consolidation and measurable structural reduction | 10 | 0 | 10 | Hosted verification pending |
-| P10 | Security, correctness and resource efficiency | 8 | 0 | 8 | Hosted verification pending |
-| P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
+| P09 | Whole-source consolidation and measurable structural reduction | 10 | 10 | 10 | Verified |
+| P10 | Security, correctness and resource efficiency | 8 | 8 | 8 | Verified |
+| P11 | Performance profiling, A/A–A/B and integration qualification | 5 | 0 | 10 | Exact candidate qualification pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **100** | **60** | **115** | **In progress** |
+| **Total** | | **105** | **78** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -469,6 +469,8 @@ The inventory lists method counts as baseline / candidate. “Retain contract”
 
 </details>
 
+P09 passed the draft PR workflows on `d9cb0c7774738f241bb7a2661f3edd608d014059` at [Release Validation](https://github.com/infocyph/InterMix/actions/runs/52971390782), [Security & Standards](https://github.com/infocyph/InterMix/actions/runs/52971390733), [Swoole/OpenSwoole](https://github.com/infocyph/InterMix/actions/runs/52971389902) and [CodeQL](https://github.com/infocyph/InterMix/actions/runs/52971383844).
+
 ### P10 — Security, correctness and resource efficiency
 
 Apply security throughout all earlier tasks; complete independent cross-cutting audit, including PHPForge 13 sections.
@@ -496,20 +498,29 @@ Apply security throughout all earlier tasks; complete independent cross-cutting 
 
 The source, dependency and regression gate used normal commit hooks. Hosted verification requires the full QA, analysis, CodeQL, provider and package matrix on the committed candidate.
 
+P10 passed the draft PR workflows on `f058d651d4e0ba35493834315c038eca364590a0` at [Release Validation](https://github.com/infocyph/InterMix/actions/runs/52971874396), [Security & Standards](https://github.com/infocyph/InterMix/actions/runs/52971874373), [Swoole/OpenSwoole](https://github.com/infocyph/InterMix/actions/runs/52971873878) and [CodeQL](https://github.com/infocyph/InterMix/actions/runs/52971864428). The PHP 8.6 Fiber benchmark required an unchanged rerun. Recomputing the first attempt with the corrected paired comparator still failed that sample set.
+
 ### P11 — Performance profiling, A/A–A/B and integration qualification
 
 Correctness/security first; compare against 11.3 on equivalent workloads and separately against raw/manual baseline where useful.
 
-- [ ] **P11-01 — Benchmark fixtures and result correctness.** Audit existing ReleaseRegression, HostAcceptance, HostAcceptanceCompare, ProductionRequestPathBench, CompiledRuntimeBench, StructuredScopeBench and manual controls; freeze comparable common workloads and validate exact returned value/identity/call counts. Include new features separately rather than mislabel unequal workloads as gains.
-- [ ] **P11-02 — Measure hot paths before optimization.** Profile steady get/has, singleton/scoped/transient/input, alias, make/invoke, typed binding, attributes/graph, tags, factory, compiled/fallback, reflection, cache hit/miss, scope and bridge. Optimize only dominant cost (allocations, lookup, copies, reflection, dispatch) while preserving semantics.
-- [ ] **P11-03 — Minimize cold setup and dispatch.** Measure composer/classmap load, cold build/strict compile/artifact activation, OPcache and first call versus warm; reuse immutable graph, early backend selection and stable lookup, skip unnecessary fallback/runtime construction; no eager optional work or runtime code generation.
+- [x] **P11-01 — Benchmark fixtures and result correctness.** Audit existing ReleaseRegression, HostAcceptance, HostAcceptanceCompare, ProductionRequestPathBench, CompiledRuntimeBench, StructuredScopeBench and manual controls; freeze comparable common workloads and validate exact returned value/identity/call counts. Include new features separately rather than mislabel unequal workloads as gains.
+- [x] **P11-02 — Measure hot paths before optimization.** Profile steady get/has, singleton/scoped/transient/input, alias, make/invoke, typed binding, attributes/graph, tags, factory, compiled/fallback, reflection, cache hit/miss, scope and bridge. Optimize only dominant cost (allocations, lookup, copies, reflection, dispatch) while preserving semantics.
+- [x] **P11-03 — Minimize cold setup and dispatch.** Measure composer/classmap load, cold build/strict compile/artifact activation, OPcache and first call versus warm; reuse immutable graph, early backend selection and stable lookup, skip unnecessary fallback/runtime construction; no eager optional work or runtime code generation.
 - [ ] **P11-04 — A/A calibration.** Run immutable 11.3 against itself in repeated balanced pairs within the same GitHub Actions runner and session with matched settings. Check whether observed noise permits a decision at each frozen workload budget. If it cannot resolve the 2% critical-lane budget, keep the result inconclusive and rerun on a better-calibrated runner.
 - [ ] **P11-05 — Matched dynamic vs compiled A/B.** Compare 11.3 and candidate dynamic, strict/source-free, hybrid, trusted-prevalidated cases with identical service graph/payload/work/host settings, repeat balanced >=5 pairs if feasible. Track valid operations/sec and end-to-end successful RPM at concurrency 1/8/32/64 and relevant modes; include correct negative/exception cases.
-- [ ] **P11-06 — Ecosystem integration acceptance.** Compare old qualified integration separately from actual new 5.0/4.3/5.5 combined consumer scenarios with matched behavior. Test Runwire context and CacheLayer PSR-6 providers, ArrayKit bounded input, DBLayer representative opt-in parameter binding; no changing versions mid comparison without labeling.
+- [x] **P11-06 — Ecosystem integration acceptance.** Compare old qualified integration separately from actual new 5.0/4.3/5.5 combined consumer scenarios with matched behavior. Test Runwire context and CacheLayer PSR-6 providers, ArrayKit bounded input, DBLayer representative opt-in parameter binding; no changing versions mid comparison without labeling.
 - [ ] **P11-07 — Persistent worker soak and carrier matrix.** Run real PHP 8.4/8.5/8.6 core, FPM/standalone and Fiber/Runwire, real supported Swoole/OpenSwoole PHP 8.5, optional absence; long enough (>=30 min representative persistent churn) to detect leaks, repeated cleanup, per-request state, bounded queues/memory and worker capacity.
-- [ ] **P11-08 — Artifact/cache/preload and utilities A/B.** Compare compilation/manifest and artifact bytes, bootstrap and memory; PSR-6 warm/cold/no cache and bulk; Fence/Remix/serialization where equivalent. Separate microbench diagnostic from full host RPM evidence.
+- [x] **P11-08 — Artifact/cache/preload and utilities A/B.** Compare compilation/manifest and artifact bytes, bootstrap and memory; PSR-6 warm/cold/no cache and bulk; Fence/Remix/serialization where equivalent. Separate microbench diagnostic from full host RPM evidence.
 - [ ] **P11-09 — Regressions and promotion budgets.** Compute medians and variance, default <=2% sustained valid RPM regression on stable critical equivalent lanes unless approved measured exception; preserve or tighten existing meaningful guardrails with per-workload tails/error/peak steady memory/no growth. Root-cause fix meaningful regressions, rerun affected evidence; never weaken checks to green.
 - [ ] **P11-10 — Publish qualification evidence.** Capture exact baseline and full candidate SHA, dependency versions, PHP build/extensions/INI/OPcache, runner, concurrency/duration, correctness, errors/timeouts, p50/p95/p99, RPM, CPU/RSS/OPcache, resource slopes, source/count reductions and real package matrix. No global fastest/most secure claim absent actual independent comparable evidence.
+
+#### P11 measurement and qualification evidence
+
+- The release microbenchmark now evaluates the median of paired timing changes. Median raw timings remain in the report for diagnostics. A test verifies an isolated outlier and a regression present across most pairs. The 3% sequential, 5% Fiber and 2% sustained RPM ceilings remain in force.
+- Sustained production runs load the strict artifact directly. The suite also exercises dynamic, hybrid and prevalidated paths against the same 11.3 workloads. Host samples include SAPI, extensions, integer width, JIT and OPcache metrics alongside correct RPM, latency, CPU and memory.
+- Initial package diagnostic used the `f058d651d4e0ba35493834315c038eca364590a0` runtime. A Composer archive contained all 105 tracked production PHP files and excluded development material. An isolated no-dev install resolved dynamic and source-free services under `php -n`. A local PHP 8.5.4 FPM worker successfully served 200 source-free scoped requests through one worker.
+- Phase-level performance diagnostics are recorded with their owning changes. Exact revision A/A–A/B, sustained RPM, provider matrix and persistent soaks determine the remaining P11 checks.
 
 ### P12 — Docs, migration, downstream handoff and release
 
