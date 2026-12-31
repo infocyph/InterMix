@@ -244,8 +244,11 @@ If you define the constant:
 When ``ENABLE_LOCK`` is missing or false, mutations take the direct path. When
 it is true, ``macro()``, ``removeMacro()``, ``mix()``,
 ``loadMacrosFromConfig()``, and ``loadMacrosFromAnnotations()`` use one
-class-specific portable lock. Bulk operations acquire the lock once for the
-complete registry update.
+lock for the class that declares the registry. A subclass that inherits the
+trait's static registry shares its entries and lock. A class that uses the
+trait separately has its own registry. Bulk operations acquire the lock once
+for the registry update. Recursive attempts to mutate a locked registry
+throw instead of waiting on their own lock.
 
 ``hasMacro()``, ``getMacros()``, ``__call()``, ``__callStatic()``, and normal
 macro execution remain lock-free, even when mutation locking is enabled.

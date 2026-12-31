@@ -109,22 +109,30 @@ if (!function_exists('retry')) {
             throw new InvalidArgumentException('Attempts must be at least 1.');
         }
 
+        $maxDelay = intdiv(PHP_INT_MAX, 1000);
+        if ($delayMs > $maxDelay || !is_finite($backoff)) {
+            throw new InvalidArgumentException('Retry delay and backoff must be finite and representable.');
+        }
         $sleep = max(0, $delayMs);
-        for ($tries = 1; $tries <= $attempts; $tries++) {
+        $backoff = max($backoff, 0.0);
+        for ($tries = 1; ; ++$tries) {
             try {
                 return $callback($tries);
-            } catch (Throwable $e) {
-                if ($tries >= $attempts || ($shouldRetry && !$shouldRetry($e))) {
-                    throw $e;
-                }
+            } catch (Throwable $failure) {
+                $lastFailure = $failure;
+            }
+
+            if ($tries >= $attempts || $sleep > $maxDelay
+                || $lastFailure instanceof \Infocyph\Runwire\Exception\CancelledException
+                || ($shouldRetry !== null && !$shouldRetry($lastFailure))
+            ) {
+                throw $lastFailure;
             }
 
             if ($sleep > 0) {
                 usleep($sleep * 1000);
-                $sleep = (int) ((float) $sleep * max($backoff, 0.0));
+                $sleep = (int) min($maxDelay + 1, (float) $sleep * $backoff);
             }
         }
-
-        throw new \RuntimeException('Retry loop exited unexpectedly.');
     }
 }

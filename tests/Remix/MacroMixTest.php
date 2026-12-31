@@ -17,6 +17,8 @@ use Infocyph\InterMix\Remix\MacroMix;
  * @method static int lockedA()
  * @method static int lockedB()
  * @method static string lockFreeRead()
+ * @method static string name(string $prefix)
+ * @method static int suffix(string $value)
  */
 final class MacroTestClass
 {
@@ -55,6 +57,34 @@ final class StaticMacroMixin
         return 'pong';
     }
 }
+
+final class MacroReceiver
+{
+    public function __construct(private readonly string $name) {}
+
+    public function name(string $prefix): string
+    {
+        return $prefix . $this->name;
+    }
+
+    protected function suffix(int $value): int
+    {
+        return $value + 1;
+    }
+}
+
+it('keeps mixed instance methods bound to their registered receivers', function (): void {
+    $receiver = new MacroReceiver('receiver');
+    MacroTestClass::mix($receiver);
+
+    try {
+        expect(MacroTestClass::name(prefix: 'original '))->toBe($receiver->name('original '))
+            ->and(MacroTestClass::suffix('41'))->toBe(42);
+    } finally {
+        MacroTestClass::removeMacro('name');
+        MacroTestClass::removeMacro('suffix');
+    }
+});
 
 it('registers & calls macros', function () {
     MacroTestClass::macro('sayHello', static fn () => 'Hello, MacroMix!');

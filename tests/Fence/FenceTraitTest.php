@@ -133,3 +133,29 @@ test('preserves a consumer-owned private zero-argument constructor', function ()
         PrivateConstructorFence::reset();
     }
 });
+
+final class AwaitingFence
+{
+    use Fence;
+
+    public const int FENCE_LIMIT = 1;
+
+    public function __construct()
+    {
+        Fiber::suspend();
+    }
+}
+
+test('reserves a Fence slot and limit until construction completes', function (): void {
+    $fiber = new Fiber(static fn(): AwaitingFence => AwaitingFence::instance('first'));
+    $fiber->start();
+
+    expect(AwaitingFence::countInstances())->toBe(0)
+        ->and(fn(): AwaitingFence => AwaitingFence::instance('first'))->toThrow(LimitExceededException::class, 'already being constructed')
+        ->and(fn(): AwaitingFence => AwaitingFence::instance('other'))->toThrow(LimitExceededException::class);
+
+    $fiber->resume();
+    expect(AwaitingFence::instance('first'))->toBe($fiber->getReturn())
+        ->and(AwaitingFence::countInstances())->toBe(1);
+    AwaitingFence::reset();
+});

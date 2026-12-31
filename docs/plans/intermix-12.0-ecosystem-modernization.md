@@ -75,7 +75,7 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 77 items implemented, including all P00 through P07 items. Hosted verification and the remaining 38 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 83 items implemented, including all P00 through P08 items. Hosted verification and the remaining 32 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -85,14 +85,14 @@ Total **115 unique tasks**, 13 phases. The candidate has 77 items implemented, i
 | P03 | Invocation, autowiring, attributes and DBLayer readiness | 9 | 9 | 9 | Verified |
 | P04 | Compiled graph parity and production hot path | 11 | 0 | 11 | Hosted verification pending |
 | P05 | Structured scopes and Runwire 5 runtime bridge | 10 | 10 | 10 | Verified |
-| P06 | PSR-6 definition caching and CacheLayer 4.3 | 8 | 0 | 8 | Hosted verification pending |
-| P07 | Generated artifacts, deployment integrity and preload | 8 | 0 | 8 | Hosted verification pending |
-| P08 | Fence, Remix, MacroMix, serialization and helpers | 2 | 0 | 8 | Hosted verification pending |
+| P06 | PSR-6 definition caching and CacheLayer 4.3 | 8 | 8 | 8 | Verified |
+| P07 | Generated artifacts, deployment integrity and preload | 8 | 8 | 8 | Verified |
+| P08 | Fence, Remix, MacroMix, serialization and helpers | 8 | 0 | 8 | Hosted verification pending |
 | P09 | Whole-source consolidation and measurable structural reduction | 1 | 0 | 10 | Hosted verification pending |
 | P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **77** | **36** | **115** | **In progress** |
+| **Total** | | **83** | **52** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -274,6 +274,8 @@ Audit ManagesDefinitionCache, BoundedValueInspector, graph identity and definiti
 | P06-04/05/06 | Warmup streams stable 128-key PSR-6 batches, validates the returned items and commits writes per batch. Valid null remains a hit. Shared failure policy preserves cancellation and PHP errors; strict failures propagate and fail-open keeps local resolution. A generic pool owns partial writes and offers no fencing guarantee. Tests cover batches, incomplete reads, cancellation, invalid data and provider policy. | DATA-06, MEM-02, OBS-01 |
 | P06-07/08 | Retained independent CacheLayer provider and Runwire sharing lanes. PHP 8.5.4 local diagnostic used five alternating pairs of 4,096 CacheLayer memory entries and validated cold writes, warm hits and factory count. P05 median cold/warm 19.4/14.7 ms, P06 17.9/12.5 ms. Peak allocated bytes above the pre-warm baseline fell from 4,127,152 to 1,660,704. Existing PSR-6/no-cache component workloads and P11 sustained comparisons remain separate. | PERF-01/03, MEM-02, OPS-04 |
 
+P06 passed the draft PR workflows on `611ec999139d0dfe2b6fbc761ae74a5ac681c479` at [Release Validation](https://github.com/infocyph/InterMix/actions/runs/52930404670), [Security & Standards](https://github.com/infocyph/InterMix/actions/runs/52930404837), [Swoole/OpenSwoole](https://github.com/infocyph/InterMix/actions/runs/52930404180) and [CodeQL](https://github.com/infocyph/InterMix/actions/runs/52930399521). Two PHP 8.4 Fiber budget failures preceded a successful unchanged rerun. Five local PHP 8.4.29 pairs against 11.3 did not reproduce the slowdown. The hosted observations remain part of P11 calibration evidence.
+
 ### P07 — Generated artifacts, deployment integrity and preload
 
 Audit StaticRuntimeGenerator, StaticRuntimeArtifactMetadata, AtomicFileWriter, PreloadGenerator, compiled loaders.
@@ -297,18 +299,30 @@ Audit StaticRuntimeGenerator, StaticRuntimeArtifactMetadata, AtomicFileWriter, P
 
 PHP 8.5.4 diagnostic with CLI OPcache enabled and JIT disabled, five alternating pairs of a 1,000-entry build and 50 verified source-free activations. Median build time was 31.3 ms on P06 and 32.1 ms on P07. Median time for 50 activations was 348.1 ms and 368.0 ms, with substantial pair-to-pair variation. Emitted PHP was 640,931 bytes on both revisions.
 
+P07 passed the draft PR workflows on `b6503a04d0a426396034f8d9d135cf01a6263ba1` at [Release Validation](https://github.com/infocyph/InterMix/actions/runs/52931598937), [Security & Standards](https://github.com/infocyph/InterMix/actions/runs/52931598830), [Swoole/OpenSwoole](https://github.com/infocyph/InterMix/actions/runs/52931598403) and [CodeQL](https://github.com/infocyph/InterMix/actions/runs/52931590965).
+
 ### P08 — Fence, Remix, MacroMix, serialization and helpers
 
 Audit all non-DI production files; preserve cohesive capabilities without expanding into unrelated framework utilities.
 
-- [ ] **P08-01 — Fence registry and requirements.** Verify Single/Multi/Limit typed constants, concrete subclass isolation and keyed registry/limit/override correctness, bounded requirement cache, reset/release and construction failure. Consolidate repeated traits/helpers only where actual invariants remain; test reentry or concurrency assumptions explicitly.
-- [ ] **P08-02 — Fence performance and lifecycle.** Profile hot singleton/keyed retrieval, startup requirement checks and overrides; resolve immutable requirements once safely, no global cross-class state or unbounded user keys. Document supported process/carrier ownership.
-- [ ] **P08-03 — MacroMix registry and registration.** Audit per-class/inherited macro isolation, config/annotation/mixin registration, collisions, mutation/locking, callable ownership and removal; bound or explicitly lifecycle-own registries. Restrict registration to trusted code, no untrusted configurable arbitrary callable.
-- [ ] **P08-04 — Macro invocation and proxies.** Review repeated reflection/binding and proxy forwarding in MacroMix, ConditionalProxy, TapProxy, ConditionableTappable. Preserve callable visibility, return and fluent semantics; collapse wrappers/methods with no meaningful boundary and prove tests + representative cost.
-- [ ] **P08-05 — Functional helpers.** Review optional functions.php tap/when/pipe/measure/retry and related utility behavior; bounded retry count/time and correct exception propagation, no blocking wait on owned event loop where inappropriate. Avoid helpers duplicating existing native/package functionality unless documented consumers justify them; no new autoload-time work.
+- [x] **P08-01 — Fence registry and requirements.** Verify Single/Multi/Limit typed constants, concrete subclass isolation and keyed registry/limit/override correctness, bounded requirement cache, reset/release and construction failure. Consolidate repeated traits/helpers only where actual invariants remain; test reentry or concurrency assumptions explicitly.
+- [x] **P08-02 — Fence performance and lifecycle.** Profile hot singleton/keyed retrieval, startup requirement checks and overrides; resolve immutable requirements once safely, no global cross-class state or unbounded user keys. Document supported process/carrier ownership.
+- [x] **P08-03 — MacroMix registry and registration.** Audit per-class/inherited macro isolation, config/annotation/mixin registration, collisions, mutation/locking, callable ownership and removal; bound or explicitly lifecycle-own registries. Restrict registration to trusted code, no untrusted configurable arbitrary callable.
+- [x] **P08-04 — Macro invocation and proxies.** Review repeated reflection/binding and proxy forwarding in MacroMix, ConditionalProxy, TapProxy, ConditionableTappable. Preserve callable visibility, return and fluent semantics; collapse wrappers/methods with no meaningful boundary and prove tests + representative cost.
+- [x] **P08-05 — Functional helpers.** Review optional functions.php tap/when/pipe/measure/retry and related utility behavior; bounded retry count/time and correct exception propagation, no blocking wait on owned event loop where inappropriate. Avoid helpers duplicating existing native/package functionality unless documented consumers justify them; no new autoload-time work.
 - [x] **P08-06 — Closure serialization trust and optional Opis.** Keep unsigned serialization explicitly trusted-only; signed HMAC-SHA3-256 verify before Opis decode, constant-time comparison and strict envelope parsing, key redaction and exact size limits. Do not treat signatures as making arbitrary third-party serialized code safe.
 - [x] **P08-07 — Serializer limits and migration.** Review encoded/decoded allocation limits, malformed/trailing input, unsupported version, wrong key/tamper, max size and closure ownership across workers; reject rather than unsigned fallback. Preserve format or explicitly version/rotate with migration if justified.
-- [ ] **P08-08 — Utility regression and footprint gate.** Test packaged Opis-present/absent paths, traits/registries, fluent helpers and concurrency/worker retention; compare utility code count/size and hot operations before/after. Remove only unneeded internal symbols and approved superseded public paths.
+- [x] **P08-08 — Utility regression and footprint gate.** Test packaged Opis-present/absent paths, traits/registries, fluent helpers and concurrency/worker retention; compare utility code count/size and hot operations before/after. Remove only unneeded internal symbols and approved superseded public paths.
+
+#### P08 implementation evidence
+
+| Tasks | Decision and evidence | PHPForge rulings |
+| --- | --- | --- |
+| P08-01/02 | Fence reserves keys during construction and counts reservations against the concrete class limit. Losing Fibers cannot publish duplicate instances or pass the limit. Failures release reservations. Removed duplicate requirement caches in favor of PHP's class and extension lookups. | DATA-06, MEM-02, STRUCT-02 |
+| P08-03/04 | MacroMix keeps inherited registries and their mutation lock under the same declaring class. Reentrant locked mutation fails closed. Config, annotations and mixins share bulk registration, while method mixins retain receiver, visibility and reflected call semantics. Kept the two distinct fluent proxies and their return contracts. | COMPAT-01, STRUCT-02, REQUEST-01 |
+| P08-05/08 | Retry stops on cancellation and preserves the callback failure when the next backoff cannot fit PHP's delay range. Focused utility tests exercise class isolation, contention, mixed receivers, fluent behavior and retry errors. The optional Opis profile and signed-envelope tests remain covered. | DATA-06, OPS-04, MEM-02 |
+
+PHP 8.5.4, CLI OPcache enabled and JIT disabled, five alternating pairs. Median 500,000 validated hot Fence lookups took 51.4 ms on P07 and 50.5 ms on P08. Median 10,000 new keyed instances with class and extension requirements took 4.9 ms and 8.7 ms. Cold creation now reserves capacity until the constructor finishes.
 
 ### P09 — Whole-source consolidation and measurable structural reduction
 
