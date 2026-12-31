@@ -2,15 +2,16 @@
 Runwire and Cache Integration
 ================================================
 
-InterMix 11 keeps runtime and cache providers optional. Normal PHP execution does
-not require Runwire or CacheLayer.
+InterMix runs with PHP and its PSR interfaces. Add Runwire for host context
+propagation or a PSR-6 provider for definition caching.
 
 Supported targets
 -----------------
 
-The current InterMix integration matrix targets ``infocyph/runwire:^4.0.1`` and
-``infocyph/cachelayer:^4.2``. Core definition caching remains a PSR-6 boundary;
-production InterMix code does not require CacheLayer.
+The integration targets are ``infocyph/runwire:^5.0`` and
+``infocyph/cachelayer:^4.3``. The Runwire package requires 64-bit PHP 8.4 or
+later in the 8.x series and ``ext-filter``. The core definition cache accepts
+any PSR-6 pool. See :doc:`upgrade-12.0` for deployment and migration.
 
 Runwire ownership
 -----------------
@@ -81,11 +82,15 @@ The host must await or join child work before completing the request boundary.
 CacheLayer forwarding
 ---------------------
 
-When using the supported CacheLayer 4.2 series, InterMix forwards the same ``RuntimeContext``,
-``RequestContext`` and ``CoroutineScope`` through CacheLayer's existing Runwire
-integration. Only one host-designated bridge should use
-``ownsCacheLayerLifecycle: true``. Borrower bridges never release a downstream
-worker binding. A conflicting live RuntimeContext is rejected.
+InterMix shares the same ``RuntimeContext``, ``RequestContext`` and
+``CoroutineScope`` with CacheLayer for the duration of the callback, including
+when CacheLayer has no worker binding. A matching outer CacheLayer context is
+restored when the callback returns or throws. InterMix rejects a conflicting
+active CacheLayer runtime.
+
+Leave ``ownsCacheLayerLifecycle`` at its default of ``false`` to borrow context.
+Set it to ``true`` on the single host-designated bridge that should acquire and
+release a CacheLayer worker binding.
 
 Definition caching
 ------------------

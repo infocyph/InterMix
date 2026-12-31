@@ -67,11 +67,11 @@ Validation
 
 Production loading validates InterMix major/ABI, PHP major/minor, source digest, graph identity, environment identity, release identity, fallback metadata, artifact identity, and build identity before activation.
 
-InterMix 11.3 retains ABI 3. Recompile deployment artifacts when upgrading to
-obtain the compiler corrections, and update the associated deployment identities.
-Loaders reject incompatible artifacts. The auto-binding option contributes to
-the graph identity, so changing that policy also requires recompilation and
-updated deployment metadata.
+InterMix 12.0 uses ABI 3 and manifest major 12. Recompile artifacts and update
+deployment identities when upgrading from 11.x. The auto-binding option
+contributes to graph identity, so changing that policy also requires
+recompilation and updated deployment metadata. See :doc:`../upgrade-12.0`
+for activation and rollback.
 
 Publication
 -----------

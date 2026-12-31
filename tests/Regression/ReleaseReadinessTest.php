@@ -510,21 +510,23 @@ it('does not expose private or missing Container methods through magic calls', f
 it('enforces explicit and bounded Closure deserialization', function () {
     $payload = ClosureSerializer::serialize(static fn() => 'safe');
     $runtime = releaseContainer('serializer');
+    $key = random_bytes(32);
 
     expect(fn(): mixed => new ReflectionMethod($runtime, 'invoke')->invoke($runtime, $payload))->toThrow(TypeError::class)
         ->and(fn() => ClosureSerializer::unserialize($payload, 4))->toThrow(InvalidArgumentException::class)
-        ->and(fn() => ClosureSerializer::signed('key', 10)->unserialize(str_repeat('x', 11)))
+        ->and(fn() => ClosureSerializer::signed($key, 10)->unserialize(str_repeat('x', 11)))
         ->toThrow(InvalidArgumentException::class);
 
-    $signed = ClosureSerializer::signed('key')->serialize(static fn() => 'signed');
+    $serializer = ClosureSerializer::signed($key);
+    $signed = $serializer->serialize(static fn() => 'signed');
     $parts = explode('.', $signed, 3);
     if (count($parts) !== 3) {
         throw new RuntimeException('Expected a signed Closure envelope.');
     }
     $badLength = $parts[0] . '.' . base64_encode('short') . '.' . $parts[2];
-    expect(fn() => ClosureSerializer::signed('key')->unserialize($badLength))
+    expect(fn() => $serializer->unserialize($badLength))
         ->toThrow(InvalidArgumentException::class)
-        ->and(fn() => ClosureSerializer::signed('other')->unserialize($signed))
+        ->and(fn() => ClosureSerializer::signed(random_bytes(32))->unserialize($signed))
         ->toThrow(InvalidArgumentException::class);
 });
 

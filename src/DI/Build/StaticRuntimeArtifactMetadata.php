@@ -16,19 +16,27 @@ use Infocyph\InterMix\Exceptions\ContainerException;
 use JsonException;
 
 /**
- * Owns the InterMix 11 generated-runtime manifest and frozen graph identity.
+ * Owns the generated-runtime manifest and frozen graph identity.
  *
+ * @phpstan-import-type ServicePlan from StaticRuntimePlanner
+ * @psalm-import-type ServicePlan from StaticRuntimePlanner
+ * @phpstan-type RuntimeFallback array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string}
+ * @psalm-type RuntimeFallback = array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string}
+ * @phpstan-type RuntimeManifest array{abi: int, intermix_major: int, php: string, digest: string, graph: string, environment: ?string, compiled: list<string>, skipped: array<int|string, string>, fallback: RuntimeFallback, artifact: string, build: string}
+ * @psalm-type RuntimeManifest = array{abi: int, intermix_major: int, php: string, digest: string, graph: string, environment: ?string, compiled: list<string>, skipped: array<int|string, string>, fallback: RuntimeFallback, artifact: string, build: string}
  * @internal
  */
 final class StaticRuntimeArtifactMetadata
 {
     public const int ABI = 3;
 
-    public const int INTERMIX_MAJOR = 11;
+    public const int INTERMIX_MAJOR = 12;
 
     public const string MANIFEST_NAME = 'manifest.json';
 
     public const string RUNTIME_NAME = 'runtime.php';
+
+    private const int MAX_IDENTITY_DEPTH = 512;
 
     /**
      * Encode manifest metadata deterministically and wrap JSON failures as container errors.
@@ -55,14 +63,10 @@ final class StaticRuntimeArtifactMetadata
      * Describe genuine runtime requirements and hash an explicitly supplied opaque-release
      * identity.
      *
-     * @param array<int|string, mixed> $plans
+     * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, string> $skipped
-     * @return array{
-     *   required: bool,
-     *   identity_required: bool,
-     *   ids: list<string>,
-     *   release_identity: ?string
-     * }
+     * @phpstan-return RuntimeFallback
+     * @psalm-return RuntimeFallback
      */
     public function fallbackMetadata(
         DefinitionGraph $graph,
@@ -70,25 +74,29 @@ final class StaticRuntimeArtifactMetadata
         array $skipped,
         ?string $releaseIdentity,
     ): array {
-        /** @var array<int|string, array{kind: string, properties: list<array{declaring: class-string, property: string, static: bool, argument: array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}|null, runtime?: 'assign'|'attribute'}>, postMethod?: array{method: string, arguments: list<array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, bound?: bool, runtime?: bool}|null, invocation?: array{method: string, arguments: list<array{kind: 'service', id: string, bind?: class-string, nullable?: bool}|array{kind: 'value', code: string, bind?: class-string, nullable?: bool}>, dependencies: list<string>, parameterNames?: list<string>, static?: bool, bound?: bool, runtime?: bool}}> $plans */
-        $reasons = new StaticRuntimeRequirements()->fallbackReasons($graph, $plans, $skipped);
-        $defined = array_fill_keys(
-            array_map(
-                static fn(int|string $id): string => (string) $id,
-                array_keys($graph->definitions()),
-            ),
-            true,
+        $requiredEntries = array_fill_keys(array_keys($skipped), true);
+        foreach ($plans as $rawId => $plan) {
+            $id = (string) $rawId;
+            $method = $plan['postMethod'] ?? $plan['invocation'] ?? null;
+            if (($method['runtime'] ?? false)
+                || $graph->hasResolvingHook($id)
+                || $graph->hasResolvedHook($id)
+                || array_any($plan['properties'], static fn(array $property): bool => ($property['runtime'] ?? null) === 'attribute')
+            ) {
+                $requiredEntries[$id] = true;
+            }
+        }
+
+        $ids = array_map(
+            static fn(int|string $id): string => (string) $id,
+            array_keys(array_intersect_key($requiredEntries, $graph->definitions())),
         );
-        $ids = array_values(array_filter(
-            array_map(static fn(int|string $id): string => (string) $id, array_keys($reasons)),
-            static fn(string $id): bool => isset($defined[$id]),
-        ));
         sort($ids, SORT_STRING);
 
         $identityRequired = $graph->requiresReleaseIdentity();
 
         return [
-            'required' => $reasons !== [],
+            'required' => $requiredEntries !== [] || $graph->scopeLeaveHookScopes() !== [],
             'identity_required' => $identityRequired,
             'ids' => $ids,
             'release_identity' => !$identityRequired
@@ -159,24 +167,8 @@ final class StaticRuntimeArtifactMetadata
      * Validate manifest shape, runtime versions and immutable build identity without hashing
      * runtime contents.
      *
-     * @return array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{
-     *     required: bool,
-     *     identity_required: bool,
-     *     ids: list<string>,
-     *     release_identity: ?string
-     *   },
-     *   artifact: string,
-     *   build: string
-     * }
+     * @phpstan-return RuntimeManifest
+     * @psalm-return RuntimeManifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function readCompatible(string $artifactPath): array
@@ -190,24 +182,8 @@ final class StaticRuntimeArtifactMetadata
     /**
      * Validate compatibility and reject runtime contents whose digest differs from the manifest.
      *
-     * @return array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{
-     *     required: bool,
-     *     identity_required: bool,
-     *     ids: list<string>,
-     *     release_identity: ?string
-     *   },
-     *   artifact: string,
-     *   build: string
-     * }
+     * @phpstan-return RuntimeManifest
+     * @psalm-return RuntimeManifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function validate(string $artifactPath): array
@@ -241,24 +217,8 @@ final class StaticRuntimeArtifactMetadata
      *   },
      *   artifact: string
      * } $manifest
-     * @return array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{
-     *     required: bool,
-     *     identity_required: bool,
-     *     ids: list<string>,
-     *     release_identity: ?string
-     *   },
-     *   artifact: string,
-     *   build: string
-     * }
+     * @phpstan-return RuntimeManifest
+     * @psalm-return RuntimeManifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function withBuildIdentity(array $manifest): array
@@ -269,24 +229,8 @@ final class StaticRuntimeArtifactMetadata
     }
 
     /**
-     * @param array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{
-     *     required: bool,
-     *     identity_required: bool,
-     *     ids: list<string>,
-     *     release_identity: ?string
-     *   },
-     *   artifact: string,
-     *   build: string
-     * } $manifest
+     * @phpstan-param RuntimeManifest $manifest
+     * @psalm-param RuntimeManifest $manifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertCompatibility(array $manifest, string $artifactPath): void
@@ -448,30 +392,34 @@ final class StaticRuntimeArtifactMetadata
     /**
      * @param array<array-key, mixed> $value
      * @return array<array-key, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
-    private function identityArray(array $value): array
+    private function identityArray(array $value, int $depth): array
     {
         $mapped = [];
         foreach ($value as $key => $entry) {
-            $mapped[$key] = $this->identityValue($entry);
+            $mapped[$key] = $this->identityValue($entry, $depth);
         }
 
         return $mapped;
     }
 
-    /** @return array<string, mixed> */
-    private function identityObject(object $value): array
+    /**
+     * @return array<string, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    private function identityObject(object $value, int $depth): array
     {
         return match (true) {
             $value instanceof FactoryDefinition => ['factory' => $value->signature()],
             $value instanceof ServiceReference => ['service' => $value->id],
             $value instanceof AliasDefinition => ['alias' => $value->target],
             $value instanceof InputDefinition => ['input' => true],
-            $value instanceof ValueDefinition => ['value' => $this->identityValue($value->value)],
+            $value instanceof ValueDefinition => ['value' => $this->identityValue($value->value, $depth)],
             $value instanceof AutowireDefinition => [
                 'autowire' => $value->class,
-                'arguments' => $this->identityValue($value->arguments),
-                'properties' => $this->identityValue($value->properties),
+                'arguments' => $this->identityValue($value->arguments, $depth),
+                'properties' => $this->identityValue($value->properties, $depth),
             ],
             $value instanceof RuntimeFactoryDefinition => ['opaque' => 'runtime-factory'],
             $value instanceof Container => ['runtime' => 'container'],
@@ -479,40 +427,28 @@ final class StaticRuntimeArtifactMetadata
         };
     }
 
-    private function identityValue(mixed $value): mixed
+    /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
+    private function identityValue(mixed $value, int $depth = 0): mixed
     {
+        if ($depth >= self::MAX_IDENTITY_DEPTH) {
+            throw new ContainerException('Static runtime graph identity exceeds its depth limit.');
+        }
         if (is_scalar($value) || $value === null) {
             return $value;
         }
         if (is_array($value)) {
-            return $this->identityArray($value);
+            return $this->identityArray($value, $depth + 1);
         }
         if (is_object($value)) {
-            return $this->identityObject($value);
+            return $this->identityObject($value, $depth + 1);
         }
 
         return ['opaque' => get_debug_type($value)];
     }
 
     /**
-     * @return array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{
-     *     required: bool,
-     *     identity_required: bool,
-     *     ids: list<string>,
-     *     release_identity: ?string
-     *   },
-     *   artifact: string,
-     *   build: string
-     * }
+     * @phpstan-return RuntimeManifest
+     * @psalm-return RuntimeManifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function read(string $artifactPath): array
@@ -539,25 +475,7 @@ final class StaticRuntimeArtifactMetadata
         $this->assertShape($manifest);
         $this->assertEntries($manifest);
 
-        /** @var array{
-         *   abi: int,
-         *   intermix_major: int,
-         *   php: string,
-         *   digest: string,
-         *   graph: string,
-         *   environment: ?string,
-         *   compiled: list<string>,
-         *   skipped: array<int|string, string>,
-         *   fallback: array{
-         *     required: bool,
-         *     identity_required: bool,
-         *     ids: list<string>,
-         *     release_identity: ?string
-         *   },
-         *   artifact: string,
-         *   build: string
-         * } $manifest
-         */
+        /** @var RuntimeManifest $manifest */
         return $manifest;
     }
 }

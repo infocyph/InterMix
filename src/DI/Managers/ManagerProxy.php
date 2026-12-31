@@ -47,7 +47,7 @@ trait ManagerProxy
             throw new BadMethodCallException("Container has no {$method}()");
         }
 
-        $result = $this->container->$method(...$args);
+        $result = $this->container->{$method}(...$args);
 
         return $result === $this->container ? $this : $result;
     }

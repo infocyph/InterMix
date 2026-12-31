@@ -60,16 +60,7 @@ final class BoundedValueInspector
                 $maxDepth,
                 $maxValues,
             ): bool {
-                return self::inspectElement(
-                    $value,
-                    $key,
-                    $item,
-                    $depth,
-                    $visited,
-                    $activeReferences,
-                    $maxDepth,
-                    $maxValues,
-                );
+                return self::inspectElement($value, $key, $item, $depth + 1, $visited, $activeReferences, $maxDepth, $maxValues);
             },
         );
     }
@@ -88,28 +79,18 @@ final class BoundedValueInspector
         int $maxDepth,
         int $maxValues,
     ): bool {
-        $referenceId = self::referenceId($container, $key, $item);
+        $referenceId = is_array($item) ? ReflectionReference::fromArrayElement($container, $key)?->getId() : null;
         if ($referenceId === null) {
-            return self::inspect($item, $depth + 1, $visited, $activeReferences, $maxDepth, $maxValues);
+            return self::inspect($item, $depth, $visited, $activeReferences, $maxDepth, $maxValues);
         }
         if (isset($activeReferences[$referenceId])) {
             return false;
         }
 
         $activeReferences[$referenceId] = true;
-        $safe = self::inspect($item, $depth + 1, $visited, $activeReferences, $maxDepth, $maxValues);
+        $safe = self::inspect($item, $depth, $visited, $activeReferences, $maxDepth, $maxValues);
         unset($activeReferences[$referenceId]);
 
         return $safe;
-    }
-
-    /** @param array<array-key, mixed> $container */
-    private static function referenceId(array $container, int|string $key, mixed $item): ?string
-    {
-        if (!is_array($item)) {
-            return null;
-        }
-
-        return ReflectionReference::fromArrayElement($container, $key)?->getId();
     }
 }

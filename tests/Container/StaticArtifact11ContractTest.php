@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\InterMix\Tests\Container;
 
 use FilesystemIterator;
+use Infocyph\InterMix\DI\Build\StaticRuntimeArtifactMetadata;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\Exceptions\ContainerException;
@@ -83,6 +84,42 @@ it('rejects a mismatched frozen graph before activating the artifact runtime', f
 
         expect(fn() => $loader->production($path))
             ->toThrow(ContainerException::class, 'graph identity');
+    } finally {
+        removeStaticArtifact11Tree($path);
+    }
+});
+
+it('bounds artifact graph identity traversal even for values handled by fallback', function (): void {
+    $value = [];
+    for ($depth = 0; $depth < 520; ++$depth) {
+        $value = [$value];
+    }
+
+    $builder = ContainerBuilder::create()->value('deep', $value);
+    $path = staticArtifact11Path();
+
+    try {
+        expect(fn(): array => $builder->compile($path))
+            ->toThrow(ContainerException::class, 'Static runtime graph identity exceeds its depth limit')
+            ->and(is_file($path))->toBeFalse();
+    } finally {
+        removeStaticArtifact11Tree($path);
+    }
+});
+
+it('requires fallback for a scope hook without treating its name as a service ID', function (): void {
+    $builder = ContainerBuilder::create()
+        ->value('scope:request', 42)
+        ->releaseIdentity('intermix-scope-hook')
+        ->onScopeLeave('request', static function (): void {});
+    $path = staticArtifact11Path();
+
+    try {
+        $report = $builder->compile($path);
+        $manifest = new StaticRuntimeArtifactMetadata()->readCompatible($report['artifact']);
+        expect($manifest['intermix_major'])->toBe(12)
+            ->and($manifest['fallback']['required'])->toBeTrue()
+            ->and($manifest['fallback']['ids'])->toBe([]);
     } finally {
         removeStaticArtifact11Tree($path);
     }

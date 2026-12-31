@@ -359,7 +359,6 @@ final class ReflectionResource
     private static function trimBucket(array &$bucket): void
     {
         while (self::$cacheLimit > 0 && count($bucket) > self::$cacheLimit) {
-            /** @var string $key */
             $key = array_key_first($bucket);
             unset($bucket[$key]);
         }

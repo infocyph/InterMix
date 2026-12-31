@@ -11,7 +11,11 @@ use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\AtomicFileWriter;
 use JsonException;
 
-/** @internal */
+/**
+ * @phpstan-import-type RuntimeManifest from StaticRuntimeArtifactMetadata
+ * @psalm-import-type RuntimeManifest from StaticRuntimeArtifactMetadata
+ * @internal
+ */
 final class StaticRuntimeGenerator
 {
     /**
@@ -248,19 +252,8 @@ final class StaticRuntimeGenerator
     }
 
     /**
-     * @param array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
-     *   artifact: string,
-     *   build: string
-     * } $manifest
+     * @phpstan-param RuntimeManifest $manifest
+     * @psalm-param RuntimeManifest $manifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertEnvironmentMatches(
@@ -280,19 +273,8 @@ final class StaticRuntimeGenerator
     }
 
     /**
-     * @param array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
-     *   artifact: string,
-     *   build: string
-     * } $manifest
+     * @phpstan-param RuntimeManifest $manifest
+     * @psalm-param RuntimeManifest $manifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertFallbackMatches(
@@ -333,19 +315,8 @@ final class StaticRuntimeGenerator
     }
 
     /**
-     * @param array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
-     *   artifact: string,
-     *   build: string
-     * } $manifest
+     * @phpstan-param RuntimeManifest $manifest
+     * @psalm-param RuntimeManifest $manifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      */

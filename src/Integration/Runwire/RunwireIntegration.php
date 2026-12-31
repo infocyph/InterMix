@@ -17,7 +17,7 @@ use Infocyph\Runwire\RuntimeContext;
 use LogicException;
 
 /**
- * Optional host-owned Runwire 4.0.1 bridge for InterMix request/task scopes.
+ * Optional host-owned Runwire bridge for InterMix request/task scopes.
  *
  * The bridge never creates a Runwire runtime, drives an event loop, completes a
  * request, or closes a borrowed coroutine scope. Those lifecycles stay with the host.
@@ -254,14 +254,11 @@ final class RunwireIntegration
         }
 
         $bound = CacheLayerRunwireIntegration::runtime();
-        if ($bound === null) {
-            return $callback();
-        }
-        if ($bound !== $runtime) {
+        if ($bound !== null && $bound !== $runtime) {
             throw new LogicException('CacheLayer is bound to a different Runwire runtime.');
         }
 
-        return CacheLayerRunwireIntegration::share($request, $scope, $callback);
+        return CacheLayerRunwireIntegration::share($request, $scope, $callback, $runtime);
     }
 
     /**
@@ -299,8 +296,7 @@ final class RunwireIntegration
 
     /**
      * @param callable(RuntimeContainerInterface): mixed $callback
-     * @throws \Infocyph\Runwire\Exception\CancelledException
-     * @throws \LogicException
+     * @throws \Throwable From the callback or the host task-local operations.
      */
     private function shareBoundary(
         ScopeContext $context,

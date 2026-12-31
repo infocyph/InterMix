@@ -4,7 +4,8 @@
 Definition caching
 ================================================
 
-InterMix accepts a host-supplied PSR-6 pool. CacheLayer 4.2 is the tested optional implementation for InterMix 11.3.
+InterMix accepts a host-supplied PSR-6 pool. CacheLayer 4.3 is the optional
+provider in the InterMix 12.0 test matrix.
 
 Configuration
 -------------
@@ -43,4 +44,5 @@ non-environment-isolated entries without reading them back. Rotate generation
 when changing deployments and retire unused entries through the provider.
 InterMix does not clear unrelated pool entries. Cyclic, too-deep, too-broad, object-containing, or otherwise unsupported values remain usable in-process but bypass external persistence.
 
-When CacheLayer 4.2 and Runwire 4.0.1 are used together, the host-owned runtime/request/coroutine context is forwarded through the documented integration boundary rather than recreated by InterMix.
+With CacheLayer 4.3 and Runwire 5.0, InterMix forwards the host's runtime,
+request and coroutine context through :doc:`../integrations`.

@@ -11,6 +11,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  standards:
+    name: Exact revision security and standards
+    if: github.event_name != 'pull_request'
+    uses: infocyph/phpforge/.github/workflows/security-standards.yml@main
+    with:
+      php_extensions: "apcu"
+      integration_services: '[]'
+      service_topologies: '{}'
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+
   changes:
     name: Select representative acceptance checks
     if: github.event_name == 'pull_request'
@@ -39,11 +52,10 @@ jobs:
           fi
 
   host-acceptance:
-    needs: changes
-    if: always() && !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.acceptance == 'true')
+    if: github.event_name != 'pull_request'
     name: "Host acceptance - PHP ${{ matrix.php-version }} - ${{ matrix.mode }} - c${{ matrix.concurrency }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     permissions:
       contents: read
     strategy:
@@ -78,11 +90,11 @@ jobs:
           path: current
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Checkout InterMix 10.1.1 baseline
+      - name: Checkout InterMix 11.3 baseline
         uses: actions/checkout@v7
         with:
           repository: infocyph/InterMix
-          ref: "f687452b9b8d10333e7beb7d6905b479b2b8480e"
+          ref: "fece391ebdec4053589cf3c842142a5f02ed0e6b"
           path: baseline
 
       - name: Setup PHP
@@ -96,6 +108,32 @@ jobs:
         run: |
           composer install --working-dir=baseline --no-dev --no-interaction --prefer-dist --no-progress --classmap-authoritative
           composer install --working-dir=current --no-dev --no-interaction --prefer-dist --no-progress --classmap-authoritative
+
+      - name: Calibrate host runner against InterMix 11.3
+        shell: bash
+        env:
+          CONCURRENCY: ${{ matrix.concurrency }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          samples=()
+          for iteration in {1..14}; do
+            sample="$RUNNER_TEMP/host-calibration-$iteration.json"
+            php -d "auto_prepend_file=$GITHUB_WORKSPACE/baseline/vendor/autoload.php" \
+              current/benchmarks/HostAcceptance.php \
+              --duration=30 --concurrency="$CONCURRENCY" --mode="$MODE" > "$sample"
+            samples+=("$sample")
+          done
+          jq -s '
+            if length != 14 or any(.[]; .unexpected_failures != 0 or .wrong_outputs != 0
+              or .successful < 1 or .rps <= 0)
+            then error("Invalid host calibration workload")
+            else . as $samples | [
+              range(0; length; 2) as $i |
+              ($samples[$i].rps / $samples[$i + 1].rps - 1) * 100 | fabs
+            ] | sort | .[3] end
+          ' "${samples[@]}" > "$RUNNER_TEMP/host-calibration-median.json"
+          jq -e 'if . < 2 then . else error("Host calibration is inconclusive at the 2% RPM budget") end' \
+            "$RUNNER_TEMP/host-calibration-median.json"
 
       - name: Measure seven alternating host pairs
         shell: bash
@@ -207,8 +245,7 @@ jobs:
           retention-days: 61
 
   persistent-soak:
-    needs: changes
-    if: always() && !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.acceptance == 'true')
+    if: github.event_name != 'pull_request'
     name: "Persistent soak - PHP ${{ matrix.php-version }}"
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -281,7 +318,9 @@ jobs:
           coverage: none
 
       - name: Install provider test dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress --classmap-authoritative
+        run: |
+          composer update --with infocyph/runwire:5.0 --with infocyph/cachelayer:4.3 \
+            --no-interaction --prefer-dist --no-progress --classmap-authoritative
 
       - name: Assert advertised providers are installed
         run: |
@@ -310,22 +349,21 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: infocyph/InterMix
-          ref: "f687452b9b8d10333e7beb7d6905b479b2b8480e"
+          ref: "fece391ebdec4053589cf3c842142a5f02ed0e6b"
           path: baseline
 
       - name: Record before/after production surface
         shell: bash
         run: |
-          {
-            echo "baseline_sha=$(git -C baseline rev-parse HEAD)"
-            echo "current_sha=$(git -C current rev-parse HEAD)"
-            echo "baseline_php_files=$(find baseline/src -type f -name '*.php' | wc -l)"
-            echo "current_php_files=$(find current/src -type f -name '*.php' | wc -l)"
-            echo "baseline_public_methods=$(grep -R -h -E '^[[:space:]]*public (static )?function ' baseline/src --include='*.php' | wc -l)"
-            echo "current_public_methods=$(grep -R -h -E '^[[:space:]]*public (static )?function ' current/src --include='*.php' | wc -l)"
-            echo "baseline_source_bytes=$(du -sb baseline/src | cut -f1)"
-            echo "current_source_bytes=$(du -sb current/src | cut -f1)"
-          } | tee "$RUNNER_TEMP/intermix-release-inventory.txt"
+          for tree in baseline current; do
+            git -C "$tree" rev-parse HEAD | sed "s/^/${tree}_sha=/"
+            git -C "$tree" ls-tree -rl HEAD src | awk -v tree="$tree" '
+              { bytes += $4 }
+              END { print tree "_source_files=" NR; print tree "_source_bytes=" bytes }
+            '
+            rg --no-heading --no-filename '^[[:space:]]*(final |abstract )?public (static )?function ' "$tree/src" \
+              | wc -l | sed "s/^[[:space:]]*/${tree}_public_methods=/"
+          done | tee "$RUNNER_TEMP/intermix-release-inventory.txt"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -385,14 +423,26 @@ jobs:
           retention-days: 61
 
   consumer-install:
-    name: "Consumer install - ${{ matrix.integration }}"
+    name: "Consumer install - ${{ matrix.integration }} - PHP ${{ matrix.php-version }}"
     runs-on: ubuntu-latest
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        integration: ["core", "cachelayer", "runwire", "opis"]
+        php-version: ["8.4", "8.5", "8.6"]
+        integration: ["core", "runwire", "ecosystem"]
+        include:
+          - php-version: "8.5"
+            integration: cachelayer
+          - php-version: "8.5"
+            integration: runwire-4.0.1
+          - php-version: "8.5"
+            integration: runwire-4.2
+          - php-version: "8.5"
+            integration: dblayer
+          - php-version: "8.6"
+            integration: opis
     steps:
       - uses: actions/checkout@v7
         with:
@@ -401,51 +451,164 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.6"
+          php-version: ${{ matrix.php-version }}
+          extensions: pdo_sqlite
           tools: composer:v2
           coverage: none
 
       - name: Create clean consumer
         shell: bash
+        env:
+          INTEGRATION: ${{ matrix.integration }}
         run: |
-          mkdir consumer
-          cd consumer
+          mkdir -p "$RUNNER_TEMP/package" "$RUNNER_TEMP/consumer"
+          git -C current archive HEAD | tar -x -C "$RUNNER_TEMP/package"
+          cd "$RUNNER_TEMP/consumer"
           composer init --name=intermix/release-consumer --no-interaction
-          composer config minimum-stability dev
-          composer config prefer-stable true
-          composer config repositories.intermix path "$GITHUB_WORKSPACE/current"
-          composer require infocyph/intermix:@dev --no-interaction --prefer-dist --no-progress
-          case "${{ matrix.integration }}" in
-            cachelayer) composer require infocyph/cachelayer:^4.2 --no-interaction --prefer-dist --no-progress ;;
-            runwire) composer require infocyph/runwire:^4.0.1 --no-interaction --prefer-dist --no-progress ;;
-            opis) composer require opis/closure:^4.5 --no-interaction --prefer-dist --no-progress ;;
+          composer config repositories.intermix "$(jq -cn --arg path "$RUNNER_TEMP/package" \
+            '{type:"path",url:$path,options:{symlink:false,versions:{"infocyph/intermix":"dev-candidate"}}}')"
+          packages=(infocyph/intermix:dev-candidate)
+          case "$INTEGRATION" in
+            core) ;;
+            cachelayer) packages+=(infocyph/cachelayer:4.3) ;;
+            runwire) packages+=(infocyph/runwire:5.0) ;;
+            runwire-4.0.1) packages+=(infocyph/runwire:4.0.1) ;;
+            runwire-4.2) packages+=(infocyph/runwire:4.2 infocyph/cachelayer:4.2) ;;
+            ecosystem) packages+=(infocyph/runwire:5.0 infocyph/cachelayer:4.3 infocyph/arraykit:5.5) ;;
+            dblayer) packages+=(infocyph/dblayer:6.41.1) ;;
+            opis) packages+=(opis/closure:^4.5) ;;
+            *) exit 1 ;;
           esac
-          composer dump-autoload --classmap-authoritative --no-interaction
+          composer require --no-update --no-interaction "${packages[@]}"
+          composer install --no-dev --no-interaction --prefer-dist --no-progress --classmap-authoritative
+          composer check-platform-reqs --no-dev
+          composer show
 
       - name: Validate clean consumer
         shell: bash
+        env:
+          INTEGRATION: ${{ matrix.integration }}
         run: |
-          cd consumer
-          php -r '
-            require "vendor/autoload.php";
-            $runtime = \Infocyph\InterMix\DI\ContainerBuilder::create("consumer")
-                ->value("value", "ok")
-                ->build();
-            if ($runtime->get("value") !== "ok") {
-                throw new RuntimeException("Consumer runtime failed.");
-            }
-          '
-          case "${{ matrix.integration }}" in
-            core)
-              if composer show infocyph/runwire >/dev/null 2>&1; then
-                echo "Core install unexpectedly pulled Runwire." >&2
-                exit 1
-              fi
-              ;;
-            cachelayer) php -r 'require "vendor/autoload.php"; exit(class_exists(\Infocyph\CacheLayer\Cache\Cache::class) ? 0 : 1);' ;;
-            runwire) php -r 'require "vendor/autoload.php"; exit(class_exists(\Infocyph\Runwire\RuntimeContext::class) ? 0 : 1);' ;;
-            opis) php -r 'require "vendor/autoload.php"; exit(class_exists(\Opis\Closure\Serializer::class) ? 0 : 1);' ;;
-          esac
+          cd "$RUNNER_TEMP/consumer"
+          cat > smoke.php <<'PHP'
+          <?php
+          declare(strict_types=1);
+
+          use Composer\InstalledVersions;
+          use Infocyph\ArrayKit\ArrayKit;
+          use Infocyph\CacheLayer\Cache\Cache;
+          use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheBridge;
+          use Infocyph\DBLayer\DB;
+          use Infocyph\DBLayer\Repository\TableRepository;
+          use Infocyph\InterMix\DI\ContainerBuilder;
+          use Infocyph\InterMix\DI\RuntimeContainerInterface;
+          use Infocyph\InterMix\DI\Support\LifetimeEnum;
+          use Infocyph\InterMix\Integration\Runwire\RunwireIntegration;
+          use Infocyph\InterMix\Serializer\ClosureSerializer;
+          use Infocyph\Runwire\RequestContext;
+          use Infocyph\Runwire\RuntimeContext;
+
+          require __DIR__ . '/vendor/autoload.php';
+
+          if (getenv('INTEGRATION') === 'core') {
+              foreach (['infocyph/cachelayer', 'infocyph/runwire', 'infocyph/arraykit', 'opis/closure', 'infocyph/phpforge'] as $package) {
+                  if (InstalledVersions::isInstalled($package)) {
+                      throw new RuntimeException("Core unexpectedly installed $package.");
+                  }
+              }
+          }
+
+          $builder = ContainerBuilder::create('consumer')->value('answer', 42);
+          $artifact = __DIR__ . '/artifact.php';
+          $report = $builder->compile($artifact, strict: true);
+          if ($builder->build()->get('answer') !== 42
+              || $builder->productionPrevalidated($artifact, $report['digest'])->get('answer') !== 42
+          ) {
+              throw new RuntimeException('Consumer runtime failed.');
+          }
+
+          if (InstalledVersions::isInstalled('infocyph/cachelayer')) {
+              $pool = Cache::memory('intermix.consumer');
+              $cached = ContainerBuilder::create('consumer.cache')
+                  ->definitionCache($pool, namespace: 'consumer', generation: '1')
+                  ->factory('answer', static fn(): int => 42)
+                  ->cacheDefinition('answer')->build();
+              if ($cached->get('answer') !== 42) {
+                  throw new RuntimeException('Consumer definition cache failed.');
+              }
+          }
+
+          if (InstalledVersions::isInstalled('infocyph/runwire')) {
+              $host = RuntimeContext::standalone();
+              $request = RequestContext::create($host);
+              $bridge = new RunwireIntegration(RunwireIntegration::registerInputs(ContainerBuilder::create())->build());
+              $bridge->bind($host);
+              try {
+                  $bridge->withinRequest($request, null, static function (RuntimeContainerInterface $scope) use ($host, $request): void {
+                      if ($scope->get(RuntimeContext::class) !== $host || $scope->get(RequestContext::class) !== $request) {
+                          throw new RuntimeException('Consumer bridge lost the host context.');
+                      }
+                      if (InstalledVersions::isInstalled('infocyph/cachelayer') && CacheBridge::current()?->request !== $request) {
+                          throw new RuntimeException('Consumer bridge failed to forward the borrowed request.');
+                      }
+                  });
+              } finally {
+                  $bridge->release($host);
+                  $request->complete();
+              }
+          }
+
+          if (InstalledVersions::isInstalled('infocyph/arraykit')) {
+              $rows = ArrayKit::lazyCollection([20, 22, 99])->take(2);
+              $consumer = ContainerBuilder::create()->value('rows', $rows)->build();
+              if ($consumer->invoke(static fn(iterable $rows): int => array_sum(iterator_to_array($rows)), ['rows' => $rows]) !== 42
+                  || $consumer->get('rows') !== $rows
+              ) {
+                  throw new RuntimeException('Consumer lazy collection failed.');
+              }
+          }
+
+          if (InstalledVersions::isInstalled('opis/closure')) {
+              $payload = ClosureSerializer::serialize(static fn(): int => 42);
+              if (ClosureSerializer::unserialize($payload)() !== 42) {
+                  throw new RuntimeException('Consumer closure round trip failed.');
+              }
+          }
+
+          if (InstalledVersions::isInstalled('infocyph/dblayer')) {
+              final class ConsumerRow extends TableRepository
+              {
+                  protected static string $table = 'consumer_rows';
+                  protected static ?string $connection = 'intermix';
+              }
+              final readonly class ConsumerReader
+              {
+                  public function __construct(public ConsumerRow $row) {}
+              }
+
+              DB::addConnection(['driver' => 'sqlite', 'database' => ':memory:'], 'intermix');
+              DB::statement('create table consumer_rows (id integer primary key, name text)', [], 'intermix');
+              DB::table('consumer_rows', 'intermix')->insert(['id' => 0, 'name' => 'Zero']);
+              $builder = ContainerBuilder::create()->enableAutoBind()->input('row')
+                  ->autowire('reader', ConsumerReader::class, lifetime: LifetimeEnum::Scoped);
+              $artifact = __DIR__ . '/dblayer.php';
+              $report = $builder->compile($artifact, strict: true);
+              foreach ([
+                  $builder->build(),
+                  ContainerBuilder::loadProductionArtifact($artifact, $report['graph']),
+                  $builder->productionPrevalidated($artifact, $report['digest']),
+              ] as $runtime) {
+                  $reader = $runtime->withinScope('request', static fn($scope) => $scope->get('reader'), ['row' => '0']);
+                  $invoked = $runtime->invoke(static fn(ConsumerRow $row): ConsumerRow => $row, ['row' => 0]);
+                  if (!$reader instanceof ConsumerReader || $reader->row->name !== 'Zero'
+                      || !$invoked instanceof ConsumerRow || $invoked->name !== 'Zero'
+                  ) {
+                      throw new RuntimeException('Consumer DBLayer model binding failed.');
+                  }
+              }
+          }
+          PHP
+          php smoke.php
 
   scope:
     name: Swoole/OpenSwoole validation
