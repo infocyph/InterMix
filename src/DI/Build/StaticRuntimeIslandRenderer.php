@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\DI\Build;
 
+use Infocyph\InterMix\DI\Internal\BoundedValueInspector;
+use Infocyph\InterMix\DI\Support\FactoryDefinition;
+use Infocyph\InterMix\DI\Support\ServiceReference;
+use Infocyph\InterMix\DI\Support\ValueDefinition;
+
 /**
  * @phpstan-import-type ServiceArgument from StaticRuntimePlanner
  * @psalm-import-type ServiceArgument from StaticRuntimePlanner
@@ -32,6 +37,34 @@ final class StaticRuntimeIslandRenderer
                 . var_export($argument['bind'], true) . ', ' . $expression . ', '
                 . (($argument['nullable'] ?? false) ? 'true' : 'false') . ')'
             : $expression;
+    }
+
+    /**
+     * Restore portable invocation configuration if the runtime lazily opens a reflection island.
+     */
+    public function invokerConfiguration(DefinitionGraph $graph): string
+    {
+        $source = '';
+        if (!$graph->injectionEnabled() || $graph->methodAttributesEnabled()
+            || $graph->propertyAttributesEnabled() || $graph->defaultMethod() !== null
+            || $graph->autoBindEnabled()
+        ) {
+            $source .= '        $runtime->options()->enableAutoBind(' . var_export($graph->autoBindEnabled(), true)
+                . ')->setOptions(injection: ' . var_export($graph->injectionEnabled(), true)
+                . ', methodAttributes: ' . var_export($graph->methodAttributesEnabled(), true)
+                . ', propertyAttributes: ' . var_export($graph->propertyAttributesEnabled(), true)
+                . ', defaultMethod: ' . var_export($graph->defaultMethod(), true) . ");\n";
+        }
+
+        $source .= $this->invokerBindings($graph);
+        foreach ($graph->registeredAttributeResolvers() as $attribute => $resolver) {
+            $source .= '        $runtime->getRepository()->attributeRegistry()->register('
+                . var_export($attribute, true) . ', ' . var_export($resolver, true) . ");\n";
+        }
+
+        return $source === '' ? '' : "    /** {@inheritDoc} */\n"
+            . "    protected function configureRuntimeInvoker(\\Infocyph\\InterMix\\DI\\Internal\\ConfigurationContainer \$runtime): void\n    {\n"
+            . $source . "    }\n\n";
     }
 
     /**
@@ -111,6 +144,55 @@ final class StaticRuntimeIslandRenderer
                 $source .= '        ' . $class . '::$' . $property['property'] . " = {$value};\n";
             } else {
                 $source .= '        ' . $instance . '->' . $property['property'] . " = {$value};\n";
+            }
+        }
+
+        return $source;
+    }
+
+    private function contextualExpression(mixed $binding): ?string
+    {
+        if ($binding instanceof ServiceReference) {
+            return 'new \\' . ServiceReference::class . '(' . var_export($binding->id, true) . ')';
+        }
+        if ($binding instanceof ValueDefinition) {
+            return BoundedValueInspector::isScalarNullArray($binding->value)
+                ? 'new \\' . ValueDefinition::class . '(' . var_export($binding->value, true) . ')'
+                : null;
+        }
+        if ($binding instanceof FactoryDefinition) {
+            $arguments = array_map($this->contextualExpression(...), $binding->arguments);
+            $target = var_export($binding->class, true);
+            $supplied = '[' . implode(', ', $arguments) . ']';
+
+            $factory = '\\' . FactoryDefinition::class;
+
+            return $binding->method === null
+                ? $factory . '::construct(' . $target . ', ' . $supplied . ')'
+                : $factory . '::staticFactory(' . $target . ', ' . var_export($binding->method, true) . ', ' . $supplied . ')';
+        }
+
+        return BoundedValueInspector::isScalarNullArray($binding) ? var_export($binding, true) : null;
+    }
+
+    private function invokerBindings(DefinitionGraph $graph): string
+    {
+        $source = '';
+        if ($graph->environment() !== null) {
+            $environment = var_export($graph->environment(), true);
+            $source .= '        $runtime->setEnvironment(' . $environment . ");\n";
+            foreach ($graph->environmentBindings() as $interface => $concrete) {
+                $source .= '        $runtime->getRepository()->bindInterfaceForEnv(' . $environment . ', '
+                    . var_export($interface, true) . ', ' . var_export($concrete, true) . ");\n";
+            }
+        }
+        foreach ($graph->contextualBindings() as $consumer => $bindings) {
+            foreach ($bindings as $dependency => $binding) {
+                $expression = $this->contextualExpression($binding);
+                if ($expression !== null) {
+                    $source .= '        $runtime->getRepository()->setContextualBinding('
+                        . var_export($consumer, true) . ', ' . var_export($dependency, true) . ', ' . $expression . ");\n";
+                }
             }
         }
 

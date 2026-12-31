@@ -48,7 +48,7 @@ final class StaticRuntimeRenderer
         $source .= "use Infocyph\\InterMix\\DI\\ProductionContainer;\n";
         $source .= "use Infocyph\\InterMix\\DI\\Support\\LifetimeEnum;\n\n";
         $source .= "return new class extends ProductionContainer\n{\n";
-        $source .= $this->renderInvokerConfiguration($graph);
+        $source .= new StaticRuntimeIslandRenderer()->invokerConfiguration($graph);
         $source .= $this->renderFactorySingletonProperties($plans);
         $source .= $invocationRenderer->renderSingletonProperties($plans);
         $source .= $lifecycleRenderer->renderValueSingletonProperties($graph, $plans);
@@ -473,31 +473,6 @@ final class StaticRuntimeRenderer
             . new StaticScopeAccessRenderer()->seedGuard($slot, LifetimeEnum::Scoped, $id, $guardCaptive)
             . new StaticScopeAccessRenderer()->constructionGuard(LifetimeEnum::Scoped, $id)
             . "        throw new \\Infocyph\\InterMix\\Exceptions\\ContainerException({$message});\n"
-            . "    }\n\n";
-    }
-
-    private function renderInvokerConfiguration(DefinitionGraph $graph): string
-    {
-        $options = [
-            'injection' => $graph->injectionEnabled(),
-            'methodAttributes' => $graph->methodAttributesEnabled(),
-            'propertyAttributes' => $graph->propertyAttributesEnabled(),
-            'defaultMethod' => $graph->defaultMethod(),
-        ];
-        if (!$graph->autoBindEnabled() && $options === [
-            'injection' => true, 'methodAttributes' => false, 'propertyAttributes' => false, 'defaultMethod' => null,
-        ]) {
-            return '';
-        }
-        $arguments = [];
-        foreach ($options as $name => $value) {
-            $arguments[] = $name . ': ' . var_export($value, true);
-        }
-
-        return "    /** {@inheritDoc} */\n"
-            . "    protected function configureRuntimeInvoker(\\Infocyph\\InterMix\\DI\\Internal\\ConfigurationContainer \$runtime): void\n    {\n"
-            . '        $runtime->options()->enableAutoBind(' . var_export($graph->autoBindEnabled(), true) . ')->setOptions('
-            . implode(', ', $arguments) . ");\n"
             . "    }\n\n";
     }
 

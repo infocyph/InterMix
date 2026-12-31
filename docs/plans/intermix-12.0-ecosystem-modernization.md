@@ -75,14 +75,14 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 49 items implemented, including all P00, P01, P02 and P04 items. Hosted verification and the remaining 66 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 56 items implemented, including all P00 through P04 items. Hosted verification and the remaining 59 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
-| P00 | Baseline and delivery governance | 8 | 0 | 8 | Hosted verification pending |
+| P00 | Baseline and delivery governance | 8 | 8 | 8 | Verified |
 | P01 | Ecosystem alignment and integration dependency floor | 8 | 0 | 8 | Hosted verification pending |
-| P02 | Immutable graph, builder and lifetime design | 9 | 0 | 9 | Hosted verification pending |
-| P03 | Invocation, autowiring, attributes and DBLayer readiness | 2 | 0 | 9 | Hosted verification pending |
+| P02 | Immutable graph, builder and lifetime design | 9 | 9 | 9 | Verified |
+| P03 | Invocation, autowiring, attributes and DBLayer readiness | 9 | 0 | 9 | Hosted verification pending |
 | P04 | Compiled graph parity and production hot path | 11 | 0 | 11 | Hosted verification pending |
 | P05 | Structured scopes and Runwire 5 runtime bridge | 3 | 0 | 10 | Hosted verification pending |
 | P06 | PSR-6 definition caching and CacheLayer 4.3 | 1 | 0 | 8 | Hosted verification pending |
@@ -92,7 +92,7 @@ Total **115 unique tasks**, 13 phases. The candidate has 49 items implemented, i
 | P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **49** | **0** | **115** | **In progress** |
+| **Total** | | **56** | **17** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -170,19 +170,31 @@ Audit ContainerBuilder, Container, ConfigurationContainer, DefinitionGraph, Repo
 
 PHP 8.5.4 local diagnostic, five alternating paired builds of a 4,000-alias chain with validated terminal lookups. P00 median 717.0 ms, P02 median 6.7 ms. This measures graph setup and one lookup in PHP CLI. The sustained release gates remain in P11.
 
+P00 and P02 passed the draft PR workflows on `96036056fcbc301dade438d3fb185abc1d21a39f` at [Release Validation](https://github.com/infocyph/InterMix/actions/runs/52927886039), [Security & Standards](https://github.com/infocyph/InterMix/actions/runs/52927886009), [Swoole/OpenSwoole](https://github.com/infocyph/InterMix/actions/runs/52927885542) and [CodeQL](https://github.com/infocyph/InterMix/actions/runs/52927880192).
+
 ### P03 — Invocation, autowiring, attributes and DBLayer readiness
 
 Audit ClassResolver, ParameterResolver, PropertyResolver, Invoker, ReflectionResource, Attribute registry and auto-binding.
 
-- [ ] **P03-01 — Unify parameter precedence.** One semantic specification for positional/named/variadic/default/nullable bindings, explicit values vs contextual vs registered services, duplicate/extra argument handling and by-reference policy; verify method/constructor/callable parity including zero,false,null.
-- [ ] **P03-02 — Compound and relative types.** Resolve union/intersection/DNF, enums, self/parent/static, inherited constructors and ambiguous candidate errors consistently; preserve PHP type validation and named-argument compatibility; test valid and invalid construction.
+- [x] **P03-01 — Unify parameter precedence.** One semantic specification for positional/named/variadic/default/nullable bindings, explicit values vs contextual vs registered services, duplicate/extra argument handling and by-reference policy; verify method/constructor/callable parity including zero,false,null.
+- [x] **P03-02 — Compound and relative types.** Resolve union/intersection/DNF, enums, self/parent/static, inherited constructors and ambiguous candidate errors consistently; preserve PHP type validation and named-argument compatibility; test valid and invalid construction.
 - [x] **P03-03 — Auto-binding contract for DBLayer.** Optimize and harden explicit enableAutoBind() and public static fromBoundValue(mixed): static conversion; check declared return/target compatibility, no implicit conversion for untrusted values, correct null/false/zero and thrown errors. Test DBLayer model-binding-shaped fixture in make/invoke and source-free compiled modes; no persistence or ORM logic in InterMix.
-- [ ] **P03-04 — Canonical callable resolution.** Reduce overlapping GenericCall/InjectedCall/CompiledCall/InvocationManager dispatch where equivalent; retain actual callable forms (closure, function, method, static, invokable), visibility and reference rules, safe signature identity; no closure retention or user-specific global plans.
-- [ ] **P03-05 — Property and method injection semantics.** Unify declared Inject and explicit custom attribute resolver behavior, inherited property/method, visibility, readonly/initialization, optional method/property settings. Enforce strict compilation eligibility; reject unsupported shapes precisely without bypass or implicit magic.
-- [ ] **P03-06 — Lifecycle hooks and fresh invocation.** Preserve onResolving/onResolved/onScopeLeave exact once and correct order, failure propagation and no partially cached failed singleton. Optimize direct fresh class construction/invoke without lifetime cache reuse or extra reflective work.
-- [ ] **P03-07 — Bounded reflection and callable caches.** Audit ReflectionResource retention and cache limits, canonical semantic identities, memory churn, clear/resize behavior. Do not retain closures, instances or caller secrets; avoid redundant reflection and argument arrays; cache only immutable class/function metadata when worthwhile.
-- [ ] **P03-08 — Reusable invocation plan candidate.** Evaluate prevalidated reusable plans for genuinely repeated stable constructor/method signatures using existing compiled plans/direct calls (avoid a new abstraction by default). Implement only demonstrated benefit and bounded lifetime; document explicit supported dynamic fallback.
+- [x] **P03-04 — Canonical callable resolution.** Reduce overlapping GenericCall/InjectedCall/CompiledCall/InvocationManager dispatch where equivalent; retain actual callable forms (closure, function, method, static, invokable), visibility and reference rules, safe signature identity; no closure retention or user-specific global plans.
+- [x] **P03-05 — Property and method injection semantics.** Unify declared Inject and explicit custom attribute resolver behavior, inherited property/method, visibility, readonly/initialization, optional method/property settings. Enforce strict compilation eligibility; reject unsupported shapes precisely without bypass or implicit magic.
+- [x] **P03-06 — Lifecycle hooks and fresh invocation.** Preserve onResolving/onResolved/onScopeLeave exact once and correct order, failure propagation and no partially cached failed singleton. Optimize direct fresh class construction/invoke without lifetime cache reuse or extra reflective work.
+- [x] **P03-07 — Bounded reflection and callable caches.** Audit ReflectionResource retention and cache limits, canonical semantic identities, memory churn, clear/resize behavior. Do not retain closures, instances or caller secrets; avoid redundant reflection and argument arrays; cache only immutable class/function metadata when worthwhile.
+- [x] **P03-08 — Reusable invocation plan candidate.** Evaluate prevalidated reusable plans for genuinely repeated stable constructor/method signatures using existing compiled plans/direct calls (avoid a new abstraction by default). Implement only demonstrated benefit and bounded lifetime; document explicit supported dynamic fallback.
 - [x] **P03-09 — Contract parity matrix.** Data-driven tests of public PSR-11/get/has/make/invoke/tagged/auto-binding, attribute hooks and errors across dynamic, strict source-free, hybrid and prevalidated loaders; compare exact outputs, object identity, dispatch count and exception behavior.
+
+#### P03 implementation evidence
+
+| Tasks | Decision and evidence | PHPForge rulings |
+| --- | --- | --- |
+| P03-01/02/03 | Shared fixed-argument normalization preserves explicit zero, false, null, caller references and positional/named variadics. Native build plans flag reference binding and unmatched variadic arguments for runtime resolution. Compound resolution checks compatibility before selecting later candidates and uses the declaring class for relative types. Existing DBLayer-shaped conversion fixtures retain the opted-in policy. | COMPAT-01, TYPE-01, DATA-01 |
+| P03-04/05/06 | Public invocation dispatches through the existing resolver directly. Inherited method bindings use the concrete receiver. Source-free invocation restores portable contextual and selected environment mappings, including explicit attribute resolver registrations. Opaque contextual recipes require a runtime graph. Removed the compiler's environment discovery class. Existing attribute, hook, generated extension-point and failed singleton tests cover invocation semantics. | STRUCT-02, CONFIG-04, REQUEST-01 |
+| P03-07/08/09 | Named function and method reflection cache keys normalize case. Closures bypass shared reflection caches, method caches retain signature metadata, and existing bounded production invocation plans apply only to supported signatures. Retained the generated construction extension points and dynamic fresh invocation for explicit runtime arguments. Added dynamic, builder-backed and source-free coverage for inherited contextual calls, fresh construction, compound service selection and mixed variadic/reference semantics. | PERF-03, MEM-02, COMPAT-01 |
+
+PHP 8.5.4 diagnostic with CLI OPcache and JIT disabled, five alternating pairs of 500,000 validated zero-argument object method invocations after warmup. P02 median 199.6 ms, P03 median 157.7 ms. P11 owns sustained host acceptance.
 
 ### P04 — Compiled graph parity and production hot path
 

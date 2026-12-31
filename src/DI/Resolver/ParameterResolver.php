@@ -117,6 +117,36 @@ final class ParameterResolver
     }
 
     /**
+     * @param array<int, ReflectionParameter> $parameters
+     * @param array<int|string, mixed> $supplied
+     * @return array<int|string, mixed>
+     */
+    public static function normalizeSuppliedParameters(array $parameters, array $supplied): array
+    {
+        $names = [];
+        foreach ($parameters as $position => $parameter) {
+            if ($parameter->isVariadic() || !array_key_exists($position, $supplied)) {
+                continue;
+            }
+
+            $name = $parameter->getName();
+            if (array_key_exists($name, $supplied)) {
+                unset($supplied[$position]);
+            } else {
+                $names[$position] = $name;
+            }
+        }
+        if ($names === []) {
+            return $supplied;
+        }
+
+        // Renaming by rebuilding the keys preserves references in the values.
+        $keys = array_map(static fn(int|string $key): int|string => $names[$key] ?? $key, array_keys($supplied));
+
+        return array_combine($keys, $supplied);
+    }
+
+    /**
      * Detect and validate the class-defined conversion convention without executing user code.
      *
      * @param class-string $class
@@ -178,7 +208,7 @@ final class ParameterResolver
             return [];
         }
 
-        $suppliedParameters = $this->normalizeSuppliedParameters($availableParams, $suppliedParameters);
+        $suppliedParameters = self::normalizeSuppliedParameters($availableParams, $suppliedParameters);
 
         [
             'availableParams' => $paramsLeft,
@@ -233,20 +263,22 @@ final class ParameterResolver
 
             return $seeded;
         }
-        foreach ($this->extractTypeGroups($parameter) as $group) {
-            foreach ($group as $named) {
-                if ($named->isBuiltin()) {
-                    continue;
-                }
+        $groups = $this->extractTypeGroups($parameter);
+        $declaring = $parameter->getDeclaringClass();
+        $compound = count($groups) > 1 || count($groups[0] ?? []) > 1;
+        $seen = [];
+        foreach (array_merge(...$groups) as $named) {
+            $typeName = $this->normalizeSelfParent($named->getName(), $declaring);
+            if ($named->isBuiltin() || isset($seen[$typeName])) {
+                continue;
+            }
+            $seen[$typeName] = true;
 
-                $typeName = $this->normalizeSelfParent(
-                    $named->getName(),
-                    $parameter->getDeclaringClass(),
-                );
-                $resolved = $this->resolveNamedDefinitionType($typeName, $seeded);
-                if ($resolved !== AttributeResolution::Unresolved) {
-                    return $resolved;
-                }
+            $resolved = $this->resolveNamedDefinitionType($typeName, $seeded);
+            if ($resolved !== AttributeResolution::Unresolved
+                && (!$compound || $this->satisfiesAnyTypeGroup($resolved, $groups, $parameter))
+            ) {
+                return $resolved;
             }
         }
 
@@ -456,27 +488,6 @@ final class ParameterResolver
         }
 
         return $className;
-    }
-
-    /**
-     * @param array<int, ReflectionParameter> $parameters
-     * @param array<int|string, mixed> $supplied
-     * @return array<int|string, mixed>
-     */
-    private function normalizeSuppliedParameters(array $parameters, array $supplied): array
-    {
-        foreach ($parameters as $position => $parameter) {
-            if ($parameter->isVariadic() || !array_key_exists($position, $supplied)) {
-                continue;
-            }
-
-            if (!array_key_exists($parameter->getName(), $supplied)) {
-                $supplied[$parameter->getName()] = $supplied[$position];
-            }
-            unset($supplied[$position]);
-        }
-
-        return $supplied;
     }
 
     private function ownerFor(ReflectionFunctionAbstract $reflector): string

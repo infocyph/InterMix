@@ -18,6 +18,7 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\RuntimeFactoryDefinition;
 use Infocyph\InterMix\DI\Support\ServiceReference;
 use Infocyph\InterMix\DI\Support\ValueDefinition;
+use Infocyph\InterMix\Exceptions\ContainerException;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -171,11 +172,7 @@ final readonly class DefinitionGraph
             classResources: $repository->getClassResource(),
             closureResources: $repository->getClosureResource(),
             contextualBindings: $contextualBindings,
-            environmentBindings: new EnvironmentBindingSnapshot()->capture(
-                $repository,
-                $definitions,
-                $contextualBindings,
-            ),
+            environmentBindings: self::selectedEnvironmentBindings($repository),
             attributeResolvers: $repository->getRegisteredAttributeResolvers(),
             dynamicServiceIds: array_fill_keys($dynamicServiceIds, true),
             resolvingHookIds: array_fill_keys([
@@ -373,6 +370,19 @@ final readonly class DefinitionGraph
         return isset($this->definitions[$id]) || array_key_exists($id, $this->definitions);
     }
 
+    public function hasOpaqueContextualBindings(): bool
+    {
+        foreach ($this->contextualBindings as $bindings) {
+            foreach ($bindings as $binding) {
+                if (!$this->isPortableMetadata($binding)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Check whether an identifier has post-construction fallback callbacks.
      */
@@ -491,6 +501,23 @@ final readonly class DefinitionGraph
         return array_keys($this->scopeLeaveHookScopes);
     }
 
+    /**
+     * @return array<string, class-string>
+     * @throws ContainerException
+     */
+    private static function selectedEnvironmentBindings(Repository $repository): array
+    {
+        $bindings = [];
+        foreach ($repository->activeEnvironmentBindings() as $interface => $concrete) {
+            if (!interface_exists($interface) || !class_exists($concrete) || !is_a($concrete, $interface, true)) {
+                throw new ContainerException("Invalid environment implementation '{$concrete}' for '{$interface}'.");
+            }
+            $bindings[$interface] = $concrete;
+        }
+
+        return $bindings;
+    }
+
     private function definitionIsOpaque(string $id, mixed $definition): bool
     {
         if (($id === ContainerInterface::class || $id === RuntimeContainerInterface::class)
@@ -534,19 +561,6 @@ final readonly class DefinitionGraph
         );
     }
 
-    private function hasOpaqueContextualBindings(): bool
-    {
-        foreach ($this->contextualBindings as $bindings) {
-            foreach ($bindings as $binding) {
-                if (!$this->isPortableMetadata($binding)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     private function hasOpaqueDefinitions(): bool
     {
         return array_any(
@@ -560,6 +574,9 @@ final readonly class DefinitionGraph
 
     private function isPortableMetadata(mixed $value): bool
     {
+        if ($value instanceof ValueDefinition) {
+            return BoundedValueInspector::isScalarNullArray($value->value);
+        }
         if ($value instanceof FactoryDefinition || $value instanceof ServiceReference) {
             return true;
         }

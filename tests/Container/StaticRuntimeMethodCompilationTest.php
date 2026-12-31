@@ -47,6 +47,17 @@ final class MethodVariadicInvocation
     }
 }
 
+final readonly class MethodConfiguredVariadic
+{
+    /** @var array<int|string, mixed> */
+    public array $tail;
+
+    public function __construct(public int $value, mixed ...$tail)
+    {
+        $this->tail = $tail;
+    }
+}
+
 final class MethodStaticInvocation
 {
     public static ?MethodCompiledDependency $dependency = null;
@@ -181,6 +192,36 @@ it('invokes static and variadic callables explicitly', function () {
         removeMethodCompilationArtifact($path);
         MethodStaticInvocation::$dependency = null;
         MethodStaticInvocation::$label = 'unset';
+    }
+});
+
+it('preserves variadic keys, nulls, and caller references across invocation modes', function (): void {
+    $builder = ContainerBuilder::create()
+        ->autowire(MethodConfiguredVariadic::class, MethodConfiguredVariadic::class, [0]);
+    $path = methodCompilationArtifactPath();
+
+    try {
+        $report = $builder->compile($path, strict: true);
+        $loaded = ContainerBuilder::loadProductionArtifact($path, $report['graph']);
+        foreach ([$builder->build(), $builder->production($path), $loaded] as $runtime) {
+            $configured = testRequireInstance($runtime->get(MethodConfiguredVariadic::class), MethodConfiguredVariadic::class);
+            $fresh = $runtime->make(MethodConfiguredVariadic::class, ['flag' => false, 1 => null, 0 => 7]);
+            $number = 41;
+            $result = $runtime->invoke(
+                static function (int &$value, mixed ...$rest): array {
+                    return [++$value, $rest];
+                },
+                ['flag' => false, 1 => null, 0 => &$number],
+            );
+            expect($configured->value)->toBe(0)
+                ->and($configured->tail)->toBe([])
+                ->and($fresh->value)->toBe(7)
+                ->and($fresh->tail)->toBe([null, 'flag' => false])
+                ->and($result)->toBe([42, [null, 'flag' => false]])
+                ->and($number)->toBe(42);
+        }
+    } finally {
+        removeMethodCompilationArtifact($path);
     }
 });
 

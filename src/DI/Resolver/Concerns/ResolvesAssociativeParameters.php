@@ -50,6 +50,20 @@ trait ResolvesAssociativeParameters
     }
 
     /**
+     * @param class-string $candidate
+     * @param array<int, \ReflectionNamedType> $group
+     * @param ReflectionClass<object>|null $declaring
+     */
+    private function classSatisfiesGroup(string $candidate, array $group, ?ReflectionClass $declaring): bool
+    {
+        return array_all($group, function (\ReflectionNamedType $type) use ($candidate, $declaring): bool {
+            $required = $this->normalizeSelfParent($type->getName(), $declaring);
+
+            return (class_exists($required) || interface_exists($required)) && is_a($candidate, $required, true);
+        });
+    }
+
+    /**
      * @param array<int, ReflectionParameter> $availableParams
      * @param array<int|string, mixed> $suppliedParameters
      * @param array<string, mixed> $parameterAttribute
@@ -86,6 +100,13 @@ trait ResolvesAssociativeParameters
                 $paramsLeft[] = $param;
 
                 break;
+            }
+
+            if ($param->isPassedByReference() && array_key_exists($paramName, $suppliedParameters)) {
+                $processed[$paramName] = &$suppliedParameters[$paramName];
+                unset($availableSupply[$paramName]);
+
+                continue;
             }
 
             $resolvedValue = $this->tryResolveAssociative(
@@ -144,11 +165,12 @@ trait ResolvesAssociativeParameters
                 }
 
                 $reflection = ReflectionResource::getClassReflection($name);
-                $this->assertAutowireDependency($reflector, $parameter, $reflection, $type, $processed);
-                $resolved = $this->classResolver->resolveClassInstance($reflection);
-                if ($this->satisfiesTypeGroup($resolved, $group, $declaring)) {
-                    return $resolved;
+                if (!$reflection->isInstantiable() || !$this->classSatisfiesGroup($name, $group, $declaring)) {
+                    continue;
                 }
+                $this->assertAutowireDependency($reflector, $parameter, $reflection, $type, $processed);
+
+                return $this->classResolver->resolveClassInstance($reflection);
             }
         }
 

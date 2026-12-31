@@ -92,6 +92,10 @@ final class StaticRuntimeArtifactMetadata
             $reasons[] = "scope '{$scope}': scope-leave hook needs the runtime graph";
         }
 
+        if ($graph->hasOpaqueContextualBindings()) {
+            $reasons[] = 'opaque contextual bindings need the runtime graph';
+        }
+
         $ids = array_map(
             static fn(int|string $id): string => (string) $id,
             array_keys(array_intersect_key($requiredEntries, $graph->definitions())),

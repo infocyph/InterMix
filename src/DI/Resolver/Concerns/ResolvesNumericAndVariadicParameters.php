@@ -24,21 +24,19 @@ trait ResolvesNumericAndVariadicParameters
         array $variadic,
         array $sort,
     ): array {
-        $variadicValue = $variadic;
-        if (isset($variadicValue[0])) {
+        $positional = array_filter($variadic, is_int(...), ARRAY_FILTER_USE_KEY);
+        if ($positional !== []) {
             uksort(
                 $processed,
                 static fn(int|string $a, int|string $b): int => ($sort[(string) $a] ?? PHP_INT_MAX) <=> ($sort[(string) $b] ?? PHP_INT_MAX),
             );
-            $processed = array_values($processed);
-            array_push($processed, ...array_values($variadicValue));
-
-            return $processed;
+            $processed = array_merge(array_values($processed), $positional);
+            $variadic = array_diff_key($variadic, $positional);
         }
 
         // PHP array_merge preserves named keys and renumbers every integer key from zero.
         /** @var array<int<0, max>|string, mixed> $merged */
-        $merged = array_merge($processed, $variadicValue);
+        $merged = array_merge($processed, $variadic);
 
         return $merged;
     }
@@ -85,21 +83,13 @@ trait ResolvesNumericAndVariadicParameters
     ): array {
         $processed = [];
         $variadic = null;
-        $sequential = array_values($suppliedParameters);
-
-        foreach ($availableParams as $key => $param) {
+        foreach ($availableParams as $param) {
             $paramName = $param->getName();
 
             if ($param->isVariadic()) {
-                $variadic = array_slice($suppliedParameters, $key);
+                $variadic = $suppliedParameters;
 
                 break;
-            }
-
-            if (array_key_exists($key, $sequential)) {
-                $processed[$paramName] = $this->suppliedParameterValue($param, $sequential[$key]);
-
-                continue;
             }
 
             $data = $applyAttribute ? $this->resolveParameterAttribute($param) : ['isResolved' => false, 'inject' => false, 'value' => null];

@@ -42,7 +42,7 @@ final class StaticParameterPlanner
         array $attributeArguments = [],
     ): array|string {
         $parameters = $reflector->getParameters();
-        $supplied = $this->normalizeSuppliedParameters($parameters, $supplied);
+        $supplied = ParameterResolver::normalizeSuppliedParameters($parameters, $supplied);
         $arguments = [];
         $dependencies = [];
         $seenDependencies = [];
@@ -74,6 +74,7 @@ final class StaticParameterPlanner
                 $dependencies[] = $argument['id'];
             }
             $arguments[] = $argument;
+            unset($supplied[$parameter->getName()]);
         }
 
         return ['arguments' => $arguments, 'dependencies' => $dependencies];
@@ -185,27 +186,6 @@ final class StaticParameterPlanner
     }
 
     /**
-     * @param array<int, ReflectionParameter> $parameters
-     * @param array<int|string, mixed> $supplied
-     * @return array<int|string, mixed>
-     */
-    private function normalizeSuppliedParameters(array $parameters, array $supplied): array
-    {
-        foreach ($parameters as $position => $parameter) {
-            if ($parameter->isVariadic() || !array_key_exists($position, $supplied)) {
-                continue;
-            }
-
-            if (!array_key_exists($parameter->getName(), $supplied)) {
-                $supplied[$parameter->getName()] = $supplied[$position];
-            }
-            unset($supplied[$position]);
-        }
-
-        return $supplied;
-    }
-
-    /**
      * @param ReflectionClass<object> $consumer
      * @param array<int|string, mixed> $supplied
      * @param array<string, ServiceArgument> $attributeArguments
@@ -221,6 +201,9 @@ final class StaticParameterPlanner
         array $attributeArguments,
     ): array|string {
         $name = $parameter->getName();
+        if ($parameter->isPassedByReference()) {
+            return "{$label} parameter '{$name}' requires runtime reference binding";
+        }
 
         $suppliedPlan = $this->suppliedParameterPlan($parameter, $supplied, $label);
         if ($suppliedPlan !== null) {

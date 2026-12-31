@@ -14,6 +14,7 @@ use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\ReflectionResource;
 use Psr\Cache\InvalidArgumentException;
 use ReflectionException;
+use ReflectionFunction;
 use ReflectionMethod;
 use WeakMap;
 
@@ -109,6 +110,9 @@ final readonly class InjectedCall
                 $reflection,
                 $params,
                 $reflection instanceof ReflectionMethod ? 'method' : 'constructor',
+                $reflection instanceof ReflectionMethod && $this->repository->hasContextualBindings()
+                    ? new ReflectionFunction($closure(...))->getClosureCalledClass()?->getName()
+                    : null,
             ),
         );
     }

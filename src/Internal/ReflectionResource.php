@@ -168,18 +168,19 @@ final class ReflectionResource
             return new ReflectionFunction($function);
         }
 
-        if (!isset(self::$reflectionCache['functions'][$function])) {
+        $key = strtolower(ltrim($function, '\\'));
+        if (!isset(self::$reflectionCache['functions'][$key])) {
             if (!function_exists($function)) {
                 throw new ReflectionException("Function {$function}() does not exist");
             }
             self::rememberCachedEntry(
                 self::$reflectionCache['functions'],
-                $function,
+                $key,
                 new ReflectionFunction($function),
             );
         }
 
-        return self::$reflectionCache['functions'][$function];
+        return self::$reflectionCache['functions'][$key];
     }
 
     /**
@@ -284,7 +285,7 @@ final class ReflectionResource
     private static function resolveArrayCallable(object|string $class, string $method): ReflectionMethod
     {
         $className = is_object($class) ? $class::class : $class;
-        $key = "$className::$method";
+        $key = $className . '::' . strtolower($method);
         if (isset(self::$reflectionCache['methods'][$key])) {
             return self::$reflectionCache['methods'][$key];
         }
@@ -317,19 +318,6 @@ final class ReflectionResource
 
     /**
      * @throws \InvalidArgumentException
-     */
-    private static function resolveStaticMethodCallable(string $callable): ReflectionMethod
-    {
-        $parts = explode('::', $callable, 2);
-        if (count($parts) !== 2) {
-            throw new InvalidArgumentException('Invalid callable provided.');
-        }
-
-        return self::resolveArrayCallable($parts[0], $parts[1]);
-    }
-
-    /**
-     * @throws \InvalidArgumentException
      * @throws \ReflectionException
      */
     private static function resolveStringCallable(string $callable): ReflectionMethod|ReflectionFunction
@@ -337,8 +325,9 @@ final class ReflectionResource
         if (function_exists($callable)) {
             return self::getFunctionReflection($callable);
         }
-        if (str_contains($callable, '::')) {
-            return self::resolveStaticMethodCallable($callable);
+        $parts = explode('::', $callable, 2);
+        if (isset($parts[1])) {
+            return self::resolveArrayCallable($parts[0], $parts[1]);
         }
 
         throw new InvalidArgumentException("Function or method '$callable' does not exist.");

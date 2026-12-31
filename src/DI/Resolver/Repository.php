@@ -143,6 +143,15 @@ class Repository
     }
 
     /**
+     * @return array<string, string>
+     * @internal
+     */
+    public function activeEnvironmentBindings(): array
+    {
+        return $this->environment === null ? [] : ($this->conditionalBindings[$this->environment] ?? []);
+    }
+
+    /**
      * Store changed constructor, method or property metadata and invalidate derived class state.
      *
      * @param array<string, mixed> $data
@@ -523,7 +532,7 @@ class Repository
      */
     public function getEnvConcrete(?string $interface): ?string
     {
-        if ($this->environment === null || $interface === null) {
+        if (!isset($this->environment, $interface)) {
             return null;
         }
 
