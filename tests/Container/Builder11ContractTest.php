@@ -404,6 +404,55 @@ it('snapshots autowire metadata without retaining writable array references', fu
         ->and($configured->label)->not->toBe($label);
 });
 
+it('snapshots literal arrays before dynamic or compiled resolution', function (): void {
+    $leaf = 0;
+    $nested = ['leaf' => &$leaf];
+    $builder = ContainerBuilder::create()->value('0', ['nested' => &$nested]);
+    $runtime = $builder->build();
+    $leaf = 42;
+    $nested['extra'] = true;
+
+    $path = builder11ArtifactPath();
+    try {
+        $builder->compile($path, strict: true);
+        $expected = ['nested' => ['leaf' => 0]];
+        expect($runtime->get('0'))->toBe($expected)
+            ->and($builder->production($path)->get('0'))->toBe($expected)
+            ->and($nested['leaf'])->toBe($leaf);
+    } finally {
+        removeBuilder11Artifact($path);
+    }
+});
+
+it('reports alias edge errors without freezing the builder', function (): void {
+    $builder = ContainerBuilder::create()
+        ->alias('head', 'cycle-a')
+        ->alias('cycle-a', 'cycle-b')
+        ->alias('cycle-b', 'cycle-a')
+        ->alias('0', 'missing');
+    expect($builder->validate())->toBe([
+        "Alias 'head' participates in a cycle.",
+        "Alias 'cycle-a' participates in a cycle.",
+        "Alias 'cycle-b' participates in a cycle.",
+        "Alias '0' targets undeclared service 'missing'.",
+    ]);
+
+    $builder->unbind('cycle-b')->alias('cycle-b', '0')->value('missing', null);
+    expect($builder->validate())->toBe([])
+        ->and($builder->build()->get('head'))->toBeNull();
+});
+
+it('rejects an active environment that changes the lifetime of a scoped input', function (): void {
+    $builder = ContainerBuilder::create()
+        ->input('input')
+        ->setDefinitionMetaForEnv('wrong', 'input', LifetimeEnum::Singleton)
+        ->setEnvironment('wrong');
+    expect($builder->validate())->toBe(["Input 'input' must have scoped lifetime."]);
+
+    $builder->setEnvironment('normal');
+    expect($builder->validate())->toBe([]);
+});
+
 it('warms only explicitly eligible definition-cache entries through the builder', function (): void {
     $cache = Cache::memory('builder11.warm.' . bin2hex(random_bytes(4)));
     $cachedRuns = 0;

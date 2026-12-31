@@ -8,6 +8,7 @@ use Closure;
 use Infocyph\InterMix\DI\Build\DefinitionGraph;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\Build\StaticRuntimePlanner;
+use Infocyph\InterMix\DI\Internal\BoundedValueInspector;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Support\AliasDefinition;
@@ -24,14 +25,9 @@ use Infocyph\InterMix\DI\Support\ValueDefinition;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Psr\Cache\CacheItemPoolInterface;
 use ReflectionClass;
-use ReflectionReference;
 
 final class ContainerBuilder
 {
-    private const int METADATA_MAX_DEPTH = 64;
-
-    private const int METADATA_MAX_VALUES = 100_000;
-
     private readonly ConfigurationContainer $configuration;
 
     /** @var array<int|string, true> */
@@ -120,8 +116,8 @@ final class ContainerBuilder
             $id,
             new AutowireDefinition(
                 $class,
-                $this->snapshotMetadata($arguments, 'Autowire arguments'),
-                $this->snapshotMetadata($properties, 'Autowire properties'),
+                BoundedValueInspector::snapshot($arguments, 'Autowire arguments'),
+                BoundedValueInspector::snapshot($properties, 'Autowire properties'),
             ),
             $lifetime,
             $tags,
@@ -568,12 +564,8 @@ final class ContainerBuilder
      */
     public function validate(bool $strict = false, bool $resolveFactories = false): array
     {
-        $issues = [
-            ...$this->configuration->validate(false, $resolveFactories),
-            ...$this->graphIssues(),
-            ...$this->cacheEligibilityIssues(),
-        ];
-        $issues = array_values(array_unique($issues));
+        $result = $this->inspectGraph($resolveFactories);
+        $issues = $result instanceof DefinitionGraph ? [] : $result;
 
         if ($strict && $issues !== []) {
             throw new ContainerException("Container validation failed:\n- " . implode("\n- ", $issues));
@@ -623,25 +615,6 @@ final class ContainerBuilder
             $this->configuration->getRepository(),
             $consumer,
         );
-    }
-
-    /** @param array<int|string, mixed> $definitions */
-    private function aliasIssue(string $id, AliasDefinition $definition, array $definitions): ?string
-    {
-        if (!array_key_exists($definition->target, $definitions)) {
-            return "Alias '{$id}' targets undeclared service '{$definition->target}'.";
-        }
-        $seen = [];
-        $current = $id;
-        while (($alias = $definitions[$current] ?? null) instanceof AliasDefinition) {
-            if (isset($seen[$current])) {
-                return "Alias '{$id}' participates in a cycle.";
-            }
-            $seen[$current] = true;
-            $current = $alias->target;
-        }
-
-        return null;
     }
 
     /**
@@ -790,27 +763,16 @@ final class ContainerBuilder
     private function captiveDependencyIssues(DefinitionGraph $graph): array
     {
         $plans = new StaticRuntimePlanner()->dependencyPlans($graph);
-        $scopedIds = array_fill_keys([
-            ...array_keys(array_filter($plans, static fn(array $plan): bool => $plan['lifetime'] === LifetimeEnum::Scoped)),
-            ...array_keys(array_filter($graph->definitionMeta(), static fn(array $meta): bool => $meta['lifetime'] === LifetimeEnum::Scoped)),
-        ], true);
+        $scoped = array_filter(
+            $graph->definitionMeta(),
+            static fn(array $meta): bool => $meta['lifetime'] === LifetimeEnum::Scoped,
+        );
+        $causes = DefinitionGraph::dependentCauses(array_keys($scoped), DefinitionGraph::dependents($plans));
+
         $issues = [];
         foreach ($plans as $id => $plan) {
-            $pending = $plan['lifetime'] === LifetimeEnum::Singleton ? $plan['dependencies'] : [];
-            $seen = [];
-            while (($dependency = array_pop($pending)) !== null) {
-                if (isset($seen[$dependency])) {
-                    continue;
-                }
-                $seen[$dependency] = true;
-
-                if (isset($scopedIds[$dependency])) {
-                    $issues[] = "Singleton '{$id}' depends on scoped entry '{$dependency}'.";
-
-                    break;
-                }
-
-                array_push($pending, ...($plans[$dependency]['dependencies'] ?? []));
+            if ($plan['lifetime'] === LifetimeEnum::Singleton && isset($causes[$id])) {
+                $issues[] = "Singleton '{$id}' depends on scoped entry '{$causes[$id]}'.";
             }
         }
 
@@ -827,29 +789,9 @@ final class ContainerBuilder
             return $this->graph;
         }
 
-        $issues = [
-            ...$this->configuration->validate(false, false),
-            ...$this->graphIssues(),
-            ...$this->cacheEligibilityIssues(),
-        ];
-        $issues = array_values(array_unique($issues));
-        if ($issues !== []) {
-            throw new ContainerException("Container validation failed:\n- " . implode("\n- ", $issues));
-        }
-
-        $graph = DefinitionGraph::from(
-            $this->configuration->getRepository(),
-            array_keys($this->dynamicServiceIds),
-            array_keys($this->resolvingHookIds),
-            array_keys($this->resolvedHookIds),
-            array_keys($this->scopeLeaveHookScopes),
-        );
-
-        $captiveIssues = $this->captiveDependencyIssues($graph);
-        if ($captiveIssues !== []) {
-            throw new ContainerException(
-                "Container validation failed:\n- " . implode("\n- ", $captiveIssues),
-            );
+        $graph = $this->inspectGraph(false);
+        if (!$graph instanceof DefinitionGraph) {
+            throw new ContainerException("Container validation failed:\n- " . implode("\n- ", $graph));
         }
 
         $this->configuration->lock();
@@ -866,15 +808,20 @@ final class ContainerBuilder
     {
         $repository = $this->configuration->getRepository();
         $definitions = $repository->getFunctionReference();
+        $aliasTargets = DefinitionGraph::aliasTargets($definitions);
         $issues = [];
 
         foreach ($definitions as $rawId => $definition) {
             $id = (string) $rawId;
             if ($definition instanceof AliasDefinition) {
-                $issue = $this->aliasIssue($id, $definition, $definitions);
-                if ($issue !== null) {
-                    $issues[] = $issue;
+                if (!array_key_exists($definition->target, $definitions)) {
+                    $issues[] = "Alias '{$id}' targets undeclared service '{$definition->target}'.";
+                } elseif ($aliasTargets[$id] === false) {
+                    $issues[] = "Alias '{$id}' participates in a cycle.";
                 }
+            }
+            if ($definition instanceof InputDefinition && $repository->getDefinitionMeta($id)['lifetime'] !== LifetimeEnum::Scoped) {
+                $issues[] = "Input '{$id}' must have scoped lifetime.";
             }
 
             if ($definition instanceof AutowireDefinition) {
@@ -883,6 +830,38 @@ final class ContainerBuilder
         }
 
         return $issues;
+    }
+
+    /**
+     * @return DefinitionGraph|list<string>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     * @throws \ReflectionException
+     */
+    private function inspectGraph(bool $resolveFactories): DefinitionGraph|array
+    {
+        $issues = [
+            ...$this->configuration->validate(false, $resolveFactories),
+            ...$this->graphIssues(),
+            ...$this->cacheEligibilityIssues(),
+        ];
+        if ($issues !== []) {
+            return array_values(array_unique($issues));
+        }
+        if ($this->graph instanceof DefinitionGraph) {
+            return $this->graph;
+        }
+
+        $graph = DefinitionGraph::from(
+            $this->configuration->getRepository(),
+            array_keys($this->dynamicServiceIds),
+            array_keys($this->resolvingHookIds),
+            array_keys($this->resolvedHookIds),
+            array_keys($this->scopeLeaveHookScopes),
+        );
+
+        $issues = $this->captiveDependencyIssues($graph);
+
+        return $issues === [] ? $graph : $issues;
     }
 
     /**
@@ -905,71 +884,5 @@ final class ContainerBuilder
         }
 
         $repository->setDefinition($id, $definition, $lifetime, $tags);
-    }
-
-    /**
-     * @template TKey of array-key
-     * @param array<TKey, mixed> $values
-     * @return array<TKey, mixed>
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     */
-    private function snapshotMetadata(array $values, string $label): array
-    {
-        $activeReferences = [];
-        $visited = 0;
-
-        return $this->snapshotMetadataLevel($values, $label, 0, $activeReferences, $visited);
-    }
-
-    /**
-     * @template TKey of array-key
-     * @param array<TKey, mixed> $values
-     * @param array<string, true> $activeReferences
-     * @return array<TKey, mixed>
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     */
-    private function snapshotMetadataLevel(
-        array $values,
-        string $label,
-        int $depth,
-        array &$activeReferences,
-        int &$visited,
-    ): array {
-        if ($depth > self::METADATA_MAX_DEPTH) {
-            throw new ContainerException("{$label} exceed the maximum nesting depth.");
-        }
-
-        $snapshot = [];
-        foreach ($values as $key => $value) {
-            if (++$visited > self::METADATA_MAX_VALUES) {
-                throw new ContainerException("{$label} exceed the maximum value budget.");
-            }
-            if (!is_array($value)) {
-                $snapshot[$key] = $value;
-
-                continue;
-            }
-
-            $reference = ReflectionReference::fromArrayElement($values, $key);
-            $referenceId = $reference?->getId();
-            if ($referenceId !== null && isset($activeReferences[$referenceId])) {
-                throw new ContainerException("{$label} contain a cyclic array reference.");
-            }
-            if ($referenceId !== null) {
-                $activeReferences[$referenceId] = true;
-            }
-
-            $snapshot[$key] = $this->snapshotMetadataLevel(
-                $value,
-                $label,
-                $depth + 1,
-                $activeReferences,
-                $visited,
-            );
-
-            unset($activeReferences[$referenceId ?? '']);
-        }
-
-        return $snapshot;
     }
 }

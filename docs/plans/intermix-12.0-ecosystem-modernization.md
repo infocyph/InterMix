@@ -75,13 +75,13 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 40 items implemented, including all P00, P01 and P04 items. Hosted verification and the remaining 75 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 49 items implemented, including all P00, P01, P02 and P04 items. Hosted verification and the remaining 66 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
 | P00 | Baseline and delivery governance | 8 | 0 | 8 | Hosted verification pending |
 | P01 | Ecosystem alignment and integration dependency floor | 8 | 0 | 8 | Hosted verification pending |
-| P02 | Immutable graph, builder and lifetime design | 0 | 0 | 9 | Pending |
+| P02 | Immutable graph, builder and lifetime design | 9 | 0 | 9 | Hosted verification pending |
 | P03 | Invocation, autowiring, attributes and DBLayer readiness | 2 | 0 | 9 | Hosted verification pending |
 | P04 | Compiled graph parity and production hot path | 11 | 0 | 11 | Hosted verification pending |
 | P05 | Structured scopes and Runwire 5 runtime bridge | 3 | 0 | 10 | Hosted verification pending |
@@ -92,7 +92,7 @@ Total **115 unique tasks**, 13 phases. The candidate has 40 items implemented, i
 | P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **40** | **0** | **115** | **In progress** |
+| **Total** | | **49** | **0** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -150,15 +150,25 @@ Runwire 5.0 + CacheLayer 4.3 + ArrayKit 5.5, while independent core remains PSR-
 
 Audit ContainerBuilder, Container, ConfigurationContainer, DefinitionGraph, Repository, managers and Support definitions.
 
-- [ ] **P02-01 — Inventory builder/runtime split.** Confirm builder owns mutations, finalized graph owns immutable wiring, runtime contract contains execution only. Remove redundant forwarding/internal configuration shells where no real boundary, preserve supported public APIs/PSR-11 and isolated builder reuse.
-- [ ] **P02-02 — Unify definition normalization.** One canonical representation of value, autowire, factory, alias and input; retain literal callable/string values, explicit factory semantics, false/null/zero, numeric-string service IDs and lifetime metadata. Validate once at graph boundary; dynamic and compiled consume same facts.
-- [ ] **P02-03 — Canonical service ID and graph validation.** Validate ID/tag/context/env key shape, aliases and cycles deterministically, unresolved dependencies and contradictory lifetimes; produce bounded stable diagnostics. Verify PSR-11 has/get/not-found semantics and exception taxonomy.
-- [ ] **P02-04 — Graph and build budgets.** Propose explicit capacity, depth, metadata/node and validation-work limits with sensible defaults; reuse existing bounds; reject oversized or cyclic configuration deterministically, avoid repeated unbounded recursive traversals in compile/preload/graph export.
-- [ ] **P02-05 — Environment and contextual selection.** Resolve concrete environment and named/type contextual bindings at finalization; maintain inherited declaring-class relative types and concrete consumer context, precedence and immutable snapshots. Confirm IMX-001 zero/false/null and fallback parity.
-- [ ] **P02-06 — Provider, tag and pipeline contracts.** Validate deterministic provider registration/order, duplicate behavior, lazy tag resolution and tagged pipeline; expose meaningful graph diagnostics and explicit selection, no service locator injection or eager realization of unrelated entries.
-- [ ] **P02-07 — Explicit service composition and lazy lookup.** Assess actual consumer needs for service decoration, keyed/named tag selection, deferral and provider/factory wiring. Prefer existing alias/FactoryDefinition/service-reference composition and lazy tagged iteration; implement a small explicit capability only if an evidenced gap cannot be addressed coherently. Record rejected redundant APIs so feature richness does not inflate surface.
-- [ ] **P02-08 — Lifetime and captive-dependency guard.** Enforce singleton/scoped/transient/input and alias semantics across nested resolution and deferred/hook/factory dependencies. Reject singleton capture of scoped/input across aliases/factories, dynamic or compiled; do not alter legitimate scoped reuse.
-- [ ] **P02-09 — Bounded fresh construction and graph diagnostics.** Offer/strengthen side-effect-free graph validation, explicit planned fallback reasons, invalid edge/cycle paths, stable graph identity. Never execute user factories merely to inspect metadata unless explicitly requested, and scope validation cost.
+- [x] **P02-01 — Inventory builder/runtime split.** Confirm builder owns mutations, finalized graph owns immutable wiring, runtime contract contains execution only. Remove redundant forwarding/internal configuration shells where no real boundary, preserve supported public APIs/PSR-11 and isolated builder reuse.
+- [x] **P02-02 — Unify definition normalization.** One canonical representation of value, autowire, factory, alias and input; retain literal callable/string values, explicit factory semantics, false/null/zero, numeric-string service IDs and lifetime metadata. Validate once at graph boundary; dynamic and compiled consume same facts.
+- [x] **P02-03 — Canonical service ID and graph validation.** Validate ID/tag/context/env key shape, aliases and cycles deterministically, unresolved dependencies and contradictory lifetimes; produce bounded stable diagnostics. Verify PSR-11 has/get/not-found semantics and exception taxonomy.
+- [x] **P02-04 — Graph and build budgets.** Propose explicit capacity, depth, metadata/node and validation-work limits with sensible defaults; reuse existing bounds; reject oversized or cyclic configuration deterministically, avoid repeated unbounded recursive traversals in compile/preload/graph export.
+- [x] **P02-05 — Environment and contextual selection.** Resolve concrete environment and named/type contextual bindings at finalization; maintain inherited declaring-class relative types and concrete consumer context, precedence and immutable snapshots. Confirm IMX-001 zero/false/null and fallback parity.
+- [x] **P02-06 — Provider, tag and pipeline contracts.** Validate deterministic provider registration/order, duplicate behavior, lazy tag resolution and tagged pipeline; expose meaningful graph diagnostics and explicit selection, no service locator injection or eager realization of unrelated entries.
+- [x] **P02-07 — Explicit service composition and lazy lookup.** Assess actual consumer needs for service decoration, keyed/named tag selection, deferral and provider/factory wiring. Prefer existing alias/FactoryDefinition/service-reference composition and lazy tagged iteration; implement a small explicit capability only if an evidenced gap cannot be addressed coherently. Record rejected redundant APIs so feature richness does not inflate surface.
+- [x] **P02-08 — Lifetime and captive-dependency guard.** Enforce singleton/scoped/transient/input and alias semantics across nested resolution and deferred/hook/factory dependencies. Reject singleton capture of scoped/input across aliases/factories, dynamic or compiled; do not alter legitimate scoped reuse.
+- [x] **P02-09 — Bounded fresh construction and graph diagnostics.** Offer/strengthen side-effect-free graph validation, explicit planned fallback reasons, invalid edge/cycle paths, stable graph identity. Never execute user factories merely to inspect metadata unless explicitly requested, and scope validation cost.
+
+#### P02 implementation evidence
+
+| Tasks | Decision and evidence | PHPForge rulings |
+| --- | --- | --- |
+| P02-01/02/05 | Builder freezes explicit recipes and selected environment/contextual metadata into `DefinitionGraph`. Literal and contextual values share bounded array snapshotting with autowire metadata. Object and closure identity is intentional. Kept the configuration adapter for the legacy fixtures and isolated builder creation. | COMPAT-01, STRUCT-02, DATA-01 |
+| P02-03/04/08/09 | `validate()` and finalization share graph and lifetime checks. Shared alias paths are resolved once. Dependency pruning and captive checks visit reverse edges at most once per pass. Active environment overrides must preserve scoped inputs. Reused existing array and artifact limits, with a separate 1,024-level limit for dynamic literal arrays and no blanket graph-size cap. Tests exercise numeric-string IDs, terminal nulls, cycles, missing targets, validation without freezing, scoped inputs and captive rejection. | TYPE-01, PERF-01, DATA-02, OBS-01 |
+| P02-06/07 | Retained provider registration order, explicit duplicate handling and scope-bound lazy tags/pipelines. Consumer composition fits existing explicit factories, alias and service-reference recipes. No decoration API or lazy-object registry added. | STRUCT-01, REQUEST-01, COMPAT-01 |
+
+PHP 8.5.4 local diagnostic, five alternating paired builds of a 4,000-alias chain with validated terminal lookups. P00 median 717.0 ms, P02 median 6.7 ms. This measures graph setup and one lookup in PHP CLI. The sustained release gates remain in P11.
 
 ### P03 — Invocation, autowiring, attributes and DBLayer readiness
 

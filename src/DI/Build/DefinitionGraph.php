@@ -64,6 +64,73 @@ final readonly class DefinitionGraph
     ) {}
 
     /**
+     * Resolve each alias once. A false target identifies a path into a cycle.
+     *
+     * @param array<int|string, mixed> $definitions
+     * @return array<int|string, string|false>
+     */
+    public static function aliasTargets(array $definitions): array
+    {
+        $aliases = array_filter($definitions, static fn(mixed $definition): bool => $definition instanceof AliasDefinition);
+        $targets = [];
+        foreach (array_keys($aliases) as $id) {
+            if (isset($targets[$id])) {
+                continue;
+            }
+
+            $path = [];
+            $current = (string) $id;
+            while (isset($aliases[$current]) && !isset($targets[$current]) && !isset($path[$current])) {
+                $path[$current] = true;
+                $current = $aliases[$current]->target;
+            }
+
+            $target = $targets[$current] ?? (isset($path[$current]) ? false : $current);
+            foreach ($path as $alias => $_) {
+                $targets[$alias] = $target;
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
+     * @param list<int|string> $roots
+     * @param array<int|string, list<string>> $dependents
+     * @return array<int|string, int|string>
+     */
+    public static function dependentCauses(array $roots, array $dependents): array
+    {
+        $causes = array_combine($roots, $roots);
+        while (($id = array_pop($roots)) !== null) {
+            foreach ($dependents[$id] ?? [] as $dependent) {
+                if (!isset($causes[$dependent])) {
+                    $causes[$dependent] = $causes[$id];
+                    $roots[] = $dependent;
+                }
+            }
+        }
+
+        return $causes;
+    }
+
+    /**
+     * @param array<int|string, array{dependencies: list<string>, ...}> $plans
+     * @return array<int|string, list<string>>
+     */
+    public static function dependents(array $plans): array
+    {
+        $dependents = [];
+        foreach ($plans as $id => $plan) {
+            foreach ($plan['dependencies'] as $dependency) {
+                $dependents[$dependency][] = (string) $id;
+            }
+        }
+
+        return $dependents;
+    }
+
+    /**
      * Snapshot effective repository configuration and explicit dynamic behavior for build-time
      * planning.
      *

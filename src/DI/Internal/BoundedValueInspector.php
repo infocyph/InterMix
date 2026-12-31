@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\DI\Internal;
 
+use Infocyph\InterMix\Exceptions\ContainerException;
 use ReflectionReference;
 
 /** @internal */
@@ -12,6 +13,8 @@ final class BoundedValueInspector
     public const int DEFAULT_MAX_DEPTH = 64;
 
     public const int DEFAULT_MAX_VALUES = 100_000;
+
+    public const int LITERAL_MAX_DEPTH = 1024;
 
     /**
      * Accept only scalar, null and bounded nested arrays suitable for persistent value caching.
@@ -29,6 +32,20 @@ final class BoundedValueInspector
         $activeReferences = [];
 
         return self::inspect($value, 0, $visited, $activeReferences, $maxDepth, $maxValues);
+    }
+
+    /**
+     * @template TKey of array-key
+     * @param array<TKey, mixed> $values
+     * @return array<TKey, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    public static function snapshot(array $values, string $label, int $maxDepth = self::DEFAULT_MAX_DEPTH): array
+    {
+        $activeReferences = [];
+        $visited = 0;
+
+        return self::snapshotLevel($values, $label, 0, $maxDepth, $activeReferences, $visited);
     }
 
     /** @param array<string, bool> $activeReferences */
@@ -92,5 +109,59 @@ final class BoundedValueInspector
         unset($activeReferences[$referenceId]);
 
         return $safe;
+    }
+
+    /**
+     * @template TKey of array-key
+     * @param array<TKey, mixed> $values
+     * @param array<string, true> $activeReferences
+     * @return array<TKey, mixed>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    private static function snapshotLevel(
+        array $values,
+        string $label,
+        int $depth,
+        int $maxDepth,
+        array &$activeReferences,
+        int &$visited,
+    ): array {
+        if ($depth > $maxDepth) {
+            throw new ContainerException("{$label} exceed the maximum nesting depth.");
+        }
+
+        $snapshot = [];
+        foreach ($values as $key => $value) {
+            if (++$visited > self::DEFAULT_MAX_VALUES) {
+                throw new ContainerException("{$label} exceed the maximum value budget.");
+            }
+            if (!is_array($value)) {
+                $snapshot[$key] = $value;
+
+                continue;
+            }
+
+            $reference = ReflectionReference::fromArrayElement($values, $key);
+            $referenceId = $reference?->getId();
+            if ($referenceId !== null && isset($activeReferences[$referenceId])) {
+                throw new ContainerException("{$label} contain a cyclic array reference.");
+            }
+            if ($referenceId !== null) {
+                $activeReferences[$referenceId] = true;
+            }
+
+            $snapshot[$key] = self::snapshotLevel(
+                $value,
+                $label,
+                $depth + 1,
+                $maxDepth,
+                $activeReferences,
+                $visited,
+            );
+
+            unset($activeReferences[$referenceId ?? '']);
+        }
+
+        return $snapshot;
     }
 }
