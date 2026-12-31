@@ -361,7 +361,7 @@ jobs:
               { bytes += $4 }
               END { print tree "_source_files=" NR; print tree "_source_bytes=" bytes }
             '
-            rg --no-heading --no-filename '^[[:space:]]*(final |abstract )?public (static )?function ' "$tree/src" \
+            git -C "$tree" grep -h -E '^[[:space:]]*(final |abstract )?public (static )?function ' HEAD -- src \
               | wc -l | sed "s/^[[:space:]]*/${tree}_public_methods=/"
           done | tee "$RUNNER_TEMP/intermix-release-inventory.txt"
 
