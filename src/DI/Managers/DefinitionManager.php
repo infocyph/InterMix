@@ -6,6 +6,7 @@ namespace Infocyph\InterMix\DI\Managers;
 
 use ArrayAccess;
 use Closure;
+use Generator;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Internal\ServiceId;
@@ -31,6 +32,8 @@ use Throwable;
 final class DefinitionManager implements ArrayAccess
 {
     use ManagerProxy;
+
+    private const int WARMUP_BATCH_SIZE = 128;
 
     /**
      * Associate mutable definition management with its configuration host and repository.
@@ -183,31 +186,8 @@ final class DefinitionManager implements ArrayAccess
         }
 
         $report = ['hits' => 0, 'written' => 0, 'skipped' => 0, 'failed' => 0];
-        $keys = $this->warmupKeys($definitions, $report);
-        if ($keys === []) {
-            return $report;
-        }
-
-        $items = $this->warmupItems($definitionCache, array_values($keys));
-        if ($items === null) {
-            $report['failed'] += count($keys);
-            $this->resolveWarmupDefinitions($resolver, array_keys($keys));
-
-            return $report;
-        }
-
-        $deferred = 0;
-        foreach ($keys as $id => $key) {
-            $outcome = $this->warmDefinition($resolver, $definitionCache, (string) $id, $items[$key] ?? null);
-            ++$report[$outcome];
-            if ($outcome === 'written') {
-                ++$deferred;
-            }
-        }
-
-        if ($deferred > 0 && !$this->commitDefinitionCache($definitionCache)) {
-            $report['written'] -= $deferred;
-            $report['failed'] += $deferred;
+        foreach ($this->warmupBatches($definitions, $report) as $keys) {
+            $this->warmupBatch($resolver, $definitionCache, $keys, $report);
         }
 
         return $report;
@@ -235,33 +215,9 @@ final class DefinitionManager implements ArrayAccess
 
             return true;
         } catch (Throwable $failure) {
-            $this->ignoreDefinitionCacheFailure($failure);
+            $this->repository->handleDefinitionCacheFailure($failure);
 
             return false;
-        }
-    }
-
-    /**
-     * @throws \Throwable
-     */
-    private function ignoreDefinitionCacheFailure(Throwable $failure): void
-    {
-        if (!$this->repository->isDefinitionCacheFailOpen()) {
-            throw $failure;
-        }
-    }
-
-    /**
-     * @param list<int|string> $ids
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     * @throws \Psr\Cache\InvalidArgumentException
-     * @throws \ReflectionException
-     * @throws \Throwable
-     */
-    private function resolveWarmupDefinitions(CompiledCall|InjectedCall $resolver, array $ids): void
-    {
-        foreach ($ids as $id) {
-            $resolver->resolveDefinitionForWarmup((string) $id);
         }
     }
 
@@ -273,20 +229,14 @@ final class DefinitionManager implements ArrayAccess
         CompiledCall|InjectedCall $resolver,
         CacheItemPoolInterface $cache,
         string $id,
-        mixed $item,
+        CacheItemInterface $item,
     ): string {
-        if (!$item instanceof CacheItemInterface) {
-            $resolver->resolveDefinitionForWarmup($id);
-
-            return 'failed';
-        }
-
         try {
             if ($item->isHit() && $this->repository->shouldPersistDefinitionValue($item->get())) {
                 return 'hits';
             }
         } catch (Throwable $failure) {
-            $this->ignoreDefinitionCacheFailure($failure);
+            $this->repository->handleDefinitionCacheFailure($failure);
             $resolver->resolveDefinitionForWarmup($id);
 
             return 'failed';
@@ -305,9 +255,75 @@ final class DefinitionManager implements ArrayAccess
 
             return 'written';
         } catch (Throwable $failure) {
-            $this->ignoreDefinitionCacheFailure($failure);
+            $this->repository->handleDefinitionCacheFailure($failure);
 
             return 'failed';
+        }
+    }
+
+    /**
+     * @param array<int|string, string> $keys
+     * @param array{hits: int, written: int, skipped: int, failed: int} $report
+     * @throws \Throwable
+     */
+    private function warmupBatch(
+        CompiledCall|InjectedCall $resolver,
+        CacheItemPoolInterface $cache,
+        array $keys,
+        array &$report,
+    ): void {
+        $items = $this->warmupItems($cache, array_values($keys));
+        if ($items === null) {
+            foreach (array_keys($keys) as $id) {
+                $resolver->resolveDefinitionForWarmup((string) $id);
+                ++$report['failed'];
+            }
+
+            return;
+        }
+
+        $deferred = 0;
+        foreach ($keys as $id => $key) {
+            $outcome = $this->warmDefinition($resolver, $cache, (string) $id, $items[$key]);
+            ++$report[$outcome];
+            if ($outcome === 'written') {
+                ++$deferred;
+            }
+        }
+        if ($deferred > 0 && !$this->commitDefinitionCache($cache)) {
+            $report['written'] -= $deferred;
+            $report['failed'] += $deferred;
+        }
+    }
+
+    /**
+     * @param array<int|string, mixed> $definitions
+     * @param array{hits: int, written: int, skipped: int, failed: int} $report
+     * @return Generator<int, array<int|string, string>>
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    private function warmupBatches(array $definitions, array &$report): Generator
+    {
+        $keys = [];
+        foreach ($definitions as $rawId => $definition) {
+            $id = (string) $rawId;
+            if (!$this->repository->usesDefinitionCacheFor($id)
+                || $this->repository->getDefinitionLifetime($id) !== LifetimeEnum::Singleton
+                || !$this->canResolveToPersistableValue($definition)
+            ) {
+                ++$report['skipped'];
+
+                continue;
+            }
+            $keys[$id] = $this->repository->makeDefinitionCacheKey($id);
+            if (count($keys) === self::WARMUP_BATCH_SIZE) {
+                yield $keys;
+                $keys = [];
+            }
+        }
+
+        if ($keys !== []) {
+            yield $keys;
         }
     }
 
@@ -319,43 +335,24 @@ final class DefinitionManager implements ArrayAccess
     private function warmupItems(CacheItemPoolInterface $cache, array $keys): ?array
     {
         try {
+            $remaining = array_fill_keys($keys, true);
             $items = [];
             foreach ($cache->getItems($keys) as $item) {
-                if ($item instanceof CacheItemInterface) {
-                    $items[$item->getKey()] = $item;
+                if (!$item instanceof CacheItemInterface || !isset($remaining[$key = $item->getKey()])) {
+                    throw new ContainerException('Definition cache returned an unexpected bulk item.');
                 }
+                $items[$key] = $item;
+                unset($remaining[$key]);
+            }
+            if ($remaining !== []) {
+                throw new ContainerException('Definition cache omitted requested bulk items.');
             }
 
             return $items;
         } catch (Throwable $failure) {
-            $this->ignoreDefinitionCacheFailure($failure);
+            $this->repository->handleDefinitionCacheFailure($failure);
 
             return null;
         }
-    }
-
-    /**
-     * @param array<int|string, mixed> $definitions
-     * @param array{hits: int, written: int, skipped: int, failed: int} $report
-     * @return array<int|string, string>
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     */
-    private function warmupKeys(array $definitions, array &$report): array
-    {
-        $keys = [];
-        foreach ($definitions as $rawId => $definition) {
-            $id = (string) $rawId;
-            if ($this->repository->getDefinitionLifetime($id) !== LifetimeEnum::Singleton
-                || !$this->repository->usesDefinitionCacheFor($id)
-                || !$this->canResolveToPersistableValue($definition)
-            ) {
-                ++$report['skipped'];
-
-                continue;
-            }
-            $keys[$id] = $this->repository->makeDefinitionCacheKey($id);
-        }
-
-        return $keys;
     }
 }

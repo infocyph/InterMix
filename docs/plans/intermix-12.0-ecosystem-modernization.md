@@ -75,7 +75,7 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 63 items implemented, including all P00 through P05 items. Hosted verification and the remaining 52 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 70 items implemented, including all P00 through P06 items. Hosted verification and the remaining 45 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -84,15 +84,15 @@ Total **115 unique tasks**, 13 phases. The candidate has 63 items implemented, i
 | P02 | Immutable graph, builder and lifetime design | 9 | 9 | 9 | Verified |
 | P03 | Invocation, autowiring, attributes and DBLayer readiness | 9 | 9 | 9 | Verified |
 | P04 | Compiled graph parity and production hot path | 11 | 0 | 11 | Hosted verification pending |
-| P05 | Structured scopes and Runwire 5 runtime bridge | 10 | 0 | 10 | Hosted verification pending |
-| P06 | PSR-6 definition caching and CacheLayer 4.3 | 1 | 0 | 8 | Hosted verification pending |
+| P05 | Structured scopes and Runwire 5 runtime bridge | 10 | 10 | 10 | Verified |
+| P06 | PSR-6 definition caching and CacheLayer 4.3 | 8 | 0 | 8 | Hosted verification pending |
 | P07 | Generated artifacts, deployment integrity and preload | 1 | 0 | 8 | Hosted verification pending |
 | P08 | Fence, Remix, MacroMix, serialization and helpers | 2 | 0 | 8 | Hosted verification pending |
 | P09 | Whole-source consolidation and measurable structural reduction | 1 | 0 | 10 | Hosted verification pending |
 | P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **63** | **26** | **115** | **In progress** |
+| **Total** | | **70** | **36** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -251,18 +251,28 @@ Audit ExecutionContext, scope stores, concurrent construction, captured context,
 
 PHP 8.5.4 local diagnostic, five alternating pairs of 40,000 Fiber entry/seed/leave operations with a validated result. P03 median 305.0 ms, P05 median 274.5 ms. Timing varied across pairs and is separate from P11 qualification.
 
+P05 passed the draft PR workflows on `51a26c07d0364e0ab2c21a895a40a3b596ce9a12` at [Release Validation](https://github.com/infocyph/InterMix/actions/runs/52929956016), [Security & Standards](https://github.com/infocyph/InterMix/actions/runs/52929956169), [Swoole/OpenSwoole](https://github.com/infocyph/InterMix/actions/runs/52929955667) and [CodeQL](https://github.com/infocyph/InterMix/actions/runs/52929949891).
+
 ### P06 — PSR-6 definition caching and CacheLayer 4.3
 
 Audit ManagesDefinitionCache, BoundedValueInspector, graph identity and definition cache warmup.
 
-- [ ] **P06-01 — Explicit eligibility and trust.** Keep persistence opt-in per eligible immutable singleton scalar/null/bounded array factory result. No objects, closures, scoped resources, secret/request/tenant data or cyclic/over-budget values; guard cached malformed values and namespace identity.
-- [ ] **P06-02 — Canonical cache identity.** Freeze namespace + generation + graph/environment/definition semantics; review existing opaque key hashing, delimiter/tag ambiguity and numeric IDs. Prefer xxh128 for non-security cache identity where appropriate; include sufficient provenance, version key format and migration/expiry if changed.
-- [ ] **P06-03 — Bounded value and materialization.** Reuse one bounded inspector for value/metadata acceptance where semantics match; enforce depth, item count, relevant byte limits and recursion/reference handling, reject before excess persistence. Avoid duplicate array walks/copies or silent lossy serialization.
-- [ ] **P06-04 — PSR-6 cache hit/miss semantics.** Correctly distinguish miss/null/false/zero, cached payload validation, factory failure and failed write; getItems/saveDeferred/commit in bounded groups. PSR-6 arbitrary pools supported; no dependence on CacheLayer-specific export or coordination.
-- [ ] **P06-05 — Warmup and batch budget.** Bound warmup candidate count, keys and payload/work, stable report ordering; handle partial deferred write/commit and strict/fail-open semantics. Do not automatically warm all arbitrary factories or repeat costly materialization.
-- [ ] **P06-06 — Failure and concurrency policies.** Audit overlapping warmups/mutations/generations, cache outage and invalid values. Preserve explicit fail-open/strict policy without masking user factory or cancellation error; do not claim distributed fencing for generic PSR-6.
+- [x] **P06-01 — Explicit eligibility and trust.** Keep persistence opt-in per eligible immutable singleton scalar/null/bounded array factory result. No objects, closures, scoped resources, secret/request/tenant data or cyclic/over-budget values; guard cached malformed values and namespace identity.
+- [x] **P06-02 — Canonical cache identity.** Freeze namespace + generation + graph/environment/definition semantics; review existing opaque key hashing, delimiter/tag ambiguity and numeric IDs. Prefer xxh128 for non-security cache identity where appropriate; include sufficient provenance, version key format and migration/expiry if changed.
+- [x] **P06-03 — Bounded value and materialization.** Reuse one bounded inspector for value/metadata acceptance where semantics match; enforce depth, item count, relevant byte limits and recursion/reference handling, reject before excess persistence. Avoid duplicate array walks/copies or silent lossy serialization.
+- [x] **P06-04 — PSR-6 cache hit/miss semantics.** Correctly distinguish miss/null/false/zero, cached payload validation, factory failure and failed write; getItems/saveDeferred/commit in bounded groups. PSR-6 arbitrary pools supported; no dependence on CacheLayer-specific export or coordination.
+- [x] **P06-05 — Warmup and batch budget.** Bound warmup candidate count, keys and payload/work, stable report ordering; handle partial deferred write/commit and strict/fail-open semantics. Do not automatically warm all arbitrary factories or repeat costly materialization.
+- [x] **P06-06 — Failure and concurrency policies.** Audit overlapping warmups/mutations/generations, cache outage and invalid values. Preserve explicit fail-open/strict policy without masking user factory or cancellation error; do not claim distributed fencing for generic PSR-6.
 - [x] **P06-07 — CacheLayer 4.3 provider acceptance.** Exercise array, supported APCu, SQLite, tiered and applicable backend fixtures using actual PSR-6 contract; evaluate new bounded batch/request memo/freshness/fencing capabilities only if caller-owned use adds proven value and does not couple InterMix core. Test scoped forwarding and stale-generation isolation.
-- [ ] **P06-08 — Caching performance.** Compare no cache, in-process singleton, cold cache miss/hit, warmup, bounded bulk and persistent churn; avoid external cache on fast path unless explicitly configured/beneficial. Capture actual calls, hit/miss correctness, memory and RPM; keep independent PSR-6.
+- [x] **P06-08 — Caching performance.** Compare no cache, in-process singleton, cold cache miss/hit, warmup, bounded bulk and persistent churn; avoid external cache on fast path unless explicitly configured/beneficial. Capture actual calls, hit/miss correctness, memory and RPM; keep independent PSR-6.
+
+#### P06 implementation evidence
+
+| Tasks | Decision and evidence | PHPForge rulings |
+| --- | --- | --- |
+| P06-01/02/03 | Explicit factory eligibility and caller-owned generation remain the trust and invalidation boundary. `imx12.` keys combine opaque namespace/generation and service/environment identities within the PSR-6 length limit. Shared bounded inspection checks hit and write values, rejecting references and strings beyond the aggregate budget. | DATA-01/02, SEC-01, COMPAT-01 |
+| P06-04/05/06 | Warmup streams stable 128-key PSR-6 batches, validates the returned items and commits writes per batch. Valid null remains a hit. Shared failure policy preserves cancellation and PHP errors; strict failures propagate and fail-open keeps local resolution. A generic pool owns partial writes and offers no fencing guarantee. Tests cover batches, incomplete reads, cancellation, invalid data and provider policy. | DATA-06, MEM-02, OBS-01 |
+| P06-07/08 | Retained independent CacheLayer provider and Runwire sharing lanes. PHP 8.5.4 local diagnostic used five alternating pairs of 4,096 CacheLayer memory entries and validated cold writes, warm hits and factory count. P05 median cold/warm 19.4/14.7 ms, P06 17.9/12.5 ms. Peak allocated bytes above the pre-warm baseline fell from 4,127,152 to 1,660,704. Existing PSR-6/no-cache component workloads and P11 sustained comparisons remain separate. | PERF-01/03, MEM-02, OPS-04 |
 
 ### P07 — Generated artifacts, deployment integrity and preload
 

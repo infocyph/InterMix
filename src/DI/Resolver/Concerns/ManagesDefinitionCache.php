@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\DI\Resolver\Concerns;
 
+use Error;
 use Infocyph\InterMix\DI\Internal\BoundedValueInspector;
 use Infocyph\InterMix\DI\Support\AliasDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use Infocyph\Runwire\Exception\CancelledException;
 use Psr\Cache\CacheItemPoolInterface;
+use Throwable;
 
 /** @internal */
 trait ManagesDefinitionCache
@@ -61,6 +64,17 @@ trait ManagesDefinitionCache
     }
 
     /**
+     * Apply the configured cache availability policy without consuming cancellation or PHP errors.
+     * @throws \Throwable
+     */
+    public function handleDefinitionCacheFailure(Throwable $failure): void
+    {
+        if (!$this->definitionCacheFailOpen || $failure instanceof CancelledException || $failure instanceof Error) {
+            throw $failure;
+        }
+    }
+
+    /**
      * Check whether an entry was explicitly opted into persistent value caching.
      */
     public function isDefinitionCacheEligible(string $id): bool
@@ -82,17 +96,12 @@ trait ManagesDefinitionCache
     public function makeDefinitionCacheKey(string $definition): string
     {
         if ($this->definitionCacheNamespace !== null) {
-            $this->definitionCachePrefix ??= 'imx11.'
-                . substr(hash('xxh128', $this->definitionCacheNamespace), 0, 16)
-                . '.' . substr(
-                    hash('xxh128', $this->definitionCacheGeneration ?? ''),
-                    0,
-                    16,
-                )
+            $this->definitionCachePrefix ??= 'imx12.'
+                . hash('xxh128', serialize([$this->definitionCacheNamespace, $this->definitionCacheGeneration]))
                 . '.';
 
             return $this->definitionCachePrefix
-                . substr(hash('xxh128', serialize([$definition, $this->getEnvironment()])), 0, 16);
+                . substr(hash('xxh128', serialize([$definition, $this->getEnvironment()])), 0, 24);
         }
 
         $this->definitionCachePrefix ??= 'imx.'
@@ -183,7 +192,7 @@ trait ManagesDefinitionCache
      */
     public function shouldPersistDefinitionValue(mixed $value): bool
     {
-        return BoundedValueInspector::isScalarNullArray($value);
+        return BoundedValueInspector::isScalarNullArray($value, maxStringBytes: 1_048_576, allowReferences: false);
     }
 
     /**

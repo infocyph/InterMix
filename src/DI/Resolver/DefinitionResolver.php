@@ -137,16 +137,6 @@ class DefinitionResolver
     /**
      * @throws \Throwable
      */
-    private function ignoreDefinitionCacheFailure(Throwable $failure): void
-    {
-        if (!$this->repository->isDefinitionCacheFailOpen()) {
-            throw $failure;
-        }
-    }
-
-    /**
-     * @throws \Throwable
-     */
     private function persistDefinition(
         CacheItemPoolInterface $cache,
         CacheItemInterface $item,
@@ -158,17 +148,21 @@ class DefinitionResolver
                 throw new ContainerException('Definition cache write failed.');
             }
         } catch (Throwable $failure) {
-            $this->ignoreDefinitionCacheFailure($failure);
+            $this->repository->handleDefinitionCacheFailure($failure);
         }
     }
 
     /**
      * @return array{CacheItemInterface, bool, mixed}
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \Psr\Cache\InvalidArgumentException
      */
     private function readCachedDefinition(CacheItemPoolInterface $cache, string $key): array
     {
         $item = $cache->getItem($key);
+        if ($item->getKey() !== $key) {
+            throw new ContainerException('Definition cache returned an unexpected item.');
+        }
         $hit = $item->isHit();
         $value = $hit ? $item->get() : null;
         $hit = $hit && $this->repository->shouldPersistDefinitionValue($value);
@@ -334,7 +328,7 @@ class DefinitionResolver
                 return $cachedValue;
             }
         } catch (Throwable $failure) {
-            $this->ignoreDefinitionCacheFailure($failure);
+            $this->repository->handleDefinitionCacheFailure($failure);
 
             return $this->resolveDefinition($name);
         }

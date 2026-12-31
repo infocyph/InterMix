@@ -23,15 +23,19 @@ final class BoundedValueInspector
         mixed $value,
         int $maxDepth = self::DEFAULT_MAX_DEPTH,
         int $maxValues = self::DEFAULT_MAX_VALUES,
+        ?int $maxStringBytes = null,
+        bool $allowReferences = true,
     ): bool {
-        if ($maxDepth < 0 || $maxValues < 1) {
+        if ($maxDepth < 0 || $maxValues < 1 || ($maxStringBytes !== null && $maxStringBytes < 0)) {
             return false;
         }
 
         $visited = 0;
         $activeReferences = [];
 
-        return self::inspect($value, 0, $visited, $activeReferences, $maxDepth, $maxValues);
+        $budget = ['depth' => $maxDepth, 'values' => $maxValues, 'bytes' => $maxStringBytes, 'references' => $allowReferences];
+
+        return self::inspect($value, 0, $visited, $activeReferences, $budget);
     }
 
     /**
@@ -48,22 +52,24 @@ final class BoundedValueInspector
         return self::snapshotLevel($values, $label, 0, $maxDepth, $activeReferences, $visited);
     }
 
-    /** @param array<string, bool> $activeReferences */
+    /**
+     * @param array<string, bool> $activeReferences
+     * @param array{depth: int, values: int, bytes: int|null, references: bool} $budget
+     */
     private static function inspect(
         mixed $value,
         int $depth,
         int &$visited,
         array &$activeReferences,
-        int $maxDepth,
-        int $maxValues,
+        array &$budget,
     ): bool {
-        if (++$visited > $maxValues) {
+        if (++$visited > $budget['values']) {
             return false;
         }
         if ($value === null || is_scalar($value)) {
-            return true;
+            return !is_string($value) || $budget['bytes'] === null || ($budget['bytes'] -= strlen($value)) >= 0;
         }
-        if (!is_array($value) || $depth > $maxDepth) {
+        if (!is_array($value) || $depth > $budget['depth']) {
             return false;
         }
 
@@ -74,10 +80,9 @@ final class BoundedValueInspector
                 $depth,
                 &$visited,
                 &$activeReferences,
-                $maxDepth,
-                $maxValues,
+                &$budget,
             ): bool {
-                return self::inspectElement($value, $key, $item, $depth + 1, $visited, $activeReferences, $maxDepth, $maxValues);
+                return self::inspectElement($value, $key, $item, $depth + 1, $visited, $activeReferences, $budget);
             },
         );
     }
@@ -85,6 +90,7 @@ final class BoundedValueInspector
     /**
      * @param array<array-key, mixed> $container
      * @param array<string, bool> $activeReferences
+     * @param array{depth: int, values: int, bytes: int|null, references: bool} $budget
      */
     private static function inspectElement(
         array $container,
@@ -93,19 +99,23 @@ final class BoundedValueInspector
         int $depth,
         int &$visited,
         array &$activeReferences,
-        int $maxDepth,
-        int $maxValues,
+        array &$budget,
     ): bool {
-        $referenceId = is_array($item) ? ReflectionReference::fromArrayElement($container, $key)?->getId() : null;
-        if ($referenceId === null) {
-            return self::inspect($item, $depth, $visited, $activeReferences, $maxDepth, $maxValues);
+        if (is_string($key) && $budget['bytes'] !== null && ($budget['bytes'] -= strlen($key)) < 0) {
+            return false;
         }
-        if (isset($activeReferences[$referenceId])) {
+        $referenceId = is_array($item) || !$budget['references']
+            ? ReflectionReference::fromArrayElement($container, $key)?->getId()
+            : null;
+        if ($referenceId === null) {
+            return self::inspect($item, $depth, $visited, $activeReferences, $budget);
+        }
+        if (!$budget['references'] || isset($activeReferences[$referenceId])) {
             return false;
         }
 
         $activeReferences[$referenceId] = true;
-        $safe = self::inspect($item, $depth, $visited, $activeReferences, $maxDepth, $maxValues);
+        $safe = self::inspect($item, $depth, $visited, $activeReferences, $budget);
         unset($activeReferences[$referenceId]);
 
         return $safe;

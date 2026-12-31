@@ -232,7 +232,7 @@ it('stays frozen when artifact publication fails after graph finalization', func
         ->toThrow(ContainerException::class, 'ContainerBuilder is finalized');
 });
 
-it('uses explicit cache eligibility with an InterMix 11 namespace key', function (): void {
+it('uses explicit cache eligibility with an InterMix 12 namespace key', function (): void {
     $cache = Cache::memory('builder11.' . bin2hex(random_bytes(4)));
     $cachedRuns = 0;
     $uncachedRuns = 0;
@@ -256,7 +256,7 @@ it('uses explicit cache eligibility with an InterMix 11 namespace key', function
     $first = $builder->build();
     expect($first->get('cached'))->toBe(1)
         ->and($first->get('uncached'))->toBe(1)
-        ->and(str_starts_with(ContainerAccess::repository($first)->makeDefinitionCacheKey('cached'), 'imx11.'))
+        ->and(str_starts_with(ContainerAccess::repository($first)->makeDefinitionCacheKey('cached'), 'imx12.'))
         ->toBeTrue();
 
     $second = $builder->build();
@@ -514,7 +514,7 @@ it('separates definition-cache keys by explicit namespace and generation', funct
     expect($firstKey)->not->toBe($secondKey)
         ->and($firstKey)->not->toBe($thirdKey)
         ->and($equivalentKey)->toBe($firstKey)
-        ->and(str_starts_with($firstKey, 'imx11.'))->toBeTrue();
+        ->and(str_starts_with($firstKey, 'imx12.'))->toBeTrue();
 });
 
 

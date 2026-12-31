@@ -115,8 +115,8 @@ closures, resources, cyclic arrays, over-depth values and over-budget values are
 not admitted. Cache keys are opaque and isolate the explicit namespace, generation, selected
 environment (including unset versus a literal name), and service ID. Reuse the
 same deployment generation across equivalent builders, and change it on release
-or cache policy changes. Previously populated environment-agnostic entries will
-miss after this fix and can be retired using provider retention policy.
+or cache policy changes. InterMix 12 uses a new explicit key format.
+Retire older entries using the provider retention policy.
 
 Cache-provider lifecycle, invalidation, topology and transport configuration stay
 with the supplied PSR-6 provider. InterMix does not create or infer a cache
