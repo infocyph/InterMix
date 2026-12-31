@@ -20,6 +20,9 @@ use WeakReference;
  */
 final class ExecutionContext
 {
+    /** @var WeakMap<object, string>|null Physical carrier identities. */
+    private static ?WeakMap $carrierIds = null;
+
     private static ?Closure $coroutineContextResolver = null;
 
     private static ?Closure $coroutineIdResolver = null;
@@ -28,20 +31,12 @@ final class ExecutionContext
 
     private static bool $coroutineResolverInitialized = false;
 
-    /** @var WeakMap<object, string>|null Physical carrier identities, independent of Fiber value types. */
-    private static ?WeakMap $fiberCarrierIds = null;
-
     private static ?string $lastObjectCarrierId = null;
 
     /** @var WeakReference<object>|null */
     private static ?WeakReference $lastObjectCarrierReference = null;
 
-    private static int $nextFiberCarrierId = 0;
-
-    private static int $nextObjectCarrierId = 0;
-
-    /** @var WeakMap<object, string>|null */
-    private static ?WeakMap $objectCarrierIds = null;
+    private static int $nextCarrierId = 0;
 
     /**
      * Return a stable live-carrier identity, or null for ordinary sequential execution; Fibers are
@@ -51,9 +46,9 @@ final class ExecutionContext
     {
         $fiber = Fiber::getCurrent();
         if ($fiber instanceof Fiber) {
-            $ids = self::$fiberCarrierIds ??= new WeakMap();
+            $ids = self::$carrierIds ??= new WeakMap();
 
-            return $ids[$fiber] ??= 'fiber:' . ++self::$nextFiberCarrierId;
+            return $ids[$fiber] ??= 'fiber:' . ++self::$nextCarrierId;
         }
 
         if (!self::$coroutineResolverInitialized) {
@@ -131,10 +126,10 @@ final class ExecutionContext
             return self::$lastObjectCarrierId;
         }
 
-        $ids = self::$objectCarrierIds ??= new WeakMap();
+        $ids = self::$carrierIds ??= new WeakMap();
         $id = $ids[$carrier] ?? null;
         if (!is_string($id)) {
-            $id = $prefix . ++self::$nextObjectCarrierId;
+            $id = $prefix . ++self::$nextCarrierId;
             $ids[$carrier] = $id;
         }
 

@@ -131,8 +131,11 @@ Definition-cache failures are fail-open by default. Pass ``failOpen: false`` to
 Runwire context mismatches fail closed. Completed, canceled, deadline-expired
 or differently bound requests, conflicting CacheLayer worker bindings, and
 coroutine scopes supplied without ``RUNWIRE_COROUTINES`` capability are rejected.
-Call ``checkpoint(scope, request)`` at explicit cancellation boundaries when
-request cancellation should be checked during work, not only on entry.
+An attached child must use the request that owns the captured DI scope, even
+when two requests share a runtime. Check cancellation during work with
+``checkpoint(scope, request)``. When the host has the current task's token,
+pass it as ``taskCancellation:`` to check task-specific cancellation as well.
+The host retains ownership of the task and its token.
 A bridge configured with ``ownsCacheLayerLifecycle: true`` releases the downstream
 worker binding only when it actually created that binding; an existing
 compatible host-owned binding remains with its original owner.

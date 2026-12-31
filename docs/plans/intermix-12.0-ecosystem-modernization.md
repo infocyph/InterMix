@@ -75,16 +75,16 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 56 items implemented, including all P00 through P04 items. Hosted verification and the remaining 59 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 63 items implemented, including all P00 through P05 items. Hosted verification and the remaining 52 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
 | P00 | Baseline and delivery governance | 8 | 8 | 8 | Verified |
 | P01 | Ecosystem alignment and integration dependency floor | 8 | 0 | 8 | Hosted verification pending |
 | P02 | Immutable graph, builder and lifetime design | 9 | 9 | 9 | Verified |
-| P03 | Invocation, autowiring, attributes and DBLayer readiness | 9 | 0 | 9 | Hosted verification pending |
+| P03 | Invocation, autowiring, attributes and DBLayer readiness | 9 | 9 | 9 | Verified |
 | P04 | Compiled graph parity and production hot path | 11 | 0 | 11 | Hosted verification pending |
-| P05 | Structured scopes and Runwire 5 runtime bridge | 3 | 0 | 10 | Hosted verification pending |
+| P05 | Structured scopes and Runwire 5 runtime bridge | 10 | 0 | 10 | Hosted verification pending |
 | P06 | PSR-6 definition caching and CacheLayer 4.3 | 1 | 0 | 8 | Hosted verification pending |
 | P07 | Generated artifacts, deployment integrity and preload | 1 | 0 | 8 | Hosted verification pending |
 | P08 | Fence, Remix, MacroMix, serialization and helpers | 2 | 0 | 8 | Hosted verification pending |
@@ -92,7 +92,7 @@ Total **115 unique tasks**, 13 phases. The candidate has 56 items implemented, i
 | P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **56** | **17** | **115** | **In progress** |
+| **Total** | | **63** | **26** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -196,6 +196,8 @@ Audit ClassResolver, ParameterResolver, PropertyResolver, Invoker, ReflectionRes
 
 PHP 8.5.4 diagnostic with CLI OPcache and JIT disabled, five alternating pairs of 500,000 validated zero-argument object method invocations after warmup. P02 median 199.6 ms, P03 median 157.7 ms. P11 owns sustained host acceptance.
 
+P03 passed the draft PR workflows on `3a9aeaa343bed121d9f82fbf3089abbfdab31955` at [Release Validation](https://github.com/infocyph/InterMix/actions/runs/52929212192), [Security & Standards](https://github.com/infocyph/InterMix/actions/runs/52929211882), [Swoole/OpenSwoole](https://github.com/infocyph/InterMix/actions/runs/52929211621) and [CodeQL](https://github.com/infocyph/InterMix/actions/runs/52929203544). The PHP 8.6 Fiber benchmark passed an unchanged-revision rerun after the first attempt exceeded its budget.
+
 ### P04 — Compiled graph parity and production hot path
 
 Audit Static*Planner/Renderer, CompiledResolverGenerator, AutomaticClassCompiler, ProductionContainer and fallback islands.
@@ -227,16 +229,27 @@ Audit Static*Planner/Renderer, CompiledResolverGenerator, AutomaticClassCompiler
 
 Audit ExecutionContext, scope stores, concurrent construction, captured context, RunwireIntegration and tests.
 
-- [ ] **P05-01 — Execution carrier selection.** Review root, PHP Fiber, Swoole/OpenSwoole active and Runwire task carriers; select stable host capability safely once where possible, distinguish active execution dynamically. No coroutine/global-hook assumptions, no identity collision across recycled carriers.
-- [ ] **P05-02 — Owner versus borrower lifetime.** Unify dynamic and production scope transition/state invariants; explicit scoped seeds, capture only active owner, attach only separate carrier, reject stale/foreign/closed context, nested ownership and same-carrier misuse. Preserve host joins child work; verify IMX-003.
-- [ ] **P05-03 — Concurrent scoped/shared construction.** Ensure one valid service per intended scope/singleton under simultaneous child lookup, no partial publication, self/cross dependency cycle or deadlock; use bounded guards/coordination, fail closed where safe wait unsupported. Test race, exception and recovery.
-- [ ] **P05-04 — Scope cleanup and faults.** Dispose exactly once for normal/error/cancel, owner and borrower cleanup, partial constructor/hook failures, reverse/defined hook order, exception precedence, repeated reset and active borrower rejection without stealing resources. Retain original failure with appropriate cleanup evidence.
-- [ ] **P05-05 — Bounded scope-state retention.** Measure and bound carrier maps, nested scopes, context capture and retained hooks/objects; release terminated carriers and scopes in persistent workers. Use weak lifetime ownership when appropriate; no tenant/request leakage.
-- [ ] **P05-06 — Runwire 5 request and task boundary.** Close gaps established in P01-03 using the existing bridge and public Runwire APIs. Preserve explicit contexts, runtime/request ownership, per-task and request cancellation/deadline, completed-request checks, capabilities, reserved seed IDs and validation before callback. Reuse validation only where `checkpoint()` and entry-point contracts agree.
+- [x] **P05-01 — Execution carrier selection.** Review root, PHP Fiber, Swoole/OpenSwoole active and Runwire task carriers; select stable host capability safely once where possible, distinguish active execution dynamically. No coroutine/global-hook assumptions, no identity collision across recycled carriers.
+- [x] **P05-02 — Owner versus borrower lifetime.** Unify dynamic and production scope transition/state invariants; explicit scoped seeds, capture only active owner, attach only separate carrier, reject stale/foreign/closed context, nested ownership and same-carrier misuse. Preserve host joins child work; verify IMX-003.
+- [x] **P05-03 — Concurrent scoped/shared construction.** Ensure one valid service per intended scope/singleton under simultaneous child lookup, no partial publication, self/cross dependency cycle or deadlock; use bounded guards/coordination, fail closed where safe wait unsupported. Test race, exception and recovery.
+- [x] **P05-04 — Scope cleanup and faults.** Dispose exactly once for normal/error/cancel, owner and borrower cleanup, partial constructor/hook failures, reverse/defined hook order, exception precedence, repeated reset and active borrower rejection without stealing resources. Retain original failure with appropriate cleanup evidence.
+- [x] **P05-05 — Bounded scope-state retention.** Measure and bound carrier maps, nested scopes, context capture and retained hooks/objects; release terminated carriers and scopes in persistent workers. Use weak lifetime ownership when appropriate; no tenant/request leakage.
+- [x] **P05-06 — Runwire 5 request and task boundary.** Close gaps established in P01-03 using the existing bridge and public Runwire APIs. Preserve explicit contexts, runtime/request ownership, per-task and request cancellation/deadline, completed-request checks, capabilities, reserved seed IDs and validation before callback. Reuse validation only where `checkpoint()` and entry-point contracts agree.
 - [x] **P05-07 — Structured child work propagation.** Verify TaskLocal inheritance and active current task in Runwire 5. Propagate same logical scope only across explicit child work, preserve context restoration across nested scopes/exception/cancel. Do not drive event loop, complete request, close borrowed scope or spawn implicitly.
 - [x] **P05-08 — CacheLayer 4.3 context forwarding.** Exercise the explicit runtime argument from the existing bridge with an unbound CacheLayer, matching and conflicting worker bindings, and matching and conflicting active execution contexts. Preserve peer ownership and restoration across nesting, exceptions and cancellation. Verify that release acts only on a binding acquired by InterMix. Keep 4.2 consumer behavior in the compatibility ledger before relying on the 4.3 argument.
-- [ ] **P05-09 — Persistent runtime stress.** Verify FPM/standalone, persistent root/Fibers, real Swoole/OpenSwoole and Runwire coroutine modes, concurrent mixed DI/CacheLayer context and scope churn. Host owns lifecycle, no hidden runtime creation/process ownership.
+- [x] **P05-09 — Persistent runtime stress.** Verify FPM/standalone, persistent root/Fibers, real Swoole/OpenSwoole and Runwire coroutine modes, concurrent mixed DI/CacheLayer context and scope churn. Host owns lifecycle, no hidden runtime creation/process ownership.
 - [x] **P05-10 — Foundation and future DBLayer readiness.** Reproduce IMX-004 RuntimeExecutionState as scoped input/service through dynamic/hybrid/source-free with real host context and cancellation, no singleton workaround. Deliver minimal documented enter/child/cleanup example for consumers; no Foundation or DBLayer code changes.
+
+#### P05 implementation evidence
+
+| Tasks | Decision and evidence | PHPForge rulings |
+| --- | --- | --- |
+| P05-01/02/05 | Fiber and native coroutine objects share one weak carrier identity registry. The dynamic and compiled stores retain distinct lookup layouts and enforce the same separate-carrier, owner/borrower and stale-handle rules. Structured-scope parity and stress tests cover repeated attach/detach, released carrier and logical-scope references, and restoration of the owning frame. | MEM-02, STRUCT-02, REQUEST-01 |
+| P05-03/04 | Retained the fail-closed cold-construction reservation where a competing carrier cannot safely wait. Scope fixtures exercise contention, active borrower rejection before leave hooks, nested child failure/reset, LIFO cleanup, bounded compound failures and recovery. | DATA-06, REQUEST-01, OBS-01 |
+| P05-06/07/08/10 | Runwire child TaskLocal data associates the captured handle with its request. Borrow rejects a different request even on the same runtime. Entry checks the host task before entering DI, preserves cancellation/deadline and CacheLayer forwarding, and does not drive the loop. A checkpoint can inspect a caller-owned task token using Runwire's supported cancellation API. Added dynamic, source-free and prevalidated cross-request regression coverage. | COMPAT-01, OPS-04, SEC-01 |
+| P05-09 | Focused carrier and bridge suites exercise persistent reuse, churn, CacheLayer sharing, Runwire child work, Fiber and native Swoole/OpenSwoole lanes. The 30-minute full host qualification remains P11-07. | OPS-04, MEM-02, PERF-01 |
+
+PHP 8.5.4 local diagnostic, five alternating pairs of 40,000 Fiber entry/seed/leave operations with a validated result. P03 median 305.0 ms, P05 median 274.5 ms. Timing varied across pairs and is separate from P11 qualification.
 
 ### P06 — PSR-6 definition caching and CacheLayer 4.3
 
