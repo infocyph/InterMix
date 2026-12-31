@@ -75,11 +75,11 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 38 items implemented, including all 11 P04 items. Hosted verification and the remaining 77 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 40 items implemented, including all P00, P01 and P04 items. Hosted verification and the remaining 75 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
-| P00 | Baseline and delivery governance | 6 | 0 | 8 | Hosted verification pending |
+| P00 | Baseline and delivery governance | 8 | 0 | 8 | Hosted verification pending |
 | P01 | Ecosystem alignment and integration dependency floor | 8 | 0 | 8 | Hosted verification pending |
 | P02 | Immutable graph, builder and lifetime design | 0 | 0 | 9 | Pending |
 | P03 | Invocation, autowiring, attributes and DBLayer readiness | 2 | 0 | 9 | Hosted verification pending |
@@ -92,7 +92,7 @@ Total **115 unique tasks**, 13 phases. The candidate has 38 items implemented, i
 | P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **38** | **0** | **115** | **In progress** |
+| **Total** | | **40** | **0** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -103,13 +103,35 @@ Start with the baseline and applicable rules in P00-01/P00-04, then take the Run
 Freeze 11.3, upstream published targets and scope before source changes.
 
 - [x] **P00-01 — Baseline and inventory.** Record immutable comparator tag/SHA, production 109 files / 769,905 bytes (Git tree baseline; remeasure LOC, symbols, public methods, source/package bytes and OPcache in CI); build exact public API and capability inventory including undocumented/internal classes versus supported symbols.
-- [ ] **P00-02 — Map consumer contracts.** Read actual downstream uses of InterMix in DBLayer, Foundation, Infbyte/playground and other relevant existing consumers; enumerate APIs, named args, exception behavior, lifecycle and deployment contracts. No edits to those repositories. Preserve their needed capabilities or provide approved migration.
+- [x] **P00-02 — Map consumer contracts.** Read actual downstream uses of InterMix in DBLayer, Foundation, Infbyte/playground and other relevant existing consumers; enumerate APIs, named args, exception behavior, lifecycle and deployment contracts. No edits to those repositories. Preserve their needed capabilities or provide approved migration.
 - [x] **P00-03 — Reconcile production feedback.** Trace IMX-001 contextual scalars, IMX-002 recipe artifact/digest/env/preload, IMX-003 same-carrier attach misuse and IMX-004 runtime readiness from infbyte-app-experiment/feedbacks/intermix.md against 11.3 code/tests. Reproduce outstanding valid gaps in hosted fixtures; close only proven resolved, do not reimplement 11.3 work or weaken valid ownership guards.
-- [ ] **P00-04 — Map engineering principles.** Cite PHPForge EXEC and 13 rule families per relevant boundary; create source audit inventory and evidence ledger with exact file ownership, rule IDs, severity, acceptance, blockers. Distinguish findings from review thresholds; no blanket rewrites or ruleset bypass.
+- [x] **P00-04 — Map engineering principles.** Cite PHPForge EXEC and 13 rule families per relevant boundary; create source audit inventory and evidence ledger with exact file ownership, rule IDs, severity, acceptance, blockers. Distinguish findings from review thresholds; no blanket rewrites or ruleset bypass.
 - [x] **P00-05 — Modernize hosted QA workflow entry.** Keep PHPForge security-standards, tests, analysis/taint, arch, documentation, focused artifact publication and core integration required. Use ubuntu-latest, PR + manual where appropriate, prevent duplicate feature push + PR, concurrency cancel; ensure actual triggered head SHA, no skip-based false-green.
 - [x] **P00-06 — Rebase benchmark and release workflow.** Existing release-regression job compares 10.1.1/11.2.1 and host acceptance compares 10.1.1. Preserve historical results, switch next-release qualification comparator to immutable 11.3; make expensive host/benchmark/soak and native extension qualification opt-in milestone/release jobs. Keep required QA/analysis on every task.
 - [x] **P00-07 — Freeze acceptance protocol.** Define dynamic, strict compiled, source-free, trusted-prevalidated and hybrid equivalent workloads, baseline/current operation sets, supported PHP and extensions, exact valid output and per-lane budgets. Run targeted Actions A/A calibration before material optimizations; final A/A then A/B later.
 - [x] **P00-08 — Version and dependency decision.** Review candidate 12.0 against actual public and artifact compatibility impact. Record the Runwire 5 development target, verified consumer compatibility, any deliberate API removals or additions, and the proposed PHP constraint. Keep 12.0 provisional pending that decision.
+
+#### Consumer contract ledger
+
+| Consumer revision and owner | InterMix contract and evidence |
+| --- | --- |
+| DBLayer `6004f89`, `tests/Integration/TableRepositoryBindingIntegrationTest.php` and `src/Repository/TableRepository.php` | `enableAutoBind()`, `input('user')`, named `lifetime:` and `strict:`, scoped construction and invocation with named or positional identifiers. Preserve zero, null and existing object identity, and propagate `RecordNotFoundException`. Dynamic, compiled and prevalidated SQLite consumers exercise the inherited converter. |
+| Foundation `250456f4`, `src/Runtime/GeneratedRuntimeCompiler.php`, `src/Runtime/ExecutionScope.php` and `src/Container/FoundationGraph.php` | Calls `validate(strict: true)` and `compile(strict: true)`. Its exception translator requires the exact `Strict static compilation rejected unsupported definitions:` prefix. Keep `compiled`, `skipped` and `digest`; the additive fallback reasons follow the existing exception prefix. Runwire and Webrick supply carrier ownership. The owner cleans up `RuntimeExecutionState`; borrowers attach with `withinScopeContext()` and leave disposal with the owner. |
+| Infbyte `fea90e2`, `bootstrap/app.php`; playground `94e5da553227ed4ce42196a92289e9772e60b71d`, `qa/workloads/ecosystem-utility-contracts.php` | Infbyte enters through `Foundation::web()`. The separate playground checks named `tags:`, contextual class/reference/value selection including zero, `compile(strict: true)`, `build()`, `production()`, and lazy and unknown tags. Omitted or empty contextual selectors raise `ContainerException`. The contextual parity fixtures cover the library path. |
+| Webrick `ac194c6a`, `src/Router/Build/ReleaseCompiler.php`, `ReleaseArtifactLoader.php`, dispatch and Runwire scope bridge | Coordinates the DI artifact with the route artifact and validates expected digests before `production()`. Preserves named request and positional middleware arguments through `invoke()`, and host-owned `withinScope()` entries. Uses `MacroMix` and optional closure serialization. Rebuild and activate both artifacts for a major migration. |
+
+#### Source boundaries and verification
+
+| Source owner | PHPForge rulings and required evidence |
+| --- | --- |
+| `src/DI/ContainerBuilder.php`, `Build/`, `Support/` | CORE-01 smallest correct change, STRUCT-02/08 cohesive ownership, CONFIG-04 immutable build. Verify deterministic graph, explicit fallback, activation order and existing API through P02/P04/P07. |
+| `src/DI/{Container,ProductionContainer,RuntimeContainerInterface}.php`, `Resolver/`, `Invoker/`, `Attribute/`, `Managers/` | COMPAT-02 named arguments, TYPE-01 typed boundaries, REQUEST-01/02 bounded deferred work, PERF-01/07 matched reference workloads. Verify PSR-11 errors, deferred invocation and direct/compiled parity through P02/P03/P04/P11. |
+| `src/DI/Internal/`, `src/Integration/Runwire/`, `src/Exceptions/` | MEM-09 retention, OPS-02/04/05 carrier and worker ownership, DATA-04 borrowed resources. Verify cleanup, cancellation, concurrent lookup and optional host fixtures through P05/P10/P11. |
+| Definition caching in `Resolver/Concerns/` and `Support/`, tracing in `Support/DebugTracer.php` | DATA-06/07 provider-neutral PSR-6, OBS-02/03 bounded diagnostics, TYPE-01 validated value shapes. Verify generation isolation, cache faults and retained trace size through P06/P10. |
+| `src/{Fence,Remix,Serializer,Internal}/` and `src/functions.php` | SEC-01/08 executable payload trust, MEM-09 lifetime bounds, COMPAT-02 public contracts. Verify optional Opis, bounded utilities, cleanup and package content through P07/P08/P09. |
+| `composer.json`, `.github/workflows/`, `benchmarks/` and the plan | EXEC-01/02/03 evidence by revision, FLOW-01/02/04 active gates, CONFIG-02 optional packages, PERF-03/07 calibrated acceptance. Verify package isolation, exact-head jobs and sustained budgets through P01/P11/P12. |
+
+The strict-compilation exception prefix was a compatibility finding. The remaining source counts and complexity review thresholds guide the audits. Sustained comparisons and the publication decision remain open in P11/P12.
 
 ### P01 — Ecosystem alignment and integration dependency floor
 

@@ -323,7 +323,7 @@ it('rejects strict compilation before publishing unsupported definitions', funct
 
     try {
         expect(fn() => $builder->compile($path, true))
-            ->toThrow(ContainerException::class, 'Strict static compilation rejected unsupported definitions')
+            ->toThrow(ContainerException::class, 'Strict static compilation rejected unsupported definitions:')
             ->and(is_file($path))->toBeFalse()
             ->and(fn() => $builder->value('late', true))
             ->toThrow(ContainerException::class, 'ContainerBuilder is finalized');

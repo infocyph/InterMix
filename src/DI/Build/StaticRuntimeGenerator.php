@@ -50,7 +50,7 @@ final class StaticRuntimeGenerator
         $requirements = $metadata->fallbackRequirements($graph, $plans, $planned['skipped'], $releaseIdentity);
         if ($strict && $requirements['reasons'] !== []) {
             throw new ContainerException(
-                "Strict static compilation rejected unsupported definitions or runtime fallback:\n- "
+                "Strict static compilation rejected unsupported definitions:\n- "
                 . implode("\n- ", $requirements['reasons']),
             );
         }
