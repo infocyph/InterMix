@@ -11,9 +11,17 @@ final class DebugTracer
 {
     private const int ACTIVE_SPAN_LIMIT = 256;
 
+    private const int CONTEXT_FIELD_LIMIT = 16;
+
+    private const int CONTEXT_KEY_BYTES = 64;
+
+    private const int CONTEXT_VALUE_BYTES = 192;
+
     private const int EDGE_LIMIT = 4096;
 
     private const int ENTRY_LIMIT = 4096;
+
+    private const int LABEL_BYTES = 512;
 
     /**
      * @var array<string, array{
@@ -65,6 +73,7 @@ final class DebugTracer
     public function beginSpan(
         string $name,
         TraceLevelEnum $lvl = TraceLevelEnum::Node,
+        #[\SensitiveParameter]
         array $context = [],
     ): Closure {
         if (!$this->enabled || $lvl->value > $this->level->value) {
@@ -77,6 +86,8 @@ final class DebugTracer
         }
         $id = 's' . dechex(++$this->seq);
         $depth = \count($this->activeSpans);
+        $name = self::boundedText($name, self::LABEL_BYTES);
+        $context = self::safeContext($context);
 
         $this->activeSpans[$id] = [
             'startNs' => (int) hrtime(true),
@@ -147,7 +158,7 @@ final class DebugTracer
      *
      * @param array<int|string, mixed> $context
      */
-    public function endSpan(?string $spanId, array $context = []): void
+    public function endSpan(?string $spanId, #[\SensitiveParameter] array $context = []): void
     {
         if ($spanId === null) {
             return;
@@ -236,6 +247,7 @@ final class DebugTracer
     public function push(
         string $message,
         TraceLevelEnum $lvl = TraceLevelEnum::Node,
+        #[\SensitiveParameter]
         array $context = [],
     ): void {
         if (!$this->enabled || $lvl->value > $this->level->value) {
@@ -260,8 +272,8 @@ final class DebugTracer
 
         $this->entries[] = new TraceEntry(
             $lvl,
-            $message,
-            $context + ['mem_kb' => round(memory_get_usage() / 1024, 1)],
+            self::boundedText($message, self::LABEL_BYTES),
+            self::safeContext($context) + ['mem_kb' => round(memory_get_usage() / 1024, 1)],
             new DateTimeImmutable(),
             $file,
             $line,
@@ -276,6 +288,12 @@ final class DebugTracer
     public function recordDependency(string $from, string $to, string $type = 'service'): void
     {
         if (!$this->enabled || $from === '' || $to === '') {
+            return;
+        }
+
+        if (max(strlen($from), strlen($to), strlen($type)) > self::LABEL_BYTES) {
+            ++$this->droppedEdges;
+
             return;
         }
 
@@ -410,6 +428,34 @@ final class DebugTracer
         $this->clear();
 
         return $out;
+    }
+
+    private static function boundedText(string $text, int $limit): string
+    {
+        return preg_replace('/[\x00-\x1f\x7f]/', ' ', substr($text, 0, $limit)) ?? '';
+    }
+
+    /**
+     * @param array<int|string, mixed> $context
+     * @return array<int|string, scalar|null>
+     */
+    private static function safeContext(#[\SensitiveParameter] array $context): array
+    {
+        $retained = [];
+        foreach (array_slice($context, 0, self::CONTEXT_FIELD_LIMIT, true) as $key => $value) {
+            if (is_string($key) && strlen($key) > self::CONTEXT_KEY_BYTES) {
+                continue;
+            }
+
+            $retained[$key] = match (true) {
+                is_string($key) && preg_match('/token|secret|pass(?:word|phrase)|authori[sz]ation|cookie|api[_.-]?key/i', $key) === 1 => '[redacted]',
+                is_string($value) => self::boundedText($value, self::CONTEXT_VALUE_BYTES),
+                $value === null || is_scalar($value) => $value,
+                default => '[' . self::boundedText(get_debug_type($value), self::CONTEXT_VALUE_BYTES - 2) . ']',
+            };
+        }
+
+        return $retained;
     }
 
     private function closeActiveSpans(): void

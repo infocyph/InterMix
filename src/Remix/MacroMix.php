@@ -248,6 +248,10 @@ trait MacroMix
             throw new RuntimeException('Unable to create the InterMix lock directory.');
         }
         $path = $directory . '/macro-' . hash('xxh128', self::class) . '.lock';
+        if (is_link($directory) || is_link($path)) {
+            throw new RuntimeException('MacroMix requires a local lock directory and file.');
+        }
+
         $handle = fopen($path, 'c');
         if ($handle === false) {
             throw new RuntimeException('Unable to open the MacroMix mutation lock.');

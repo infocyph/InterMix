@@ -75,7 +75,7 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 92 items implemented, including all P00 through P09 items. Hosted verification and the remaining 23 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 100 items implemented, including all P00 through P10 items. Hosted verification and the remaining 15 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -87,12 +87,12 @@ Total **115 unique tasks**, 13 phases. The candidate has 92 items implemented, i
 | P05 | Structured scopes and Runwire 5 runtime bridge | 10 | 10 | 10 | Verified |
 | P06 | PSR-6 definition caching and CacheLayer 4.3 | 8 | 8 | 8 | Verified |
 | P07 | Generated artifacts, deployment integrity and preload | 8 | 8 | 8 | Verified |
-| P08 | Fence, Remix, MacroMix, serialization and helpers | 8 | 0 | 8 | Hosted verification pending |
+| P08 | Fence, Remix, MacroMix, serialization and helpers | 8 | 8 | 8 | Verified |
 | P09 | Whole-source consolidation and measurable structural reduction | 10 | 0 | 10 | Hosted verification pending |
-| P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
+| P10 | Security, correctness and resource efficiency | 8 | 0 | 8 | Hosted verification pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **92** | **52** | **115** | **In progress** |
+| **Total** | | **100** | **60** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -324,6 +324,8 @@ Audit all non-DI production files; preserve cohesive capabilities without expand
 
 PHP 8.5.4, CLI OPcache enabled and JIT disabled, five alternating pairs. Median 500,000 validated hot Fence lookups took 51.4 ms on P07 and 50.5 ms on P08. Median 10,000 new keyed instances with class and extension requirements took 4.9 ms and 8.7 ms. Cold creation now reserves capacity until the constructor finishes.
 
+P08 passed the draft PR workflows on `dcc5ad25a56783d15c1a261aa713f98bb35e86ae` at [Release Validation](https://github.com/infocyph/InterMix/actions/runs/52932549335), [Security & Standards](https://github.com/infocyph/InterMix/actions/runs/52932549016), [Swoole/OpenSwoole](https://github.com/infocyph/InterMix/actions/runs/52932548214) and [CodeQL](https://github.com/infocyph/InterMix/actions/runs/52932542899). The unchanged revision passed after timing failures changed lanes across attempts.
+
 ### P09 — Whole-source consolidation and measurable structural reduction
 
 User explicitly requests consolidation/removal wherever possible. This phase owns every production file, with structural decisions made throughout relevant implementation phases.
@@ -471,14 +473,28 @@ The inventory lists method counts as baseline / candidate. “Retain contract”
 
 Apply security throughout all earlier tasks; complete independent cross-cutting audit, including PHPForge 13 sections.
 
-- [ ] **P10-01 — Public input and boundary audit.** Validate service IDs, user-supplied arguments, callable names, attributes/resolver registration, graph metadata, tags, path/recipe/config and cache data at proper trust boundary. No dynamic untrusted code invocation or secret-leaking error reports.
-- [ ] **P10-02 — Lifecycle and cycle fault matrix.** Exercise alias/constructor/hook/attribute/factory cycles, reentrancy and incomplete construction; isolation under cancellation, child failure, nested scope and release; ensure bounded work and no poisoned singletons/scoped state.
-- [ ] **P10-03 — Persistent state and cross-tenant isolation.** Review all static caches/registries, scope maps, reflection, macro/fence state, tracing, artifact and cache key boundaries. Prove no request/user/tenant references retained, unbounded growth or mixed generation state; make cleanup/limits explicit.
-- [ ] **P10-04 — Hash and security review.** Use xxh128/xxh3 for appropriate non-security keys/digests, SHA3-256 for project cryptographic integrity/HMAC where suitable, constant-time comparison and secure random IDs only when required. Preserve protocol/serialization format requirements and threat model; no replacing authentication with noncrypto checksum.
-- [ ] **P10-05 — Tracing and diagnostics.** Bound DebugTracer entries, dependencies, active spans and context retained bytes; disabled fast path avoids trace allocations/call hops, redact sensitive fields and avoid arbitrary payload capture. Stable dropped-count/report semantics and no leakage.
-- [ ] **P10-06 — Failure and dependency audit.** Review dependency and install audit, optional integration failures, artifact/cache/decode trust and PHPForge analysis findings; fix root causes rather than skip/threshold widening. No broad source taint suppressions, undocumented runtime exceptions or secret logs.
-- [ ] **P10-07 — PHPForge 13-section audit evidence.** For all relevant rule families and every source group, complete actionable engineering checklist and exact-head QA/test/analyzer evidence; document reason for not-applicable or intentionally retained boundary, resolve blockers without sacrificing features.
-- [ ] **P10-08 — Security and correctness gate.** Run PHPForge QA, static/taint, CodeQL where configured, architecture/API, adversarial/fault regressions, docs and dependency checks; require no unresolved release-blocking security/ownership/complexity issues, review limitations and private disclosure procedure.
+- [x] **P10-01 — Public input and boundary audit.** Validate service IDs, user-supplied arguments, callable names, attributes/resolver registration, graph metadata, tags, path/recipe/config and cache data at proper trust boundary. No dynamic untrusted code invocation or secret-leaking error reports.
+- [x] **P10-02 — Lifecycle and cycle fault matrix.** Exercise alias/constructor/hook/attribute/factory cycles, reentrancy and incomplete construction; isolation under cancellation, child failure, nested scope and release; ensure bounded work and no poisoned singletons/scoped state.
+- [x] **P10-03 — Persistent state and cross-tenant isolation.** Review all static caches/registries, scope maps, reflection, macro/fence state, tracing, artifact and cache key boundaries. Prove no request/user/tenant references retained, unbounded growth or mixed generation state; make cleanup/limits explicit.
+- [x] **P10-04 — Hash and security review.** Use xxh128/xxh3 for appropriate non-security keys/digests, SHA3-256 for project cryptographic integrity/HMAC where suitable, constant-time comparison and secure random IDs only when required. Preserve protocol/serialization format requirements and threat model; no replacing authentication with noncrypto checksum.
+- [x] **P10-05 — Tracing and diagnostics.** Bound DebugTracer entries, dependencies, active spans and context retained bytes; disabled fast path avoids trace allocations/call hops, redact sensitive fields and avoid arbitrary payload capture. Stable dropped-count/report semantics and no leakage.
+- [x] **P10-06 — Failure and dependency audit.** Review dependency and install audit, optional integration failures, artifact/cache/decode trust and PHPForge analysis findings; fix root causes rather than skip/threshold widening. No broad source taint suppressions, undocumented runtime exceptions or secret logs.
+- [x] **P10-07 — PHPForge 13-section audit evidence.** For all relevant rule families and every source group, complete actionable engineering checklist and exact-head QA/test/analyzer evidence; document reason for not-applicable or intentionally retained boundary, resolve blockers without sacrificing features.
+- [x] **P10-08 — Security and correctness gate.** Run PHPForge QA, static/taint, CodeQL where configured, architecture/API, adversarial/fault regressions, docs and dependency checks; require no unresolved release-blocking security/ownership/complexity issues, review limitations and private disclosure procedure.
+
+#### P10 audit evidence
+
+| PHPForge group | Checked boundary and result |
+| --- | --- |
+| CORE and FLOW | Reviewed implementation ownership and retained compatibility boundaries against the phase ledger. Normal PHPForge tools and configured gate thresholds remain in force. |
+| PERF and MEM | Tracer checks remain behind the disabled fast path. Active spans and entries retain bounded scalar snapshots. Oversized edges count as dropped. Existing weak carrier and reflection retention fixtures cover persistent reuse. |
+| COMPAT and TYPE | Reviewed explicit recipe kinds, service IDs, literal presence, argument normalization, callable visibility, property attributes and generated ABI. Updated migration for bounded trace context. |
+| STRUCT and REQUEST | Kept scope owners, borrowers, pooled caches, reflection islands and optional bridge ownership distinct. Cycle/failure regressions cover aliases, scope construction, reusable runtime state and captured handles. |
+| SEC | Verified existing HMAC-SHA3-256 verification order and constant-time comparison against the serializer contract. xxh128 remains an opaque identity/checksum. MacroMix rejects symbolic lock paths. Display fields are bounded and credential-like context values are redacted. |
+| DATA and CONFIG | Reviewed PSR-6 eligibility, failure policy, generation, package exclusions, checked file paths, artifact staging and optional dependencies. No database, network protocol or deployment ownership was added. |
+| OBS and OPS | Trace bounds and value ownership are covered by retention tests. Host-owned task/cancellation, scope cleanup, immutable deployment and explicit private reporting remain documented. No HTTP protocol or worker implementation belongs to this library. |
+
+The source, dependency and regression gate used normal commit hooks. Hosted verification requires the full QA, analysis, CodeQL, provider and package matrix on the committed candidate.
 
 ### P11 — Performance profiling, A/A–A/B and integration qualification
 

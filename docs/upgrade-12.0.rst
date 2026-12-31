@@ -49,3 +49,10 @@ Opt in with ``enableAutoBind()`` on the composition root. Public static
 ``fromBoundValue(mixed): static`` conversion remains available to downstream
 consumers such as DBLayer. Keep the conversion implementation and its
 persistence policy in the consuming application or package.
+
+Debug trace context
+-------------------
+
+Trace context now keeps bounded scalar diagnostics. Objects and arrays appear
+as type names, and credential-like fields are redacted. Formatters and
+exporters should use scalar context values.
