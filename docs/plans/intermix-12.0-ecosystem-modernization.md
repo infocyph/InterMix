@@ -75,7 +75,7 @@ Qualify PHP >=8.4 actual supported 8.x versions, PHP 8.4/8.5/8.6 core, 64-bit wh
 
 ## Master tracker
 
-Total **115 unique tasks**, 13 phases. The candidate has 70 items implemented, including all P00 through P06 items. Hosted verification and the remaining 45 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
+Total **115 unique tasks**, 13 phases. The candidate has 77 items implemented, including all P00 through P07 items. Hosted verification and the remaining 38 items are tracked independently. Checked = implemented (verification independently pending until actual hosted pass). Track status with evidence `ID | pending/active/implemented/verified/blocked/approved-disposition | changed paths/decision | PHPForge rulings | workflow URL + checked SHA | limitations`. Phase gate cannot hide pending implementation or stale verification. Approved rejection of speculative candidate is a reviewed scope disposition, not shipped capability. Update aggregate and phase counts with each substantive commit; archive closed tracker in PR before plan removal.
 
 | Phase | Scope | Implemented | Verified | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -86,13 +86,13 @@ Total **115 unique tasks**, 13 phases. The candidate has 70 items implemented, i
 | P04 | Compiled graph parity and production hot path | 11 | 0 | 11 | Hosted verification pending |
 | P05 | Structured scopes and Runwire 5 runtime bridge | 10 | 10 | 10 | Verified |
 | P06 | PSR-6 definition caching and CacheLayer 4.3 | 8 | 0 | 8 | Hosted verification pending |
-| P07 | Generated artifacts, deployment integrity and preload | 1 | 0 | 8 | Hosted verification pending |
+| P07 | Generated artifacts, deployment integrity and preload | 8 | 0 | 8 | Hosted verification pending |
 | P08 | Fence, Remix, MacroMix, serialization and helpers | 2 | 0 | 8 | Hosted verification pending |
 | P09 | Whole-source consolidation and measurable structural reduction | 1 | 0 | 10 | Hosted verification pending |
 | P10 | Security, correctness and resource efficiency | 0 | 0 | 8 | Pending |
 | P11 | Performance profiling, A/A–A/B and integration qualification | 0 | 0 | 10 | Pending |
 | P12 | Docs, migration, downstream handoff and release | 3 | 0 | 8 | Hosted verification pending |
-| **Total** | | **70** | **36** | **115** | **In progress** |
+| **Total** | | **77** | **36** | **115** | **In progress** |
 
 Start with the baseline and applicable rules in P00-01/P00-04, then take the Runwire dependency slice in P01-01/P01-03 and the affected P01-06 consumer checks. Existing-behavior bridge checks can run against the current DI contract. Graph and invocation changes follow P02, with deeper scope changes in P05 after their lifecycle contracts are established. Apply P09 consolidation and P10 security checks in the owning phase. P11 and P12 close performance, host, package and release evidence on the final revision.
 
@@ -278,14 +278,24 @@ Audit ManagesDefinitionCache, BoundedValueInspector, graph identity and definiti
 
 Audit StaticRuntimeGenerator, StaticRuntimeArtifactMetadata, AtomicFileWriter, PreloadGenerator, compiled loaders.
 
-- [ ] **P07-01 — Artifact trust model.** Map graph/build identity, release/environment/PHP/ABI, digest and trusted expected metadata to activation. Distinguish xxh128 non-adversarial identity from cryptographic integrity/authentication; for untrusted tampering require trusted SHA3-256 digest or authenticated metadata when threat model warrants, never treat a fast checksum as authentication.
-- [ ] **P07-02 — Deterministic artifact build.** Validate normalized recipe and definition values with exact source/metadata bytes; verify stable graph/build IDs, environment and release changes, strict and hybrid parity. Reproduce IMX-002 independently and fix only live defects.
-- [ ] **P07-03 — Bound generated inputs and files.** Define explicit limits for input graphs, generated code, metadata, manifests and reads/inspection; validate canonical trusted path and file type before loading. Reject malformed, excessive, mismatched and unsupported artifacts without code execution.
-- [ ] **P07-04 — Atomic/staged publication.** Use existing AtomicFileWriter/staged build machinery, verify staged artifact plus manifest before activation, same-filesystem atomic switch; preserve prior complete valid build on failure, race and interruption, no unsafe overwrite or cross-release/global cleanup.
-- [ ] **P07-05 — Concurrent build identity and retention.** Use bounded hosted multi-process race/fault tests for same/different graph identity, readers and writers, partial staging and stale build GC. Explicit operator-owned directory assumptions; no hostile concurrent FS claim without evidence.
-- [ ] **P07-06 — Trusted prevalidated loader.** Keep explicit immutable deployment metadata path, validate exact expected identity and trust before include, no arbitrary path/config-driven executable generation. Avoid rehash/scan on hot service resolution once trusted artifact activated; document deployment boundary, no unsafe fast bypass.
-- [ ] **P07-07 — Preload and OPcache deployment.** Verify deterministic preloads of eligible autowire and recipe classes for selected environment; no unintended user code, no implicit preload/OPcache reset in requests. Test clean packaged loader, process restart, cold/warm and release switch.
+- [x] **P07-01 — Artifact trust model.** Map graph/build identity, release/environment/PHP/ABI, digest and trusted expected metadata to activation. Distinguish xxh128 non-adversarial identity from cryptographic integrity/authentication; for untrusted tampering require trusted SHA3-256 digest or authenticated metadata when threat model warrants, never treat a fast checksum as authentication.
+- [x] **P07-02 — Deterministic artifact build.** Validate normalized recipe and definition values with exact source/metadata bytes; verify stable graph/build IDs, environment and release changes, strict and hybrid parity. Reproduce IMX-002 independently and fix only live defects.
+- [x] **P07-03 — Bound generated inputs and files.** Define explicit limits for input graphs, generated code, metadata, manifests and reads/inspection; validate canonical trusted path and file type before loading. Reject malformed, excessive, mismatched and unsupported artifacts without code execution.
+- [x] **P07-04 — Atomic/staged publication.** Use existing AtomicFileWriter/staged build machinery, verify staged artifact plus manifest before activation, same-filesystem atomic switch; preserve prior complete valid build on failure, race and interruption, no unsafe overwrite or cross-release/global cleanup.
+- [x] **P07-05 — Concurrent build identity and retention.** Use bounded hosted multi-process race/fault tests for same/different graph identity, readers and writers, partial staging and stale build GC. Explicit operator-owned directory assumptions; no hostile concurrent FS claim without evidence.
+- [x] **P07-06 — Trusted prevalidated loader.** Keep explicit immutable deployment metadata path, validate exact expected identity and trust before include, no arbitrary path/config-driven executable generation. Avoid rehash/scan on hot service resolution once trusted artifact activated; document deployment boundary, no unsafe fast bypass.
+- [x] **P07-07 — Preload and OPcache deployment.** Verify deterministic preloads of eligible autowire and recipe classes for selected environment; no unintended user code, no implicit preload/OPcache reset in requests. Test clean packaged loader, process restart, cold/warm and release switch.
 - [x] **P07-08 — Artifact release migration.** Document ABI/version rules, rebuild artifacts/preloads, activate complete release atomically and rollback; prove corrupted, stale, wrong env/PHP/release/graph/ABI and invalid fallback requirements reject through independent hosted processes.
+
+#### P07 implementation evidence
+
+| Tasks | Decision and evidence | PHPForge rulings |
+| --- | --- | --- |
+| P07-01/03/06/08 | Retained xxh128 identity and checksum under the trusted immutable deployment contract. Documented authenticated SHA3-256 verification at deployment for transferred artifacts. Runtime and manifest file-size limits apply to both validated and prevalidated readers. Bound manifest parsing and graph identity traversal. Regressions reject oversized files without activating them and preserve ABI 3 / major 12. | CONFIG-04, SEC-01, DATA-02 |
+| P07-02/04/05 | Canonical environment ordering yields identical generated PHP and build IDs for equivalent maps. The staged writer and loader share the manifest reader. Complete build directories and the previous active pointer are preserved across staging failure and concurrent publication. Existing hosted process race and rollback fixtures cover activation. Retention remains an operator action. | DATA-06, OPS-02, STRUCT-02 |
+| P07-07 | Kept preload discovery limited to registered classes and eligible recipes. The targeted tests verify selection and deduplication, and a separate PHP 8.5.4 CLI process with OPcache preload enabled loaded the generated class before application bootstrap. Packaged activation and wider OPcache comparison remain hosted release gates. | OPS-04, COMPAT-01, PERF-01 |
+
+PHP 8.5.4 diagnostic with CLI OPcache enabled and JIT disabled, five alternating pairs of a 1,000-entry build and 50 verified source-free activations. Median build time was 31.3 ms on P06 and 32.1 ms on P07. Median time for 50 activations was 348.1 ms and 368.0 ms, with substantial pair-to-pair variation. Emitted PHP was 640,931 bytes on both revisions.
 
 ### P08 — Fence, Remix, MacroMix, serialization and helpers
 

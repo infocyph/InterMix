@@ -34,9 +34,17 @@ final class StaticRuntimeArtifactMetadata
 
     public const string MANIFEST_NAME = 'manifest.json';
 
+    public const int MAX_RUNTIME_BYTES = 33_554_432;
+
     public const string RUNTIME_NAME = 'runtime.php';
 
     private const int MAX_IDENTITY_DEPTH = 512;
+
+    private const int MAX_IDENTITY_NODES = 1_000_000;
+
+    private const int MAX_MANIFEST_BYTES = 2_097_152;
+
+    private const int MAX_MANIFEST_DEPTH = 16;
 
     /**
      * Encode manifest metadata deterministically and wrap JSON failures as container errors.
@@ -154,14 +162,16 @@ final class StaticRuntimeArtifactMetadata
         sort($resolvingHooks, SORT_STRING);
         sort($scopeHooks, SORT_STRING);
 
+        $remaining = self::MAX_IDENTITY_NODES;
+
         return $this->hashIdentity([
             'environment' => $graph->environment(),
             'environment_bindings' => $environmentBindings,
             'plans' => $plans,
             'skipped' => $skipped,
-            'definitions' => $this->identityValue($graph->definitions()),
+            'definitions' => $this->identityValue($graph->definitions(), 0, $remaining),
             'definition_meta' => $definitionMeta,
-            'contextual_bindings' => $this->identityValue($graph->contextualBindings()),
+            'contextual_bindings' => $this->identityValue($graph->contextualBindings(), 0, $remaining),
             'attribute_resolvers' => $attributes,
             'dynamic_ids' => $dynamicIds,
             'resolved_hooks' => $resolvedHooks,
@@ -185,9 +195,54 @@ final class StaticRuntimeArtifactMetadata
      */
     public function readCompatible(string $artifactPath): array
     {
-        $manifest = $this->read($artifactPath);
+        clearstatcache();
+        $size = is_file($artifactPath) && is_readable($artifactPath) ? filesize($artifactPath) : false;
+        if ($size === false || $size === 0) {
+            throw new ContainerException("Static runtime artifact is not readable: '$artifactPath'.");
+        }
+        if ($size > self::MAX_RUNTIME_BYTES) {
+            throw new ContainerException('Static runtime artifact exceeds its size limit.');
+        }
+
+        $manifest = $this->readManifest(dirname($artifactPath) . DIRECTORY_SEPARATOR . self::MANIFEST_NAME);
         $this->assertCompatibility($manifest, $artifactPath);
 
+        return $manifest;
+    }
+
+    /**
+     * @phpstan-return RuntimeManifest
+     * @psalm-return RuntimeManifest
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    public function readManifest(string $path): array
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            throw new ContainerException("Static runtime manifest is not readable: '$path'.");
+        }
+
+        $contents = file_get_contents($path, length: self::MAX_MANIFEST_BYTES + 1);
+        if (!is_string($contents)) {
+            throw new ContainerException("Unable to read static runtime manifest: '$path'.");
+        }
+
+        if (strlen($contents) > self::MAX_MANIFEST_BYTES) {
+            throw new ContainerException('Static runtime manifest exceeds its size limit.');
+        }
+
+        try {
+            $manifest = json_decode($contents, true, depth: self::MAX_MANIFEST_DEPTH, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new ContainerException('Static runtime manifest is invalid JSON.', previous: $exception);
+        }
+        if (!is_array($manifest)) {
+            throw new ContainerException('Static runtime manifest has an invalid shape.');
+        }
+
+        $this->assertShape($manifest);
+        $this->assertEntries($manifest);
+
+        /** @var RuntimeManifest $manifest */
         return $manifest;
     }
 
@@ -406,11 +461,11 @@ final class StaticRuntimeArtifactMetadata
      * @return array<array-key, mixed>
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
-    private function identityArray(array $value, int $depth): array
+    private function identityArray(array $value, int $depth, int &$remaining): array
     {
         $mapped = [];
         foreach ($value as $key => $entry) {
-            $mapped[$key] = $this->identityValue($entry, $depth);
+            $mapped[$key] = $this->identityValue($entry, $depth, $remaining);
         }
 
         return $mapped;
@@ -420,18 +475,18 @@ final class StaticRuntimeArtifactMetadata
      * @return array<string, mixed>
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
-    private function identityObject(object $value, int $depth): array
+    private function identityObject(object $value, int $depth, int &$remaining): array
     {
         return match (true) {
-            $value instanceof FactoryDefinition => ['factory' => $value->signature()],
+            $value instanceof FactoryDefinition => ['factory' => $this->identityValue($value->signature(), $depth, $remaining)],
             $value instanceof ServiceReference => ['service' => $value->id],
             $value instanceof AliasDefinition => ['alias' => $value->target],
             $value instanceof InputDefinition => ['input' => true],
-            $value instanceof ValueDefinition => ['value' => $this->identityValue($value->value, $depth)],
+            $value instanceof ValueDefinition => ['value' => $this->identityValue($value->value, $depth, $remaining)],
             $value instanceof AutowireDefinition => [
                 'autowire' => $value->class,
-                'arguments' => $this->identityValue($value->arguments, $depth),
-                'properties' => $this->identityValue($value->properties, $depth),
+                'arguments' => $this->identityValue($value->arguments, $depth, $remaining),
+                'properties' => $this->identityValue($value->properties, $depth, $remaining),
             ],
             $value instanceof RuntimeFactoryDefinition => ['opaque' => 'runtime-factory'],
             $value instanceof Container => ['runtime' => 'container'],
@@ -440,8 +495,11 @@ final class StaticRuntimeArtifactMetadata
     }
 
     /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
-    private function identityValue(mixed $value, int $depth = 0): mixed
+    private function identityValue(mixed $value, int $depth, int &$remaining): mixed
     {
+        if (--$remaining < 0) {
+            throw new ContainerException('Static runtime graph identity exceeds its node limit.');
+        }
         if ($depth >= self::MAX_IDENTITY_DEPTH) {
             throw new ContainerException('Static runtime graph identity exceeds its depth limit.');
         }
@@ -449,46 +507,13 @@ final class StaticRuntimeArtifactMetadata
             return $value;
         }
         if (is_array($value)) {
-            return $this->identityArray($value, $depth + 1);
+            return $this->identityArray($value, $depth + 1, $remaining);
         }
         if (is_object($value)) {
-            return $this->identityObject($value, $depth + 1);
+            return $this->identityObject($value, $depth + 1, $remaining);
         }
 
         return ['opaque' => get_debug_type($value)];
-    }
-
-    /**
-     * @phpstan-return RuntimeManifest
-     * @psalm-return RuntimeManifest
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     */
-    private function read(string $artifactPath): array
-    {
-        $path = dirname($artifactPath) . DIRECTORY_SEPARATOR . self::MANIFEST_NAME;
-        if (!is_file($path) || !is_readable($path)) {
-            throw new ContainerException("Static runtime manifest is not readable: '$path'.");
-        }
-
-        $contents = file_get_contents($path);
-        if (!is_string($contents)) {
-            throw new ContainerException("Unable to read static runtime manifest: '$path'.");
-        }
-
-        try {
-            $manifest = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new ContainerException('Static runtime manifest is invalid JSON.', previous: $exception);
-        }
-        if (!is_array($manifest)) {
-            throw new ContainerException('Static runtime manifest has an invalid shape.');
-        }
-
-        $this->assertShape($manifest);
-        $this->assertEntries($manifest);
-
-        /** @var RuntimeManifest $manifest */
-        return $manifest;
     }
 
     /**

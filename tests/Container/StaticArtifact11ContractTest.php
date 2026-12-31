@@ -16,7 +16,11 @@ use RuntimeException;
 use SplFileInfo;
 use stdClass;
 
-final class StaticArtifact11Service {}
+interface StaticArtifact11Left {}
+
+interface StaticArtifact11Right {}
+
+final class StaticArtifact11Service implements StaticArtifact11Left, StaticArtifact11Right {}
 
 function staticArtifact11Path(): string
 {
@@ -102,6 +106,60 @@ it('bounds artifact graph identity traversal even for values handled by fallback
         expect(fn(): array => $builder->compile($path))
             ->toThrow(ContainerException::class, 'Static runtime graph identity exceeds its depth limit')
             ->and(is_file($path))->toBeFalse();
+    } finally {
+        removeStaticArtifact11Tree($path);
+    }
+});
+
+it('rejects oversized manifest and runtime files before prevalidated activation', function (): void {
+    $path = staticArtifact11Path();
+    try {
+        $report = ContainerBuilder::create()->value('mode', 'valid')->compile($path, strict: true);
+        $manifest = dirname($report['artifact']) . '/manifest.json';
+        $original = file_get_contents($manifest);
+        if (!is_string($original)) {
+            throw new RuntimeException('Unable to read initial manifest.');
+        }
+        file_put_contents($manifest, str_repeat(' ', 2_097_153));
+        expect(fn() => new StaticRuntimeGenerator()->loadPrevalidated($path, $report['digest']))
+            ->toThrow(ContainerException::class, 'manifest exceeds its size limit');
+        file_put_contents($manifest, $original);
+
+        $file = fopen($report['artifact'], 'r+b');
+        if ($file === false) {
+            throw new RuntimeException('Unable to open runtime fixture.');
+        }
+        try {
+            ftruncate($file, StaticRuntimeArtifactMetadata::MAX_RUNTIME_BYTES + 1);
+        } finally {
+            fclose($file);
+        }
+        expect(fn() => new StaticRuntimeGenerator()->loadPrevalidated($path, $report['digest']))
+            ->toThrow(ContainerException::class, 'artifact exceeds its size limit');
+    } finally {
+        removeStaticArtifact11Tree($path);
+    }
+});
+
+it('publishes identical native bytes for equivalent selected environment maps', function (): void {
+    $path = staticArtifact11Path();
+    $make = static function (bool $reverse) use ($path): array {
+        $builder = ContainerBuilder::create()->setEnvironment('production')->value('mode', 'ready');
+        $interfaces = $reverse
+            ? [StaticArtifact11Right::class, StaticArtifact11Left::class]
+            : [StaticArtifact11Left::class, StaticArtifact11Right::class];
+        foreach ($interfaces as $interface) {
+            $builder->bindInterfaceForEnv('production', $interface, StaticArtifact11Service::class);
+        }
+
+        return $builder->compile($path, strict: true);
+    };
+
+    try {
+        $first = $make(false);
+        $second = $make(true);
+        expect($second)->toBe($first)
+            ->and(ContainerBuilder::loadProductionArtifact($path, $first['graph'], 'production')->get('mode'))->toBe('ready');
     } finally {
         removeStaticArtifact11Tree($path);
     }

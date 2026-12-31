@@ -67,7 +67,11 @@ applies to input-bearing artifacts.
 Validation
 ----------
 
-Production loading validates InterMix major/ABI, PHP major/minor, source digest, graph identity, environment identity, release identity, fallback metadata, artifact identity, and build identity before activation.
+Production loading validates InterMix major/ABI, PHP major/minor, runtime
+checksum, graph identity, environment identity, release identity, fallback
+metadata and build identity before activation. Generated PHP is limited to
+32 MiB. The manifest accepts at most 2 MiB and 16 levels of JSON nesting.
+Graph identity traversal of recipes has a separate depth and node budget.
 
 InterMix 12.0 uses ABI 3 and manifest major 12. Recompile artifacts and update
 deployment identities when upgrading from 11.x. The auto-binding option
@@ -78,7 +82,16 @@ for activation and rollback.
 Publication
 -----------
 
-Generated output is staged as a complete versioned build and activated atomically. Publish complete build directories, then switch traffic. Treat generated PHP and metadata as trusted deployment artifacts.
+Generated output is staged as a complete versioned build and activated atomically.
+Keep the build root and active pointer under deployment ownership on the same
+filesystem. Retain the prior complete build for rollback. Remove old build
+directories only after their workers and any rollback window have ended.
+
+Use xxh128 for graph and build identity and to detect accidental corruption.
+When deployment artifacts cross a trust boundary, verify a SHA3-256 digest of
+each file against authenticated release metadata before installing the build
+into the trusted directory. Protect both the executable and manifest after
+verification.
 
 Prevalidated loading
 --------------------

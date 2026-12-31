@@ -515,6 +515,8 @@ final readonly class DefinitionGraph
             $bindings[$interface] = $concrete;
         }
 
+        ksort($bindings, SORT_STRING);
+
         return $bindings;
     }
 

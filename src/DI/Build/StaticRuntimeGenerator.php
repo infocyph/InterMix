@@ -9,7 +9,6 @@ use Infocyph\InterMix\DI\Internal\ProductionContainerAccess;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\AtomicFileWriter;
-use JsonException;
 
 /**
  * @phpstan-import-type RuntimeManifest from StaticRuntimeArtifactMetadata
@@ -63,6 +62,10 @@ final class StaticRuntimeGenerator
         }
 
         $source = new StaticRuntimeRenderer()->render($graph, $plans, $slots);
+        if (strlen($source) > StaticRuntimeArtifactMetadata::MAX_RUNTIME_BYTES) {
+            throw new ContainerException('Generated static runtime exceeds its size limit.');
+        }
+
         $digest = hash('xxh128', $source);
         $graphIdentity = $metadata->graphIdentity($graph, $plans, $planned['skipped']);
         $manifest = $metadata->withBuildIdentity([
@@ -228,14 +231,15 @@ final class StaticRuntimeGenerator
      */
     private function artifactPath(string $filePath): string
     {
+        clearstatcache(true, $filePath);
         if (!is_link($filePath)) {
             throw new ContainerException(
-                'Static runtime activation pointer is stale or incompatible with InterMix 11.',
+                'Static runtime activation pointer is stale or incompatible with InterMix 12.',
             );
         }
 
         $artifactPath = realpath($filePath);
-        if ($artifactPath === false || !is_file($artifactPath) || !is_readable($artifactPath)) {
+        if ($artifactPath === false) {
             throw new ContainerException("Static runtime artifact is not readable: '$filePath'.");
         }
 
@@ -511,30 +515,6 @@ final class StaticRuntimeGenerator
     }
 
     /**
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     */
-    private function validateStagedManifest(string $temporaryPath): void
-    {
-        $contents = file_get_contents($temporaryPath);
-        if (!is_string($contents)) {
-            throw new ContainerException('Unable to validate static runtime manifest.');
-        }
-
-        try {
-            $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new ContainerException(
-                'Static runtime manifest is invalid JSON.',
-                previous: $exception,
-            );
-        }
-
-        if (!is_array($decoded)) {
-            throw new ContainerException('Static runtime manifest must decode to an object.');
-        }
-    }
-
-    /**
      * @throws \RuntimeException
      */
     private function writeStagedBuild(
@@ -543,17 +523,19 @@ final class StaticRuntimeGenerator
         string $manifest,
     ): void {
         AtomicFileWriter::write(
+            $staging . DIRECTORY_SEPARATOR . StaticRuntimeArtifactMetadata::MANIFEST_NAME,
+            $manifest,
+            static function (string $temporaryPath): void {
+                new StaticRuntimeArtifactMetadata()->readManifest($temporaryPath);
+            },
+        );
+
+        AtomicFileWriter::write(
             $staging . DIRECTORY_SEPARATOR . StaticRuntimeArtifactMetadata::RUNTIME_NAME,
             $source,
             function (string $temporaryPath): void {
                 $this->loadRuntime($temporaryPath);
             },
-        );
-
-        AtomicFileWriter::write(
-            $staging . DIRECTORY_SEPARATOR . StaticRuntimeArtifactMetadata::MANIFEST_NAME,
-            $manifest,
-            $this->validateStagedManifest(...),
         );
     }
 }
