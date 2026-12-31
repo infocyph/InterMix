@@ -26,6 +26,7 @@ final class StaticRuntimeGenerator
      *   runtime: ProductionContainer,
      *   compiled: list<string>,
      *   skipped: array<int|string, string>,
+     *   fallback_reasons: list<string>,
      *   digest: string,
      *   graph: string,
      *   build: string,
@@ -41,22 +42,28 @@ final class StaticRuntimeGenerator
         string $filePath,
         ?ConfigurationContainer $fallback = null,
         ?string $releaseIdentity = null,
+        bool $strict = false,
     ): array {
         $planned = new StaticRuntimePlanner()->plan($graph);
         $plans = $planned['plans'];
-        $slots = [];
-        foreach (array_keys($plans) as $slot => $rawId) {
-            $slots[(string) $rawId] = $slot;
+        $metadata = new StaticRuntimeArtifactMetadata();
+        $requirements = $metadata->fallbackRequirements($graph, $plans, $planned['skipped'], $releaseIdentity);
+        if ($strict && $requirements['reasons'] !== []) {
+            throw new ContainerException(
+                "Strict static compilation rejected unsupported definitions or runtime fallback:\n- "
+                . implode("\n- ", $requirements['reasons']),
+            );
         }
-        $compiled = array_map(
-            static fn(int|string $id): string => (string) $id,
-            array_keys($plans),
-        );
+        $slots = [];
+        $compiled = [];
+        foreach (array_keys($plans) as $slot => $rawId) {
+            $id = (string) $rawId;
+            $slots[$id] = $slot;
+            $compiled[] = $id;
+        }
 
         $source = new StaticRuntimeRenderer()->render($graph, $plans, $slots);
-        $source = new StaticScopedConstructionGuard()->apply($source, $plans, $slots);
         $digest = hash('xxh128', $source);
-        $metadata = new StaticRuntimeArtifactMetadata();
         $graphIdentity = $metadata->graphIdentity($graph, $plans, $planned['skipped']);
         $manifest = $metadata->withBuildIdentity([
             'abi' => StaticRuntimeArtifactMetadata::ABI,
@@ -67,12 +74,7 @@ final class StaticRuntimeGenerator
             'environment' => $graph->environment(),
             'compiled' => $compiled,
             'skipped' => $planned['skipped'],
-            'fallback' => $metadata->fallbackMetadata(
-                $graph,
-                $plans,
-                $planned['skipped'],
-                $releaseIdentity,
-            ),
+            'fallback' => $requirements['metadata'],
             'artifact' => StaticRuntimeArtifactMetadata::RUNTIME_NAME,
         ]);
         $build = $manifest['build'];
@@ -101,6 +103,7 @@ final class StaticRuntimeGenerator
             'runtime' => $runtime,
             'compiled' => $compiled,
             'skipped' => $planned['skipped'],
+            'fallback_reasons' => $requirements['reasons'],
             'digest' => $digest,
             'graph' => $graphIdentity,
             'build' => $build,

@@ -36,10 +36,12 @@ final class StaticRuntimeRenderer
      *
      * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, int> $slots
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function render(DefinitionGraph $graph, array $plans, array $slots): string
     {
-        $guardCaptive = new StaticScopeAccessRenderer()->requiresCaptiveGuard($plans);
+        $scopeRenderer = new StaticScopeAccessRenderer();
+        $guardCaptive = $scopeRenderer->requiresCaptiveGuard($plans);
         $invocationRenderer = new StaticInvocationRenderer();
         $lifecycleRenderer = new StaticLifecycleHookRenderer();
         $source = "<?php\n\ndeclare(strict_types=1);\n\n";
@@ -71,6 +73,7 @@ final class StaticRuntimeRenderer
             $slots,
             $invocationRenderer,
             $lifecycleRenderer,
+            $scopeRenderer,
             $guardCaptive,
         );
 
@@ -501,6 +504,7 @@ final class StaticRuntimeRenderer
     /**
      * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, int> $slots
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function renderServiceMethods(
         DefinitionGraph $graph,
@@ -508,12 +512,13 @@ final class StaticRuntimeRenderer
         array $slots,
         StaticInvocationRenderer $invocationRenderer,
         StaticLifecycleHookRenderer $lifecycleRenderer,
+        StaticScopeAccessRenderer $scopeRenderer,
         bool $guardCaptive,
     ): string {
         $source = '';
         foreach ($plans as $rawId => $plan) {
             $id = (string) $rawId;
-            $source .= match ($plan['kind']) {
+            $method = match ($plan['kind']) {
                 'alias' => $this->renderAliasMethod(
                     $graph,
                     $id,
@@ -559,6 +564,7 @@ final class StaticRuntimeRenderer
                     $guardCaptive,
                 ),
             };
+            $source .= $scopeRenderer->guardMethod($method, $slots[$id], $id, $plan['lifetime']);
         }
 
         return $source;

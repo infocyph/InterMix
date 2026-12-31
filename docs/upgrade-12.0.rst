@@ -32,6 +32,11 @@ They reject 11.x artifacts. The artifact ABI remains 3.
 Keep compiled configuration within the supported metadata depth and pass
 large or deeply nested application values as runtime input where appropriate.
 
+Use ``compile(strict: true)`` for artifacts that can run without a fallback.
+Graphs with runtime hooks or other fallback requirements now fail that check
+before publication. Use the default hybrid mode and a matching fallback graph
+for those applications. The compilation report includes ``fallback_reasons``.
+
 Install dependencies and compile before activating the new release. Switch
 the application, compiled artifacts and preload together and restart workers
 to pick up the new code. Roll back by reactivating the complete previous

@@ -85,7 +85,7 @@ final readonly class CompiledInputCapturingSingleton
     }
 }
 
-/** @param array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string} $report */
+/** @param array{digest: string, graph: string, ...} $report */
 function loadInputArtifact(string $loader, string $path, array $report): ProductionContainer
 {
     return $loader === 'compiled'

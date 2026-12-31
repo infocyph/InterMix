@@ -4,10 +4,23 @@ declare(strict_types=1);
 
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\ProductionContainer;
+use Infocyph\InterMix\DI\Support\FactoryDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
 
 final class ProductionRuntimeLeaf {}
+
+final class ProductionRuntimeTagFactory
+{
+    public static int $calls = 0;
+
+    public static function make(): null
+    {
+        ++self::$calls;
+
+        return null;
+    }
+}
 
 final readonly class ProductionRuntimeMiddle
 {
@@ -155,6 +168,34 @@ it('compiles direct eager and lazy tag dispatch for known production services', 
     }
 });
 
+it('resolves each hybrid tag once and checks scope before invoking a fallback factory', function (): void {
+    ProductionRuntimeTagFactory::$calls = 0;
+    $fallbackCalls = 0;
+    $builder = ContainerBuilder::create()
+        ->releaseIdentity('intermix-hybrid-tags')
+        ->factory('compiled', FactoryDefinition::staticFactory(ProductionRuntimeTagFactory::class, 'make'), LifetimeEnum::Transient, ['mixed'])
+        ->factory('fallback', static function () use (&$fallbackCalls): int {
+            ++$fallbackCalls;
+
+            return 42;
+        }, LifetimeEnum::Transient, ['mixed', 'fallback-only']);
+    $path = productionRuntimeArtifactPath();
+
+    try {
+        $report = $builder->compile($path);
+        $runtime = $builder->productionPrevalidated($path, $report['digest']);
+        $escaped = $runtime->withinScope('request', static fn(ProductionContainer $active): iterable => $active->tagged('fallback-only'));
+
+        expect(fn(): array => iterator_to_array($escaped))->toThrow(ContainerException::class)
+            ->and($fallbackCalls)->toBe(0);
+        expect(iterator_to_array($runtime->tagged('mixed')))->toBe(['compiled' => null, 'fallback' => 42])
+            ->and(ProductionRuntimeTagFactory::$calls)->toBe(1)
+            ->and($fallbackCalls)->toBe(1);
+    } finally {
+        removeProductionRuntimeArtifact($path);
+    }
+});
+
 it('loads independent production runtimes from the same frozen graph', function () {
     $builder = ContainerBuilder::create(uniqid('production_reload_'))
         ->releaseIdentity('intermix-test')
@@ -170,6 +211,25 @@ it('loads independent production runtimes from the same frozen graph', function 
             ->and($first->get('leaf'))->toBeInstanceOf(ProductionRuntimeLeaf::class)
             ->and($second->get('leaf'))->toBeInstanceOf(ProductionRuntimeLeaf::class)
             ->and($first->get('leaf'))->not->toBe($second->get('leaf'));
+    } finally {
+        removeProductionRuntimeArtifact($path);
+    }
+});
+
+it('preserves method-shaped literal text when emitting scoped construction guards', function (): void {
+    $literal = implode('', array_map(static fn(int $slot): string => "    private function s{$slot}(): mixed\n", range(0, 7)));
+    $builder = ContainerBuilder::create()
+        ->autowire('leaf', ProductionRuntimeLeaf::class, lifetime: LifetimeEnum::Scoped)
+        ->value('literal', $literal);
+    $path = productionRuntimeArtifactPath();
+
+    try {
+        $report = $builder->compile($path, strict: true);
+        $runtime = ContainerBuilder::loadProductionArtifact($path, $report['graph']);
+
+        expect($runtime->get('literal'))->toBe($literal)
+            ->and($runtime->withinScope('request', static fn(ProductionContainer $active): mixed => $active->get('leaf')))
+            ->toBeInstanceOf(ProductionRuntimeLeaf::class);
     } finally {
         removeProductionRuntimeArtifact($path);
     }

@@ -20,6 +20,9 @@ Iterate tagged services lazily from the active runtime:
        $listener->handle($event);
    }
 
-The iterator captures active scope identity and rejects use after that scope is no longer current.
+The iterator captures active scope identity and rejects use after that scope is
+no longer current, before resolving the next service. Hybrid iteration resolves
+each tagged identifier once, with compiled entries followed by fallback-only
+entries.
 
 For pipeline-style processing, Container also exposes pipeline(tag).

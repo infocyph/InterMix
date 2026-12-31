@@ -23,13 +23,15 @@ Compilation consumes the same finalized DefinitionGraph used by dynamic build().
 Strict and hybrid modes
 -----------------------
 
-Strict compilation rejects unsupported definitions.
+Strict compilation rejects graphs that need a fallback before publishing an
+artifact. Its exception names the affected definitions, methods, properties or
+scope hooks. Use strict mode when deploying a source-free runtime.
 
-Strict mode checks skipped definitions; it does not guarantee that every hook or
-runtime option is native. Check the published manifest's fallback requirements
-before choosing source-free loading.
-
-Hybrid compilation records frozen fallback requirements explicitly. Runtime-only closures or opaque metadata are not silently serialized into generated PHP.
+For mixed graphs, use the default hybrid mode and load the artifact with its
+frozen fallback graph. The compilation report's ``fallback_reasons`` lists
+the requirements, including runtime islands in otherwise compiled services.
+``skipped`` continues to list definitions handled entirely through fallback.
+Runtime-only closures and opaque metadata stay in the runtime graph.
 
 Declared scoped inputs
 ----------------------

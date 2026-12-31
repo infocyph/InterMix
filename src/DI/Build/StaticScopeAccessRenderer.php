@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infocyph\InterMix\DI\Build;
 
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
+use Infocyph\InterMix\Exceptions\ContainerException;
 
 /**
  * @phpstan-import-type ServicePlan from StaticRuntimePlanner
@@ -30,6 +31,45 @@ final class StaticScopeAccessRenderer
         return "        if (\$scope->name === 'root') {\n"
             . "            throw new \\Infocyph\\InterMix\\Exceptions\\ContainerException({$message});\n"
             . "        }\n\n";
+    }
+
+    /**
+     * Emit the guard around one generated construction method.
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    public function guardMethod(string $method, int $slot, string $id, LifetimeEnum $lifetime): string
+    {
+        if ($lifetime !== LifetimeEnum::Scoped) {
+            return $method;
+        }
+
+        $declaration = "    private function s{$slot}(): mixed\n";
+        if (!str_starts_with($method, $declaration)) {
+            throw new ContainerException("Unable to install scoped construction guard for compiled service '{$id}'.");
+        }
+
+        $exportedId = var_export($id, true);
+
+        return "    private function s{$slot}Unguarded(): mixed\n" . substr($method, strlen($declaration))
+            . $declaration
+            . "    {\n"
+            . "        if (\$this->compiledSingletonResolutionActive) {\n"
+            . "            \$this->assertCompiledScopedResolution({$exportedId});\n"
+            . "        }\n"
+            . "        \$scope = (\$this->requiresCarrierLookup || \\Fiber::getCurrent() !== null) ? \$this->compiledScope() : \$this->scope;\n"
+            . "        if (\$scope->hasSeeds && array_key_exists({$slot}, \$scope->seeds)) {\n"
+            . "            return \$scope->seeds[{$slot}];\n"
+            . "        }\n"
+            . "        if (array_key_exists({$slot}, \$scope->resolved)) {\n"
+            . "            return \$scope->resolved[{$slot}];\n"
+            . "        }\n\n"
+            . "        return \$this->constructCompiledScoped(\n"
+            . "            \$scope,\n"
+            . "            {$slot},\n"
+            . "            {$exportedId},\n"
+            . "            fn(): mixed => \$this->s{$slot}Unguarded(),\n"
+            . "        );\n"
+            . "    }\n\n";
     }
 
     /**

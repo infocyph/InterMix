@@ -37,7 +37,7 @@ final class ContainerBuilder
     /** @var array<int|string, true> */
     private array $cacheDefinitionIds = [];
 
-    /** @var null|array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string} */
+    /** @var null|array{compiled: list<string>, skipped: array<int|string, string>, fallback_reasons: list<string>, digest: string, graph: string, build: string, artifact: string} */
     private ?array $compilationReport = null;
 
     /** @var array<string, true> */
@@ -171,7 +171,7 @@ final class ContainerBuilder
     /**
      * Expose the last static compilation report, or null before compilation.
      *
-     * @return null|array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string}
+     * @return null|array{compiled: list<string>, skipped: array<int|string, string>, fallback_reasons: list<string>, digest: string, graph: string, build: string, artifact: string}
      */
     public function compilationReport(): ?array
     {
@@ -179,9 +179,9 @@ final class ContainerBuilder
     }
 
     /**
-     * Finalize and publish the static artifact; strict mode rejects skipped definitions.
+     * Finalize and publish a static artifact. Strict mode rejects graphs that need fallback.
      *
-     * @return array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string}
+     * @return array{compiled: list<string>, skipped: array<int|string, string>, fallback_reasons: list<string>, digest: string, graph: string, build: string, artifact: string}
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      * @throws \RuntimeException
@@ -189,31 +189,16 @@ final class ContainerBuilder
      */
     public function compile(string $path, bool $strict = false): array
     {
-        $graph = $this->finalizeGraph();
-
-        if ($strict) {
-            $planned = new StaticRuntimePlanner()->plan($graph);
-            if ($planned['skipped'] !== []) {
-                $failures = [];
-                foreach ($planned['skipped'] as $id => $reason) {
-                    $failures[] = "{$id}: {$reason}";
-                }
-
-                throw new ContainerException(
-                    "Strict static compilation rejected unsupported definitions:\n- "
-                    . implode("\n- ", $failures),
-                );
-            }
-        }
-
         $generated = new StaticRuntimeGenerator()->generate(
-            $graph,
+            $this->finalizeGraph(),
             $path,
             releaseIdentity: $this->releaseIdentity,
+            strict: $strict,
         );
         $this->compilationReport = [
             'compiled' => $generated['compiled'],
             'skipped' => $generated['skipped'],
+            'fallback_reasons' => $generated['fallback_reasons'],
             'digest' => $generated['digest'],
             'graph' => $generated['graph'],
             'build' => $generated['build'],

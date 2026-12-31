@@ -65,26 +65,31 @@ final class StaticRuntimeArtifactMetadata
      *
      * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, string> $skipped
-     * @phpstan-return RuntimeFallback
-     * @psalm-return RuntimeFallback
+     * @return array{metadata: RuntimeFallback, reasons: list<string>}
      */
-    public function fallbackMetadata(
+    public function fallbackRequirements(
         DefinitionGraph $graph,
         array $plans,
         array $skipped,
         ?string $releaseIdentity,
     ): array {
-        $requiredEntries = array_fill_keys(array_keys($skipped), true);
+        $requiredEntries = $skipped;
         foreach ($plans as $rawId => $plan) {
             $id = (string) $rawId;
-            $method = $plan['postMethod'] ?? $plan['invocation'] ?? null;
-            if (($method['runtime'] ?? false)
-                || $graph->hasResolvingHook($id)
-                || $graph->hasResolvedHook($id)
-                || array_any($plan['properties'], static fn(array $property): bool => ($property['runtime'] ?? null) === 'attribute')
-            ) {
-                $requiredEntries[$id] = true;
+            $reason = $this->serviceFallbackReason($graph, $id, $plan);
+            if ($reason !== null) {
+                $requiredEntries[$id] ??= $reason;
             }
+        }
+        ksort($requiredEntries, SORT_STRING);
+        $reasons = [];
+        foreach ($requiredEntries as $id => $reason) {
+            $reasons[] = "{$id}: {$reason}";
+        }
+        $scopeHooks = $graph->scopeLeaveHookScopes();
+        sort($scopeHooks, SORT_STRING);
+        foreach ($scopeHooks as $scope) {
+            $reasons[] = "scope '{$scope}': scope-leave hook needs the runtime graph";
         }
 
         $ids = array_map(
@@ -96,14 +101,17 @@ final class StaticRuntimeArtifactMetadata
         $identityRequired = $graph->requiresReleaseIdentity();
 
         return [
-            'required' => $requiredEntries !== [] || $graph->scopeLeaveHookScopes() !== [],
-            'identity_required' => $identityRequired,
-            'ids' => $ids,
-            'release_identity' => !$identityRequired
-                || $releaseIdentity === null
-                || $releaseIdentity === ''
-                ? null
-                : hash('xxh128', $releaseIdentity),
+            'metadata' => [
+                'required' => $reasons !== [],
+                'identity_required' => $identityRequired,
+                'ids' => $ids,
+                'release_identity' => !$identityRequired
+                    || $releaseIdentity === null
+                    || $releaseIdentity === ''
+                    ? null
+                    : hash('xxh128', $releaseIdentity),
+            ],
+            'reasons' => $reasons,
         ];
     }
 
@@ -477,5 +485,22 @@ final class StaticRuntimeArtifactMetadata
 
         /** @var RuntimeManifest $manifest */
         return $manifest;
+    }
+
+    /**
+     * @phpstan-param ServicePlan $plan
+     * @psalm-param ServicePlan $plan
+     */
+    private function serviceFallbackReason(DefinitionGraph $graph, string $id, array $plan): ?string
+    {
+        $property = array_find($plan['properties'], static fn(array $property): bool => ($property['runtime'] ?? null) === 'attribute');
+        $method = $plan['postMethod'] ?? $plan['invocation'] ?? null;
+
+        return match (true) {
+            $property !== null => "property '{$property['declaring']}::\${$property['property']}' needs a runtime attribute resolver",
+            $method !== null && ($method['runtime'] ?? false) => "method '{$method['method']}' needs runtime argument resolution",
+            $graph->hasResolvingHook($id), $graph->hasResolvedHook($id) => 'resolution hooks need the runtime graph',
+            default => null,
+        };
     }
 }
