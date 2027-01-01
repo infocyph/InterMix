@@ -154,8 +154,7 @@ final class StaticFreshInvocationRenderer
             $source .= "\n";
         }
         $source .= '        $instance = new ' . $class . '(' . implode(', ', $constructorArguments) . ");\n";
-        $islands = new StaticRuntimeIslandRenderer();
-        $source .= $islands->propertyStatements($recipe['properties'], $slots);
+        $source .= StaticRuntimeIslandRenderer::propertyStatements($recipe['properties'], $slots);
         $source .= '        $result = ' . $this->runtimeMethodExpression($recipe, $slots) . ";\n";
         $source .= "\n        return true;\n";
 
@@ -176,9 +175,8 @@ final class StaticFreshInvocationRenderer
         $class = '\\' . ltrim($recipe['class'], '\\');
         $source = "    private function fi{$index}(mixed &\$result): bool\n    {\n";
         $source .= '        $instance = new ' . $class . '(' . implode(', ', $constructorArguments) . ");\n";
-        $islands = new StaticRuntimeIslandRenderer();
-        $source .= $islands->propertyStatements($recipe['properties'], $slots);
-        $method = $islands->methodExpression($recipe['class'], $recipe['invocation'], $slots);
+        $source .= StaticRuntimeIslandRenderer::propertyStatements($recipe['properties'], $slots);
+        $method = StaticRuntimeIslandRenderer::methodExpression($recipe['class'], $recipe['invocation'], $slots);
         $source .= "        \$result = {$method};\n";
         $source .= "\n        return true;\n";
 

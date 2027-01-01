@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Infocyph\InterMix\Benchmarks;
 
+use ReflectionMethod;
 use RuntimeException;
 use Throwable;
 
@@ -14,6 +15,28 @@ require_once __DIR__ . '/../../benchmarks/ManualObjectGraphBench.php';
 require_once __DIR__ . '/../../benchmarks/ProductionRequestPathBench.php';
 require_once __DIR__ . '/../../benchmarks/RequestPathBench.php';
 require_once __DIR__ . '/../../benchmarks/StructuredScopeBench.php';
+
+require_once __DIR__ . '/../../benchmarks/ReleaseRegression.php';
+
+it('evaluates release regressions on matched timing pairs', function (): void {
+    $samples = static fn(int ...$values): array => array_map(
+        static fn(int $value): array => [
+            'php' => PHP_VERSION,
+            'sequential_production_ns' => $value,
+            'fiber_isolated_ns' => $value,
+        ],
+        $values,
+    );
+    $compare = new ReflectionMethod(ReleaseRegression::class, 'compare');
+    $baseline = $samples(10, 40, 100, 400, 1000);
+    $oneOutlier = $samples(10, 40, 120, 400, 1000);
+    $pairedRegression = $samples(12, 48, 100, 480, 1000);
+
+    expect(fn(): mixed => $compare->invoke(null, $baseline, $oneOutlier, 3.0, 5.0))
+        ->not->toThrow(RuntimeException::class)
+        ->and(fn(): mixed => $compare->invoke(null, $baseline, $pairedRegression, 3.0, 5.0))
+        ->toThrow(RuntimeException::class, 'Release performance regression budget exceeded');
+});
 
 it('requires fresh benchmark results rather than accepting a previously consumed result', function (): void {
     $compiled = new CompiledRuntimeBench();

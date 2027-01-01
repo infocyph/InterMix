@@ -13,6 +13,8 @@ use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Internal\ContainerAccess;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Exceptions\ContainerException;
+use Infocyph\Runwire\Exception\CancelledException;
+use Infocyph\Runwire\Runtime\Enum\CancellationReason;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use RuntimeException;
@@ -78,6 +80,12 @@ final class IntegrationCachePool implements CacheItemPoolInterface
 
     public bool $failWrites = false;
 
+    public int $maxBulkSize = 0;
+
+    public bool $omitBulkItems = false;
+
+    public ?RuntimeException $readFailure = null;
+
     public int $singleReads = 0;
 
     /** @var array<string, mixed> */
@@ -131,6 +139,9 @@ final class IntegrationCachePool implements CacheItemPoolInterface
     public function getItem(string $key): CacheItemInterface
     {
         ++$this->singleReads;
+        if ($this->readFailure !== null) {
+            throw $this->readFailure;
+        }
         if ($this->failReads) {
             throw new RuntimeException('cache read failed');
         }
@@ -146,10 +157,17 @@ final class IntegrationCachePool implements CacheItemPoolInterface
     public function getItems(array $keys = []): iterable
     {
         ++$this->bulkReads;
+        $this->maxBulkSize = max($this->maxBulkSize, count($keys));
+        if ($this->readFailure !== null) {
+            throw $this->readFailure;
+        }
         if ($this->failReads) {
             throw new RuntimeException('cache bulk read failed');
         }
 
+        if ($this->omitBulkItems) {
+            return;
+        }
         foreach ($keys as $key) {
             yield $key => new IntegrationCacheItem(
                 $key,
@@ -380,6 +398,80 @@ it('uses the PSR-6 bulk contract for warmup', function () {
         ->and($report['failed'])->toBe(0);
 });
 
+it('bounds bulk warmup and preserves cached nulls across batches', function (): void {
+    $pool = new IntegrationCachePool();
+    $builder = ContainerBuilder::create()->definitionCache($pool, 'batch', 'release');
+    $calls = 0;
+    for ($id = 0; $id < 260; ++$id) {
+        $builder->factory((string) $id, static function () use (&$calls): null {
+            ++$calls;
+
+            return null;
+        })->cacheDefinition((string) $id);
+    }
+    $report = $builder->warmDefinitionCache();
+    expect($report['written'])->toBe(260)
+        ->and($pool->bulkReads)->toBe(3)
+        ->and($pool->maxBulkSize)->toBe(128)
+        ->and($pool->commits)->toBe(3)
+        ->and($builder->warmDefinitionCache()['hits'])->toBe(260)
+        ->and($calls)->toBe(260);
+});
+
+it('handles incomplete bulk reads under the configured provider policy', function (bool $failOpen): void {
+    $pool = new IntegrationCachePool();
+    $pool->omitBulkItems = true;
+    $calls = 0;
+    $builder = ContainerBuilder::create()
+        ->definitionCache($pool, 'incomplete-batch', 'release', failOpen: $failOpen)
+        ->factory('value', static function () use (&$calls): int {
+            ++$calls;
+
+            return 42;
+        })
+        ->cacheDefinition('value');
+    if ($failOpen) {
+        expect($builder->warmDefinitionCache()['failed'])->toBe(1)
+            ->and($calls)->toBe(1);
+    } else {
+        expect(fn(): array => $builder->warmDefinitionCache())->toThrow(ContainerException::class, 'omitted requested bulk items')
+            ->and($calls)->toBe(0);
+    }
+    expect($pool->commits)->toBe(0);
+})->with([true, false]);
+
+it('does not persist values with excessive strings or live references', function (): void {
+    $pool = new IntegrationCachePool();
+    $source = 7;
+    $referenced = ['key' => &$source];
+    $oversized = str_repeat('a', 1_048_577);
+    $builder = ContainerBuilder::create()
+        ->definitionCache($pool, 'value-budget', 'release')
+        ->factory('large', static fn(): string => $oversized)
+        ->factory('shared', static fn(): array => $referenced)
+        ->cacheDefinition('large')
+        ->cacheDefinition('shared');
+    $runtime = $builder->build();
+
+    expect($runtime->get('large'))->toBe($oversized)
+        ->and($runtime->get('shared'))->toBe($referenced)
+        ->and($pool->store)->toBe([])
+        ->and($builder->warmDefinitionCache()['written'])->toBe(0);
+});
+
+it('preserves Runwire cancellation from a PSR-6 provider even in fail-open mode', function (): void {
+    $pool = new IntegrationCachePool();
+    $pool->readFailure = new CancelledException(CancellationReason::HOST_CANCELLED);
+    $builder = ContainerBuilder::create()->definitionCache($pool, 'cancelled-pool', 'release')
+        ->factory('answer', static fn(): never => throw new RuntimeException('Factory ran after cancellation'))
+        ->cacheDefinition('answer');
+    $runtime = $builder->build();
+
+    $failure = testRequireThrown(static fn(): mixed => $runtime->get('answer'), ContainerException::class);
+    expect($failure->getPrevious())->toBe($pool->readFailure)
+        ->and(fn(): array => $builder->warmDefinitionCache())->toThrow(CancelledException::class);
+});
+
 it('fails open by default and can surface PSR-6 failures', function () {
     $failOpenPool = new IntegrationCachePool();
     $failOpenPool->failReads = true;
@@ -494,7 +586,7 @@ it('uses CacheLayer 4 memory with explicit 11.0 cache identity and eligibility',
     expect($second->get('value'))->toBe(['cached' => true])
         ->and($runs)->toBe(1)
         ->and(ContainerAccess::repository($second)->makeDefinitionCacheKey('value'))
-        ->toStartWith('imx11.');
+        ->toStartWith('imx12.');
 });
 
 it('treats cached null as a real CacheLayer 4 hit', function (): void {

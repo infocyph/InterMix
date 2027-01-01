@@ -15,6 +15,7 @@ Contents
 
     start
     backstory
+    upgrade-12.0
     upgrade-11.0
     release-11.0
     release-11.2

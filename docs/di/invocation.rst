@@ -4,7 +4,7 @@
 Runtime invocation
 ================================================
 
-Runtime invocation is explicit in InterMix 11.
+Runtime invocation is explicit.
 
 make()
 ------
@@ -29,7 +29,7 @@ invoke() executes a real PHP callable and resolves missing typed parameters thro
        ['payload' => $payload],
    );
 
-Functions, closures, invokable objects, and valid callable arrays are supported. String descriptor parsing and implicit default methods are not part of the InterMix 11 runtime contract.
+Functions, closures, invokable objects, and valid callable arrays are supported. Pass a PHP callable to select the function or method to run.
 
 Supplied parameter values
 -------------------------
@@ -48,7 +48,23 @@ Supplied arguments take precedence over automatic resolution. Key presence is
 checked independently of the value, so zero, false and nullable null are supplied
 values. Matching a name does not convert its value into an object; class conversion
 requires the explicit auto-binding policy below. Without a supplied argument,
-compatible registered values can also resolve by parameter name.
+the container checks the concrete consumer's contextual bindings, compatible
+registered values by parameter name and type, configured injection, and PHP
+defaults or nullable fallback. Relative parameter types use the declaring class.
+Compound types follow PHP reflection order and skip incompatible candidates.
+
+A named argument takes precedence when the same parameter also has a positional
+argument. Values left over after matching fixed parameters are passed to a
+variadic parameter, keeping named keys and the order of positional values.
+Unused entries are ignored when the callable has no variadic parameter. To pass
+a PHP reference to a by-reference parameter, supply a referenced array element.
+That argument goes directly to PHP without auto-binding. Constructor recipes
+that require reference binding use dynamic resolution.
+
+An artifact retains portable contextual and environment bindings for fresh
+construction and explicit invocation. Opaque contextual values and factory
+closures require the builder's runtime graph. Repeated eligible calls can reuse
+bounded metadata plans internally.
 
 Automatic parameter binding
 ---------------------------

@@ -36,24 +36,24 @@ final class StaticRuntimeRenderer
      *
      * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, int> $slots
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     public function render(DefinitionGraph $graph, array $plans, array $slots): string
     {
-        $guardCaptive = new StaticScopeAccessRenderer()->requiresCaptiveGuard($plans);
+        $guardCaptive = StaticRuntimeDispatchRenderer::requiresCaptiveGuard($plans);
         $invocationRenderer = new StaticInvocationRenderer();
         $lifecycleRenderer = new StaticLifecycleHookRenderer();
         $source = "<?php\n\ndeclare(strict_types=1);\n\n";
         $source .= "use Infocyph\\InterMix\\DI\\ProductionContainer;\n";
         $source .= "use Infocyph\\InterMix\\DI\\Support\\LifetimeEnum;\n\n";
         $source .= "return new class extends ProductionContainer\n{\n";
-        $source .= $this->renderInvokerConfiguration($graph);
+        $source .= StaticRuntimeIslandRenderer::invokerConfiguration($graph);
         $source .= $this->renderFactorySingletonProperties($plans);
         $source .= $invocationRenderer->renderSingletonProperties($plans);
         $source .= $lifecycleRenderer->renderValueSingletonProperties($graph, $plans);
         $source .= $this->renderSingletonProperties($plans, $slots);
-        $dispatchRenderer = new StaticRuntimeDispatchRenderer();
-        $source .= $dispatchRenderer->renderGet($plans, $slots, $guardCaptive);
-        $source .= $dispatchRenderer->renderHas($plans);
+        $source .= StaticRuntimeDispatchRenderer::renderGet($plans, $slots, $guardCaptive);
+        $source .= StaticRuntimeDispatchRenderer::renderHas($plans);
         $source .= $this->renderSlotMap($slots);
         $source .= $this->renderCompiledIds($plans);
         $source .= $this->renderCompiledLifetimes($plans);
@@ -98,13 +98,13 @@ final class StaticRuntimeRenderer
     private function classServiceStatements(array $plan, array $slots): string
     {
         $source = '        $instance = ' . $this->classConstruction($plan, $slots) . ";\n"
-            . new StaticRuntimeIslandRenderer()->propertyStatements($plan['properties'], $slots);
+            . StaticRuntimeIslandRenderer::propertyStatements($plan['properties'], $slots);
         $postMethod = $plan['postMethod'];
         if (!is_array($postMethod)) {
             return $source;
         }
 
-        $expression = new StaticRuntimeIslandRenderer()->methodExpression($plan['class'], $postMethod, $slots);
+        $expression = StaticRuntimeIslandRenderer::methodExpression($plan['class'], $postMethod, $slots);
 
         return $source . "\n        {$expression};\n";
     }
@@ -185,12 +185,12 @@ final class StaticRuntimeRenderer
         }
 
         $source = "    private function s{$slot}(): mixed\n    {\n";
-        $source .= new StaticScopeAccessRenderer()->seedGuard($slot, $plan['lifetime'], $id, $guardCaptive);
+        $source .= StaticRuntimeDispatchRenderer::seedGuard($slot, $plan['lifetime'], $id, $guardCaptive);
         if ($plan['lifetime'] === LifetimeEnum::Scoped) {
             $source .= "        if (isset(\$scope->resolved[{$slot}])) {\n";
             $source .= "            return \$scope->resolved[{$slot}];\n";
             $source .= "        }\n\n";
-            $source .= new StaticScopeAccessRenderer()->constructionGuard($plan['lifetime'], $id);
+            $source .= StaticRuntimeDispatchRenderer::constructionGuard($plan['lifetime'], $id);
             $source .= $this->renderClassReturn($plan, $slots, "\$scope->resolved[{$slot}] = ");
         } elseif ($plan['lifetime'] === LifetimeEnum::Singleton) {
             $source .= "        if (\$this->v{$slot} !== null) {\n";
@@ -380,13 +380,13 @@ final class StaticRuntimeRenderer
         }
 
         $source = "    private function s{$slot}(): mixed\n    {\n";
-        $source .= new StaticScopeAccessRenderer()->seedGuard($slot, $plan['lifetime'], $id, $guardCaptive);
+        $source .= StaticRuntimeDispatchRenderer::seedGuard($slot, $plan['lifetime'], $id, $guardCaptive);
 
         if ($plan['lifetime'] === LifetimeEnum::Scoped) {
             $source .= "        if (array_key_exists({$slot}, \$scope->resolved)) {\n";
             $source .= "            return \$scope->resolved[{$slot}];\n";
             $source .= "        }\n\n";
-            $source .= new StaticScopeAccessRenderer()->constructionGuard($plan['lifetime'], $id);
+            $source .= StaticRuntimeDispatchRenderer::constructionGuard($plan['lifetime'], $id);
             $source .= "        return \$scope->resolved[{$slot}] = {$expression};\n";
         } elseif ($plan['lifetime'] === LifetimeEnum::Singleton) {
             $source .= "        if (array_key_exists({$slot}, \$this->factorySingletons)) {\n";
@@ -454,7 +454,7 @@ final class StaticRuntimeRenderer
             $slot = $slots[$id];
             $source .= "    private function f{$slot}(): object\n    {\n";
             $source .= '        $instance = ' . $this->classConstruction($plan, $slots) . ";\n"
-            . new StaticRuntimeIslandRenderer()->propertyStatements($plan['properties'], $slots);
+            . StaticRuntimeIslandRenderer::propertyStatements($plan['properties'], $slots);
             $source .= "\n        return \$instance;\n    }\n\n";
         }
 
@@ -467,40 +467,16 @@ final class StaticRuntimeRenderer
 
         return "    private function s{$slot}(): mixed\n"
             . "    {\n"
-            . new StaticScopeAccessRenderer()->seedGuard($slot, LifetimeEnum::Scoped, $id, $guardCaptive)
-            . new StaticScopeAccessRenderer()->constructionGuard(LifetimeEnum::Scoped, $id)
+            . StaticRuntimeDispatchRenderer::seedGuard($slot, LifetimeEnum::Scoped, $id, $guardCaptive)
+            . StaticRuntimeDispatchRenderer::constructionGuard(LifetimeEnum::Scoped, $id)
             . "        throw new \\Infocyph\\InterMix\\Exceptions\\ContainerException({$message});\n"
-            . "    }\n\n";
-    }
-
-    private function renderInvokerConfiguration(DefinitionGraph $graph): string
-    {
-        $options = [
-            'injection' => $graph->injectionEnabled(),
-            'methodAttributes' => $graph->methodAttributesEnabled(),
-            'propertyAttributes' => $graph->propertyAttributesEnabled(),
-            'defaultMethod' => $graph->defaultMethod(),
-        ];
-        if (!$graph->autoBindEnabled() && $options === [
-            'injection' => true, 'methodAttributes' => false, 'propertyAttributes' => false, 'defaultMethod' => null,
-        ]) {
-            return '';
-        }
-        $arguments = [];
-        foreach ($options as $name => $value) {
-            $arguments[] = $name . ': ' . var_export($value, true);
-        }
-
-        return "    /** {@inheritDoc} */\n"
-            . "    protected function configureRuntimeInvoker(\\Infocyph\\InterMix\\DI\\Internal\\ConfigurationContainer \$runtime): void\n    {\n"
-            . '        $runtime->options()->enableAutoBind(' . var_export($graph->autoBindEnabled(), true) . ')->setOptions('
-            . implode(', ', $arguments) . ");\n"
             . "    }\n\n";
     }
 
     /**
      * @param array<int|string, ServicePlan> $plans
      * @param array<int|string, int> $slots
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function renderServiceMethods(
         DefinitionGraph $graph,
@@ -513,7 +489,7 @@ final class StaticRuntimeRenderer
         $source = '';
         foreach ($plans as $rawId => $plan) {
             $id = (string) $rawId;
-            $source .= match ($plan['kind']) {
+            $method = match ($plan['kind']) {
                 'alias' => $this->renderAliasMethod(
                     $graph,
                     $id,
@@ -559,6 +535,7 @@ final class StaticRuntimeRenderer
                     $guardCaptive,
                 ),
             };
+            $source .= StaticRuntimeDispatchRenderer::guardMethod($method, $slots[$id], $id, $plan['lifetime']);
         }
 
         return $source;
@@ -673,8 +650,8 @@ final class StaticRuntimeRenderer
 
         return "    private function s{$slot}(): mixed\n"
             . "    {\n"
-            . new StaticScopeAccessRenderer()->seedGuard($slot, $plan['lifetime'], $id, $guardCaptive)
-            . new StaticScopeAccessRenderer()->constructionGuard($plan['lifetime'], $id)
+            . StaticRuntimeDispatchRenderer::seedGuard($slot, $plan['lifetime'], $id, $guardCaptive)
+            . StaticRuntimeDispatchRenderer::constructionGuard($plan['lifetime'], $id)
             . '        return ' . $plan['code'] . ";\n"
             . "    }\n\n";
     }

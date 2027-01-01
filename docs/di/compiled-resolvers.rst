@@ -23,13 +23,15 @@ Compilation consumes the same finalized DefinitionGraph used by dynamic build().
 Strict and hybrid modes
 -----------------------
 
-Strict compilation rejects unsupported definitions.
+Strict compilation rejects graphs that need a fallback before publishing an
+artifact. Its exception names the affected definitions, methods, properties or
+scope hooks. Use strict mode when deploying a source-free runtime.
 
-Strict mode checks skipped definitions; it does not guarantee that every hook or
-runtime option is native. Check the published manifest's fallback requirements
-before choosing source-free loading.
-
-Hybrid compilation records frozen fallback requirements explicitly. Runtime-only closures or opaque metadata are not silently serialized into generated PHP.
+For mixed graphs, use the default hybrid mode and load the artifact with its
+frozen fallback graph. The compilation report's ``fallback_reasons`` lists
+the requirements, including runtime islands in otherwise compiled services.
+``skipped`` continues to list definitions handled entirely through fallback.
+Runtime-only closures and opaque metadata stay in the runtime graph.
 
 Declared scoped inputs
 ----------------------
@@ -65,18 +67,31 @@ applies to input-bearing artifacts.
 Validation
 ----------
 
-Production loading validates InterMix major/ABI, PHP major/minor, source digest, graph identity, environment identity, release identity, fallback metadata, artifact identity, and build identity before activation.
+Production loading validates InterMix major/ABI, PHP major/minor, runtime
+checksum, graph identity, environment identity, release identity, fallback
+metadata and build identity before activation. Generated PHP is limited to
+32 MiB. The manifest accepts at most 2 MiB and 16 levels of JSON nesting.
+Graph identity traversal of recipes has a separate depth and node budget.
 
-InterMix 11.3 retains ABI 3. Recompile deployment artifacts when upgrading to
-obtain the compiler corrections, and update the associated deployment identities.
-Loaders reject incompatible artifacts. The auto-binding option contributes to
-the graph identity, so changing that policy also requires recompilation and
-updated deployment metadata.
+InterMix 12.0 uses ABI 3 and manifest major 12. Recompile artifacts and update
+deployment identities when upgrading from 11.x. The auto-binding option
+contributes to graph identity, so changing that policy also requires
+recompilation and updated deployment metadata. See :doc:`../upgrade-12.0`
+for activation and rollback.
 
 Publication
 -----------
 
-Generated output is staged as a complete versioned build and activated atomically. Publish complete build directories, then switch traffic. Treat generated PHP and metadata as trusted deployment artifacts.
+Generated output is staged as a complete versioned build and activated atomically.
+Keep the build root and active pointer under deployment ownership on the same
+filesystem. Retain the prior complete build for rollback. Remove old build
+directories only after their workers and any rollback window have ended.
+
+Use xxh128 for graph and build identity and to detect accidental corruption.
+When deployment artifacts cross a trust boundary, verify a SHA3-256 digest of
+each file against authenticated release metadata before installing the build
+into the trusted directory. Protect both the executable and manifest after
+verification.
 
 Prevalidated loading
 --------------------

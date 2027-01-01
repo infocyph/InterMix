@@ -156,7 +156,7 @@ class Container implements RuntimeContainerInterface
     #[\Override]
     public function invoke(callable $callable, array $arguments = []): mixed
     {
-        return $this->invocationManager->invoke($callable, $arguments);
+        return $this->getCurrentResolver()->closureSettler($callable, $arguments);
     }
 
     /**

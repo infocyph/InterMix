@@ -18,6 +18,7 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\DI\Support\RuntimeFactoryDefinition;
 use Infocyph\InterMix\DI\Support\ServiceReference;
 use Infocyph\InterMix\DI\Support\ValueDefinition;
+use Infocyph\InterMix\Exceptions\ContainerException;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -64,6 +65,73 @@ final readonly class DefinitionGraph
     ) {}
 
     /**
+     * Resolve each alias once. A false target identifies a path into a cycle.
+     *
+     * @param array<int|string, mixed> $definitions
+     * @return array<int|string, string|false>
+     */
+    public static function aliasTargets(array $definitions): array
+    {
+        $aliases = array_filter($definitions, static fn(mixed $definition): bool => $definition instanceof AliasDefinition);
+        $targets = [];
+        foreach (array_keys($aliases) as $id) {
+            if (isset($targets[$id])) {
+                continue;
+            }
+
+            $path = [];
+            $current = (string) $id;
+            while (isset($aliases[$current]) && !isset($targets[$current]) && !isset($path[$current])) {
+                $path[$current] = true;
+                $current = $aliases[$current]->target;
+            }
+
+            $target = $targets[$current] ?? (isset($path[$current]) ? false : $current);
+            foreach ($path as $alias => $_) {
+                $targets[$alias] = $target;
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
+     * @param list<int|string> $roots
+     * @param array<int|string, list<string>> $dependents
+     * @return array<int|string, int|string>
+     */
+    public static function dependentCauses(array $roots, array $dependents): array
+    {
+        $causes = array_combine($roots, $roots);
+        while (($id = array_pop($roots)) !== null) {
+            foreach ($dependents[$id] ?? [] as $dependent) {
+                if (!isset($causes[$dependent])) {
+                    $causes[$dependent] = $causes[$id];
+                    $roots[] = $dependent;
+                }
+            }
+        }
+
+        return $causes;
+    }
+
+    /**
+     * @param array<int|string, array{dependencies: list<string>, ...}> $plans
+     * @return array<int|string, list<string>>
+     */
+    public static function dependents(array $plans): array
+    {
+        $dependents = [];
+        foreach ($plans as $id => $plan) {
+            foreach ($plan['dependencies'] as $dependency) {
+                $dependents[$dependency][] = (string) $id;
+            }
+        }
+
+        return $dependents;
+    }
+
+    /**
      * Snapshot effective repository configuration and explicit dynamic behavior for build-time
      * planning.
      *
@@ -88,27 +156,13 @@ final readonly class DefinitionGraph
             $definitionMeta[$id] = $repository->getDefinitionMeta($id);
         }
 
-        $contextualBindings = [];
-        foreach ($repository->getContextualBindingShape() as $consumer => $dependencies) {
-            foreach ($dependencies as $dependency) {
-                $contextualBindings[$consumer][$dependency] = $repository->getContextualBinding(
-                    $consumer,
-                    $dependency,
-                );
-            }
-        }
-
         return new self(
             definitions: $definitions,
             definitionMeta: $definitionMeta,
             classResources: $repository->getClassResource(),
             closureResources: $repository->getClosureResource(),
-            contextualBindings: $contextualBindings,
-            environmentBindings: new EnvironmentBindingSnapshot()->capture(
-                $repository,
-                $definitions,
-                $contextualBindings,
-            ),
+            contextualBindings: $repository->contextualBindings(),
+            environmentBindings: self::selectedEnvironmentBindings($repository),
             attributeResolvers: $repository->getRegisteredAttributeResolvers(),
             dynamicServiceIds: array_fill_keys($dynamicServiceIds, true),
             resolvingHookIds: array_fill_keys([
@@ -306,6 +360,19 @@ final readonly class DefinitionGraph
         return isset($this->definitions[$id]) || array_key_exists($id, $this->definitions);
     }
 
+    public function hasOpaqueContextualBindings(): bool
+    {
+        foreach ($this->contextualBindings as $bindings) {
+            foreach ($bindings as $binding) {
+                if (!$this->isPortableMetadata($binding)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Check whether an identifier has post-construction fallback callbacks.
      */
@@ -424,6 +491,25 @@ final readonly class DefinitionGraph
         return array_keys($this->scopeLeaveHookScopes);
     }
 
+    /**
+     * @return array<string, class-string>
+     * @throws ContainerException
+     */
+    private static function selectedEnvironmentBindings(Repository $repository): array
+    {
+        $bindings = [];
+        foreach ($repository->activeEnvironmentBindings() as $interface => $concrete) {
+            if (!interface_exists($interface) || !class_exists($concrete) || !is_a($concrete, $interface, true)) {
+                throw new ContainerException("Invalid environment implementation '{$concrete}' for '{$interface}'.");
+            }
+            $bindings[$interface] = $concrete;
+        }
+
+        ksort($bindings, SORT_STRING);
+
+        return $bindings;
+    }
+
     private function definitionIsOpaque(string $id, mixed $definition): bool
     {
         if (($id === ContainerInterface::class || $id === RuntimeContainerInterface::class)
@@ -467,19 +553,6 @@ final readonly class DefinitionGraph
         );
     }
 
-    private function hasOpaqueContextualBindings(): bool
-    {
-        foreach ($this->contextualBindings as $bindings) {
-            foreach ($bindings as $binding) {
-                if (!$this->isPortableMetadata($binding)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     private function hasOpaqueDefinitions(): bool
     {
         return array_any(
@@ -493,6 +566,9 @@ final readonly class DefinitionGraph
 
     private function isPortableMetadata(mixed $value): bool
     {
+        if ($value instanceof ValueDefinition) {
+            return BoundedValueInspector::isScalarNullArray($value->value);
+        }
         if ($value instanceof FactoryDefinition || $value instanceof ServiceReference) {
             return true;
         }

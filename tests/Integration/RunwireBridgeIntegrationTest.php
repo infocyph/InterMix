@@ -10,6 +10,7 @@ use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
 use Infocyph\InterMix\Integration\Runwire\RunwireIntegration;
+use Infocyph\Runwire\CancellationSource;
 use Infocyph\Runwire\Coroutine\CoroutineRuntime;
 use Infocyph\Runwire\Coroutine\CoroutineScope;
 use Infocyph\Runwire\Exception\CancelledException;
@@ -174,6 +175,57 @@ it('shares Runwire identities and one logical DI scope through child work', func
     expect(CacheLayerRunwireIntegration::runtime())->toBeNull();
 })->with(['dynamic', 'compiled', 'prevalidated']);
 
+it('rejects borrowing a request scope for another request on the same runtime', function (string $loader): void {
+    $runtime = runwireBridgeContext();
+    $owner = RequestContext::create($runtime);
+    $other = RequestContext::create($runtime);
+    $bridge = new RunwireIntegration(runwireBridgeContainer($loader));
+    $bridge->bind($runtime);
+
+    try {
+        new CoroutineRuntime()->runRequest($owner, static function (CoroutineScope $scope) use ($bridge, $owner, $other): void {
+            $bridge->withinRequest($owner, $scope, static function (RuntimeContainerInterface $container) use ($bridge, $scope, $owner, $other): void {
+                $context = $container->captureScopeContext();
+                $child = $scope->spawn(static function () use ($bridge, $scope, $context, $other): void {
+                    $work = static fn(): never => throw new RuntimeException('Cross-request callback ran');
+                    $wrapped = $bridge->wrapChild($other, $scope, $work);
+
+                    expect($wrapped)->toThrow(LogicException::class, 'differs from the inherited InterMix boundary')
+                        ->and(fn(): mixed => $bridge->withinScopeContext($context, $other, $scope, $work))
+                        ->toThrow(LogicException::class, 'belongs to a different Runwire request');
+                });
+                $child->await();
+                expect($container->get(RequestContext::class))->toBe($owner)
+                    ->and(CacheLayerRunwireIntegration::current()?->request)->toBe($owner);
+            });
+        });
+    } finally {
+        $bridge->release($runtime);
+        $owner->complete();
+        $other->complete();
+    }
+})->with(['dynamic', 'compiled', 'prevalidated']);
+
+it('accepts an explicit task token at a checkpoint without cancelling its request', function (): void {
+    $runtime = runwireBridgeContext();
+    $request = RequestContext::create($runtime);
+    $task = new CancellationSource();
+    $bridge = new RunwireIntegration(runwireBridgeContainer('dynamic'));
+    $bridge->bind($runtime);
+
+    try {
+        $bridge->checkpoint(request: $request, taskCancellation: $task->token());
+        $task->cancel(CancellationReason::HOST_CANCELLED);
+        expect(fn() => $bridge->checkpoint(request: $request, taskCancellation: $task->token()))
+            ->toThrow(CancelledException::class)
+            ->and($request->cancelled())->toBeFalse();
+    } finally {
+        $task->dispose();
+        $bridge->release($runtime);
+        $request->complete();
+    }
+});
+
 it('keeps downstream CacheLayer lifecycle with the designated owner', function (string $loader): void {
     $runtime = runwireBridgeContext();
     CacheLayerRunwireIntegration::bind($runtime);
@@ -188,6 +240,64 @@ it('keeps downstream CacheLayer lifecycle with the designated owner', function (
         CacheLayerRunwireIntegration::release($runtime);
     }
 })->with(['dynamic', 'compiled', 'prevalidated']);
+
+it('shares a borrowed request with CacheLayer without a worker binding', function (string $loader): void {
+    $runtime = runwireBridgeContext();
+    $request = RequestContext::create($runtime);
+    $bridge = new RunwireIntegration(runwireBridgeContainer($loader));
+    $bridge->bind($runtime);
+
+    try {
+        expect(CacheLayerRunwireIntegration::runtime())->toBeNull();
+
+        $bridge->withinRequest($request, null, static function () use ($request, $runtime): void {
+            expect(CacheLayerRunwireIntegration::runtime())->toBe($runtime)
+                ->and(CacheLayerRunwireIntegration::current()?->request)->toBe($request);
+        });
+
+        expect(CacheLayerRunwireIntegration::runtime())->toBeNull();
+    } finally {
+        $bridge->release($runtime);
+        $request->complete();
+    }
+})->with(['dynamic', 'compiled', 'prevalidated']);
+
+it('preserves the active CacheLayer context across nested requests and failure', function (): void {
+    $runtime = runwireBridgeContext();
+    $outer = RequestContext::create($runtime);
+    $inner = RequestContext::create($runtime);
+    $bridge = new RunwireIntegration(runwireBridgeContainer('dynamic'));
+    $bridge->bind($runtime);
+
+    try {
+        CacheLayerRunwireIntegration::share($outer, null, static function () use ($bridge, $inner): void {
+            $previous = CacheLayerRunwireIntegration::current();
+
+            expect(fn(): mixed => $bridge->withinRequest($inner, null, static function () use ($inner): never {
+                expect(CacheLayerRunwireIntegration::current()?->request)->toBe($inner);
+
+                throw new RuntimeException('Inner request failed.');
+            }))->toThrow(RuntimeException::class, 'Inner request failed.')
+                ->and(CacheLayerRunwireIntegration::current())->toBe($previous);
+        }, $runtime);
+
+        $other = runwireBridgeContext();
+        CacheLayerRunwireIntegration::share(null, null, static function () use ($bridge, $inner, $other): void {
+            expect(fn(): mixed => $bridge->withinRequest(
+                $inner,
+                null,
+                static fn(): never => throw new RuntimeException('Conflicting runtime entered its callback.'),
+            ))->toThrow(LogicException::class, 'CacheLayer is bound to a different Runwire runtime')
+                ->and(CacheLayerRunwireIntegration::runtime())->toBe($other);
+        }, $other);
+
+        expect(CacheLayerRunwireIntegration::runtime())->toBeNull();
+    } finally {
+        $bridge->release($runtime);
+        $inner->complete();
+        $outer->complete();
+    }
+});
 
 it('rejects mismatched and completed Runwire request contexts', function (string $loader): void {
     $runtime = runwireBridgeContext();

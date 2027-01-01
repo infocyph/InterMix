@@ -117,6 +117,40 @@ final class ParameterResolver
     }
 
     /**
+     * @param array<int, ReflectionParameter> $parameters
+     * @param array<int|string, mixed> $supplied
+     * @return array<int|string, mixed>
+     */
+    public static function normalizeSuppliedParameters(array $parameters, array $supplied): array
+    {
+        if ($supplied === []) {
+            return [];
+        }
+
+        $names = [];
+        foreach ($parameters as $position => $parameter) {
+            if ($parameter->isVariadic() || !array_key_exists($position, $supplied)) {
+                continue;
+            }
+
+            $name = $parameter->getName();
+            if (array_key_exists($name, $supplied)) {
+                unset($supplied[$position]);
+            } else {
+                $names[$position] = $name;
+            }
+        }
+        if ($names === []) {
+            return $supplied;
+        }
+
+        // Renaming by rebuilding the keys preserves references in the values.
+        $keys = array_map(static fn(int|string $key): int|string => $names[$key] ?? $key, array_keys($supplied));
+
+        return array_combine($keys, $supplied);
+    }
+
+    /**
      * Detect and validate the class-defined conversion convention without executing user code.
      *
      * @param class-string $class
@@ -178,7 +212,7 @@ final class ParameterResolver
             return [];
         }
 
-        $suppliedParameters = $this->normalizeSuppliedParameters($availableParams, $suppliedParameters);
+        $suppliedParameters = self::normalizeSuppliedParameters($availableParams, $suppliedParameters);
 
         [
             'availableParams' => $paramsLeft,
@@ -216,11 +250,12 @@ final class ParameterResolver
     /**
      * Prefer named declarations and seeds before compatible type declarations; preserve captive
      * guards.
+     * @param array<int, array<int, ReflectionNamedType>>|null $groups
      * @throws \Exception
      * @throws \Psr\Cache\InvalidArgumentException
      * @throws \Throwable
      */
-    public function resolveByDefinitionType(string $name, ReflectionParameter $parameter): mixed
+    public function resolveByDefinitionType(string $name, ReflectionParameter $parameter, ?array $groups = null): mixed
     {
         $container = $this->repository->container();
         if ($this->repository->hasFunctionReference($name)) {
@@ -233,24 +268,20 @@ final class ParameterResolver
 
             return $seeded;
         }
-        foreach ($this->extractTypeGroups($parameter) as $group) {
-            foreach ($group as $named) {
-                if ($named->isBuiltin()) {
-                    continue;
-                }
-
-                $typeName = $this->normalizeSelfParent(
-                    $named->getName(),
-                    $parameter->getDeclaringClass(),
-                );
-                $resolved = $this->resolveNamedDefinitionType($typeName, $seeded);
-                if ($resolved !== AttributeResolution::Unresolved) {
-                    return $resolved;
-                }
-            }
+        $groups ??= $this->extractTypeGroups($parameter);
+        $declaring = $parameter->getDeclaringClass();
+        if (isset($groups[1]) || isset($groups[0][1])) {
+            return $this->resolveCompoundDefinition($groups, $declaring);
         }
 
-        return AttributeResolution::Unresolved;
+        $named = $groups[0][0] ?? null;
+
+        return $named === null || $named->isBuiltin()
+            ? AttributeResolution::Unresolved
+            : $this->resolveNamedDefinitionType(
+                $this->normalizeSelfParent($named->getName(), $declaring),
+                $seeded,
+            );
     }
 
     /**
@@ -458,27 +489,6 @@ final class ParameterResolver
         return $className;
     }
 
-    /**
-     * @param array<int, ReflectionParameter> $parameters
-     * @param array<int|string, mixed> $supplied
-     * @return array<int|string, mixed>
-     */
-    private function normalizeSuppliedParameters(array $parameters, array $supplied): array
-    {
-        foreach ($parameters as $position => $parameter) {
-            if ($parameter->isVariadic() || !array_key_exists($position, $supplied)) {
-                continue;
-            }
-
-            if (!array_key_exists($parameter->getName(), $supplied)) {
-                $supplied[$parameter->getName()] = $supplied[$position];
-            }
-            unset($supplied[$position]);
-        }
-
-        return $supplied;
-    }
-
     private function ownerFor(ReflectionFunctionAbstract $reflector): string
     {
         return $reflector instanceof ReflectionMethod
@@ -539,6 +549,35 @@ final class ParameterResolver
         $this->resolutionPlanCache[$key] = $value;
 
         return $value;
+    }
+
+    /**
+     * @param array<int, array<int, ReflectionNamedType>> $groups
+     * @param ReflectionClass<object>|null $declaring
+     * @throws \Exception
+     * @throws \Psr\Cache\InvalidArgumentException
+     * @throws \Throwable
+     */
+    private function resolveCompoundDefinition(array $groups, ?ReflectionClass $declaring): mixed
+    {
+        $seen = [];
+        $seeded = null;
+        foreach (array_merge(...$groups) as $named) {
+            $typeName = $this->normalizeSelfParent($named->getName(), $declaring);
+            if ($named->isBuiltin() || isset($seen[$typeName])) {
+                continue;
+            }
+            $seen[$typeName] = true;
+
+            $resolved = $this->resolveNamedDefinitionType($typeName, $seeded);
+            if ($resolved !== AttributeResolution::Unresolved
+                && $this->satisfiesAnyTypeGroup($resolved, $groups, $declaring)
+            ) {
+                return $resolved;
+            }
+        }
+
+        return AttributeResolution::Unresolved;
     }
 
     /**

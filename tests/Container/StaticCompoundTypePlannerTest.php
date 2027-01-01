@@ -7,6 +7,7 @@ namespace Infocyph\InterMix\Tests\Container;
 use Infocyph\InterMix\DI\Build\DefinitionGraph;
 use Infocyph\InterMix\DI\Build\StaticRuntimeGenerator;
 use Infocyph\InterMix\DI\Container;
+use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\Internal\ConfigurationContainer;
 use Infocyph\InterMix\DI\Support\AliasDefinition;
 use Infocyph\InterMix\DI\Support\LifetimeEnum;
@@ -14,6 +15,8 @@ use Infocyph\InterMix\DI\Support\LifetimeEnum;
 interface StaticCompoundLeft {}
 
 interface StaticCompoundRight {}
+
+final class StaticCompoundOnlyLeft implements StaticCompoundLeft {}
 
 final class StaticCompoundBoth implements StaticCompoundLeft, StaticCompoundRight {}
 
@@ -139,6 +142,24 @@ it('compiles DNF types using the first statically resolvable group', function ()
         expect($production->dependency::class)->toBe($development->dependency::class)
             ->and($production->dependency)->toBeInstanceOf(StaticCompoundFallback::class)
             ->and($generated['compiled'])->toContain(StaticCompoundFallback::class, 'consumer');
+    } finally {
+        removeStaticCompoundArtifact($path);
+    }
+});
+
+it('continues to a compatible registered intersection member', function (): void {
+    $builder = ContainerBuilder::create()
+        ->autowire(StaticCompoundLeft::class, StaticCompoundOnlyLeft::class)
+        ->autowire(StaticCompoundRight::class, StaticCompoundBoth::class)
+        ->autowire('consumer', StaticCompoundDnfConsumer::class);
+    $path = staticCompoundArtifactPath();
+
+    try {
+        $builder->compile($path, strict: true);
+        foreach ([$builder->build(), $builder->production($path)] as $runtime) {
+            $consumer = testRequireInstance($runtime->get('consumer'), StaticCompoundDnfConsumer::class);
+            expect($consumer->dependency)->toBe($runtime->get(StaticCompoundRight::class));
+        }
     } finally {
         removeStaticCompoundArtifact($path);
     }

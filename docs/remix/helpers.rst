@@ -126,3 +126,7 @@ Parameters:
        backoff: 2.0
    );
    // After two failures, on the third try it returns "ok".
+
+A positive retry delay uses a blocking PHP sleep. Use the host scheduler's
+delay inside an event loop. If another delay cannot be represented, the helper
+propagates the most recent callback failure.

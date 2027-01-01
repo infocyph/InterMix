@@ -9,9 +9,12 @@ use Infocyph\InterMix\DI\Internal\ProductionContainerAccess;
 use Infocyph\InterMix\DI\ProductionContainer;
 use Infocyph\InterMix\Exceptions\ContainerException;
 use Infocyph\InterMix\Internal\AtomicFileWriter;
-use JsonException;
 
-/** @internal */
+/**
+ * @phpstan-import-type RuntimeManifest from StaticRuntimeArtifactMetadata
+ * @psalm-import-type RuntimeManifest from StaticRuntimeArtifactMetadata
+ * @internal
+ */
 final class StaticRuntimeGenerator
 {
     /**
@@ -22,6 +25,7 @@ final class StaticRuntimeGenerator
      *   runtime: ProductionContainer,
      *   compiled: list<string>,
      *   skipped: array<int|string, string>,
+     *   fallback_reasons: list<string>,
      *   digest: string,
      *   graph: string,
      *   build: string,
@@ -37,22 +41,32 @@ final class StaticRuntimeGenerator
         string $filePath,
         ?ConfigurationContainer $fallback = null,
         ?string $releaseIdentity = null,
+        bool $strict = false,
     ): array {
         $planned = new StaticRuntimePlanner()->plan($graph);
         $plans = $planned['plans'];
-        $slots = [];
-        foreach (array_keys($plans) as $slot => $rawId) {
-            $slots[(string) $rawId] = $slot;
+        $metadata = new StaticRuntimeArtifactMetadata();
+        $requirements = $metadata->fallbackRequirements($graph, $plans, $planned['skipped'], $releaseIdentity);
+        if ($strict && $requirements['reasons'] !== []) {
+            throw new ContainerException(
+                "Strict static compilation rejected unsupported definitions:\n- "
+                . implode("\n- ", $requirements['reasons']),
+            );
         }
-        $compiled = array_map(
-            static fn(int|string $id): string => (string) $id,
-            array_keys($plans),
-        );
+        $slots = [];
+        $compiled = [];
+        foreach (array_keys($plans) as $slot => $rawId) {
+            $id = (string) $rawId;
+            $slots[$id] = $slot;
+            $compiled[] = $id;
+        }
 
         $source = new StaticRuntimeRenderer()->render($graph, $plans, $slots);
-        $source = new StaticScopedConstructionGuard()->apply($source, $plans, $slots);
+        if (strlen($source) > StaticRuntimeArtifactMetadata::MAX_RUNTIME_BYTES) {
+            throw new ContainerException('Generated static runtime exceeds its size limit.');
+        }
+
         $digest = hash('xxh128', $source);
-        $metadata = new StaticRuntimeArtifactMetadata();
         $graphIdentity = $metadata->graphIdentity($graph, $plans, $planned['skipped']);
         $manifest = $metadata->withBuildIdentity([
             'abi' => StaticRuntimeArtifactMetadata::ABI,
@@ -63,12 +77,7 @@ final class StaticRuntimeGenerator
             'environment' => $graph->environment(),
             'compiled' => $compiled,
             'skipped' => $planned['skipped'],
-            'fallback' => $metadata->fallbackMetadata(
-                $graph,
-                $plans,
-                $planned['skipped'],
-                $releaseIdentity,
-            ),
+            'fallback' => $requirements['metadata'],
             'artifact' => StaticRuntimeArtifactMetadata::RUNTIME_NAME,
         ]);
         $build = $manifest['build'];
@@ -97,6 +106,7 @@ final class StaticRuntimeGenerator
             'runtime' => $runtime,
             'compiled' => $compiled,
             'skipped' => $planned['skipped'],
+            'fallback_reasons' => $requirements['reasons'],
             'digest' => $digest,
             'graph' => $graphIdentity,
             'build' => $build,
@@ -221,14 +231,15 @@ final class StaticRuntimeGenerator
      */
     private function artifactPath(string $filePath): string
     {
+        clearstatcache(true, $filePath);
         if (!is_link($filePath)) {
             throw new ContainerException(
-                'Static runtime activation pointer is stale or incompatible with InterMix 11.',
+                'Static runtime activation pointer is stale or incompatible with InterMix 12.',
             );
         }
 
         $artifactPath = realpath($filePath);
-        if ($artifactPath === false || !is_file($artifactPath) || !is_readable($artifactPath)) {
+        if ($artifactPath === false) {
             throw new ContainerException("Static runtime artifact is not readable: '$filePath'.");
         }
 
@@ -248,19 +259,8 @@ final class StaticRuntimeGenerator
     }
 
     /**
-     * @param array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
-     *   artifact: string,
-     *   build: string
-     * } $manifest
+     * @phpstan-param RuntimeManifest $manifest
+     * @psalm-param RuntimeManifest $manifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertEnvironmentMatches(
@@ -280,19 +280,8 @@ final class StaticRuntimeGenerator
     }
 
     /**
-     * @param array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
-     *   artifact: string,
-     *   build: string
-     * } $manifest
+     * @phpstan-param RuntimeManifest $manifest
+     * @psalm-param RuntimeManifest $manifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function assertFallbackMatches(
@@ -333,19 +322,8 @@ final class StaticRuntimeGenerator
     }
 
     /**
-     * @param array{
-     *   abi: int,
-     *   intermix_major: int,
-     *   php: string,
-     *   digest: string,
-     *   graph: string,
-     *   environment: ?string,
-     *   compiled: list<string>,
-     *   skipped: array<int|string, string>,
-     *   fallback: array{required: bool, identity_required: bool, ids: list<string>, release_identity: ?string},
-     *   artifact: string,
-     *   build: string
-     * } $manifest
+     * @phpstan-param RuntimeManifest $manifest
+     * @psalm-param RuntimeManifest $manifest
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      * @throws \ReflectionException
      */
@@ -537,30 +515,6 @@ final class StaticRuntimeGenerator
     }
 
     /**
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     */
-    private function validateStagedManifest(string $temporaryPath): void
-    {
-        $contents = file_get_contents($temporaryPath);
-        if (!is_string($contents)) {
-            throw new ContainerException('Unable to validate static runtime manifest.');
-        }
-
-        try {
-            $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new ContainerException(
-                'Static runtime manifest is invalid JSON.',
-                previous: $exception,
-            );
-        }
-
-        if (!is_array($decoded)) {
-            throw new ContainerException('Static runtime manifest must decode to an object.');
-        }
-    }
-
-    /**
      * @throws \RuntimeException
      */
     private function writeStagedBuild(
@@ -569,17 +523,19 @@ final class StaticRuntimeGenerator
         string $manifest,
     ): void {
         AtomicFileWriter::write(
+            $staging . DIRECTORY_SEPARATOR . StaticRuntimeArtifactMetadata::MANIFEST_NAME,
+            $manifest,
+            static function (string $temporaryPath): void {
+                new StaticRuntimeArtifactMetadata()->readManifest($temporaryPath);
+            },
+        );
+
+        AtomicFileWriter::write(
             $staging . DIRECTORY_SEPARATOR . StaticRuntimeArtifactMetadata::RUNTIME_NAME,
             $source,
             function (string $temporaryPath): void {
                 $this->loadRuntime($temporaryPath);
             },
-        );
-
-        AtomicFileWriter::write(
-            $staging . DIRECTORY_SEPARATOR . StaticRuntimeArtifactMetadata::MANIFEST_NAME,
-            $manifest,
-            $this->validateStagedManifest(...),
         );
     }
 }

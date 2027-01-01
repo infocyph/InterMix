@@ -9,6 +9,7 @@ use Infocyph\CacheLayer\Integration\Runwire\RunwireIntegration as CacheLayerRunw
 use Infocyph\InterMix\DI\ContainerBuilder;
 use Infocyph\InterMix\DI\RuntimeContainerInterface;
 use Infocyph\InterMix\DI\ScopeContext;
+use Infocyph\Runwire\CancellationToken;
 use Infocyph\Runwire\Coroutine\CoroutineScope;
 use Infocyph\Runwire\Coroutine\TaskLocal;
 use Infocyph\Runwire\RequestContext;
@@ -17,7 +18,7 @@ use Infocyph\Runwire\RuntimeContext;
 use LogicException;
 
 /**
- * Optional host-owned Runwire 4.0.1 bridge for InterMix request/task scopes.
+ * Optional host-owned Runwire bridge for InterMix request/task scopes.
  *
  * The bridge never creates a Runwire runtime, drives an event loop, completes a
  * request, or closes a borrowed coroutine scope. Those lifecycles stay with the host.
@@ -76,12 +77,15 @@ final class RunwireIntegration
     }
 
     /**
-     * Check caller-supplied request cancellation/deadline and optional coroutine cancellation.
+     * Check the caller-supplied request, coroutine scope and task cancellation token.
      * @throws \Infocyph\Runwire\Exception\CancelledException
      * @throws \LogicException
      */
-    public function checkpoint(?CoroutineScope $scope = null, ?RequestContext $request = null): void
-    {
+    public function checkpoint(
+        ?CoroutineScope $scope = null,
+        ?RequestContext $request = null,
+        ?CancellationToken $taskCancellation = null,
+    ): void {
         $runtime = $this->requireRuntime();
         if ($request !== null) {
             $this->validateRequest($request, $runtime);
@@ -89,6 +93,7 @@ final class RunwireIntegration
         if ($scope !== null && $runtime->supports(RuntimeCapability::RUNWIRE_COROUTINES)) {
             $scope->cancellation()->throwIfCancelled();
         }
+        $taskCancellation?->throwIfCancelled();
     }
 
     /**
@@ -136,6 +141,7 @@ final class RunwireIntegration
      * @param array<string, mixed> $instances
      * @throws \Infocyph\Runwire\Exception\CancelledException
      * @throws \LogicException
+     * @throws \Throwable From the host task-local operations.
      */
     public function withinRequest(
         RequestContext $request,
@@ -171,6 +177,7 @@ final class RunwireIntegration
      * @param callable(RuntimeContainerInterface): mixed $callback
      * @throws \Infocyph\Runwire\Exception\CancelledException
      * @throws \LogicException
+     * @throws \Throwable From the host task-local operations.
      */
     public function withinScopeContext(
         ScopeContext $context,
@@ -185,13 +192,13 @@ final class RunwireIntegration
         try {
             return $this->container->withinScopeContext(
                 $context,
-                fn(RuntimeContainerInterface $container): mixed => $this->shareBoundary(
-                    $context,
-                    $request,
-                    $scope,
-                    $callback,
-                    $container,
-                ),
+                function (RuntimeContainerInterface $container) use ($context, $request, $scope, $callback): mixed {
+                    if ($request !== null && $container->get(RequestContext::class) !== $request) {
+                        throw new LogicException('Borrowed InterMix scope belongs to a different Runwire request.');
+                    }
+
+                    return $this->shareBoundary($context, $request, $scope, $callback, $container);
+                },
             );
         } finally {
             --$this->activeBoundaries;
@@ -210,12 +217,16 @@ final class RunwireIntegration
         callable $callback,
     ): Closure {
         return function () use ($request, $scope, $callback): mixed {
-            $context = $scope->local($this->scopeContextLocal);
-            if (!$context instanceof ScopeContext) {
+            $boundary = $scope->local($this->scopeContextLocal);
+            if (!is_array($boundary) || !($boundary[0] ?? null) instanceof ScopeContext) {
                 throw new LogicException('Runwire child has no inherited InterMix scope context.');
             }
 
-            return $this->withinScopeContext($context, $request, $scope, $callback);
+            if (($boundary[1] ?? null) !== $request) {
+                throw new LogicException('Runwire child request differs from the inherited InterMix boundary.');
+            }
+
+            return $this->withinScopeContext($boundary[0], $request, $scope, $callback);
         };
     }
 
@@ -254,14 +265,11 @@ final class RunwireIntegration
         }
 
         $bound = CacheLayerRunwireIntegration::runtime();
-        if ($bound === null) {
-            return $callback();
-        }
-        if ($bound !== $runtime) {
+        if ($bound !== null && $bound !== $runtime) {
             throw new LogicException('CacheLayer is bound to a different Runwire runtime.');
         }
 
-        return CacheLayerRunwireIntegration::share($request, $scope, $callback);
+        return CacheLayerRunwireIntegration::share($request, $scope, $callback, $runtime);
     }
 
     /**
@@ -299,8 +307,7 @@ final class RunwireIntegration
 
     /**
      * @param callable(RuntimeContainerInterface): mixed $callback
-     * @throws \Infocyph\Runwire\Exception\CancelledException
-     * @throws \LogicException
+     * @throws \Throwable From the callback or the host task-local operations.
      */
     private function shareBoundary(
         ScopeContext $context,
@@ -310,9 +317,8 @@ final class RunwireIntegration
         RuntimeContainerInterface $container,
     ): mixed {
         $runtime = $this->requireRuntime();
-        $hadLocal = $scope !== null && $scope->hasLocal($this->scopeContextLocal);
-        $previous = $scope !== null && $hadLocal ? $scope->local($this->scopeContextLocal) : null;
-        $scope?->setLocal($this->scopeContextLocal, $context);
+        $previous = $scope?->local($this->scopeContextLocal);
+        $scope?->setLocal($this->scopeContextLocal, [$context, $request]);
 
         try {
             return $this->forwardCacheLayer(
@@ -323,7 +329,7 @@ final class RunwireIntegration
             );
         } finally {
             if ($scope !== null) {
-                if ($hadLocal) {
+                if ($previous !== null) {
                     $scope->setLocal($this->scopeContextLocal, $previous);
                 } else {
                     $scope->removeLocal($this->scopeContextLocal);
@@ -335,6 +341,7 @@ final class RunwireIntegration
     /**
      * @throws \Infocyph\Runwire\Exception\CancelledException
      * @throws \LogicException
+     * @throws \Throwable From the host task-local operations.
      */
     private function validateBoundary(
         ?RequestContext $request,
@@ -351,6 +358,7 @@ final class RunwireIntegration
                 );
             }
             $scope->cancellation()->throwIfCancelled();
+            $scope->hasLocal($this->scopeContextLocal);
         }
 
         return $runtime;

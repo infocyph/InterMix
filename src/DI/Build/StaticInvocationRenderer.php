@@ -42,9 +42,9 @@ final class StaticInvocationRenderer
         }
 
         $source = "    private function s{$slot}(): mixed\n    {\n";
-        $source .= new StaticScopeAccessRenderer()->seedGuard($slot, $plan['lifetime'], $id, $guardCaptive);
+        $source .= StaticRuntimeDispatchRenderer::seedGuard($slot, $plan['lifetime'], $id, $guardCaptive);
         $source .= $this->cacheGuard($slot, $plan['lifetime']);
-        $source .= new StaticScopeAccessRenderer()->constructionGuard($plan['lifetime'], $id);
+        $source .= StaticRuntimeDispatchRenderer::constructionGuard($plan['lifetime'], $id);
         if ($resolvingHook) {
             $source .= '        $this->dispatchCompiledResolvingHooks(' . var_export($id, true) . ");\n\n";
         }
@@ -114,13 +114,13 @@ final class StaticInvocationRenderer
         bool $guardCaptive,
     ): string {
         $source = "    private function s{$slot}(): mixed\n    {\n";
-        $source .= new StaticScopeAccessRenderer()->seedGuard($slot, $plan['lifetime'], $id, $guardCaptive);
+        $source .= StaticRuntimeDispatchRenderer::seedGuard($slot, $plan['lifetime'], $id, $guardCaptive);
 
         if ($plan['lifetime'] === LifetimeEnum::Scoped) {
             $source .= "        if (array_key_exists({$slot}, \$scope->resolved)) {\n";
             $source .= "            return \$scope->resolved[{$slot}];\n";
             $source .= "        }\n\n";
-            $source .= new StaticScopeAccessRenderer()->constructionGuard($plan['lifetime'], $id);
+            $source .= StaticRuntimeDispatchRenderer::constructionGuard($plan['lifetime'], $id);
             $source .= $this->statements($plan, $slots);
             $source .= "\n        return \$scope->resolved[{$slot}] = \$result;\n";
         } elseif ($plan['lifetime'] === LifetimeEnum::Singleton) {
@@ -150,9 +150,8 @@ final class StaticInvocationRenderer
 
         $class = '\\' . ltrim($plan['class'], '\\');
         $source = '        $instance = new ' . $class . '(' . implode(', ', $constructorArguments) . ");\n";
-        $islands = new StaticRuntimeIslandRenderer();
-        $source .= $islands->propertyStatements($plan['properties'], $slots);
-        $method = $islands->methodExpression($plan['class'], $plan['invocation'], $slots);
+        $source .= StaticRuntimeIslandRenderer::propertyStatements($plan['properties'], $slots);
+        $method = StaticRuntimeIslandRenderer::methodExpression($plan['class'], $plan['invocation'], $slots);
 
         return $source . "        \$result = {$method};\n";
     }

@@ -26,6 +26,8 @@ trait MacroMix
      */
     protected static array $macros = [];
 
+    private static bool $mutatingMacros = false;
+
     /**
      * Handles dynamic calls to the object.
      *
@@ -115,9 +117,7 @@ trait MacroMix
                         "An object is required to load instance macro {$reflection->getName()}::{$method->getName()}().",
                     );
                 }
-                $macros[$macroName] = $method->isStatic()
-                    ? static fn(mixed ...$args): mixed => $method->invoke(null, ...$args)
-                    : static fn(mixed ...$args): mixed => $method->invoke($instance, ...$args);
+                $macros[$macroName] = self::mixinCallable($method, $instance);
             }
         }
 
@@ -195,18 +195,10 @@ trait MacroMix
             }
             $name = $method->name;
 
-            $macros[$name] = $method->isStatic()
-                ? static fn(mixed ...$args): mixed => $method->invoke(null, ...$args)
-                : static fn(mixed ...$args): mixed => $method->invoke($instance, ...$args);
+            $macros[$name] = self::mixinCallable($method, $instance);
         }
 
-        if (!self::isLockEnabled()) {
-            self::registerMixinUnlocked($macros, $replace);
-
-            return;
-        }
-
-        self::mutate(static fn() => self::registerMixinUnlocked($macros, $replace));
+        self::registerMany($macros, $replace);
     }
 
     /**
@@ -235,17 +227,31 @@ trait MacroMix
         return defined("$class::ENABLE_LOCK") && (bool) constant("$class::ENABLE_LOCK");
     }
 
+    private static function mixinCallable(ReflectionMethod $method, ?object $instance): Closure
+    {
+        $target = $method->isStatic() ? null : $instance;
+
+        return static fn(mixed ...$arguments): mixed => $method->invoke($target, ...$arguments);
+    }
+
     /**
      * @throws \RuntimeException
      */
     private static function mutate(Closure $operation): mixed
     {
+        if (self::$mutatingMacros) {
+            throw new RuntimeException('MacroMix registry mutation is already active.');
+        }
+
         $directory = sys_get_temp_dir() . '/intermix-locks';
         if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
             throw new RuntimeException('Unable to create the InterMix lock directory.');
         }
-        chmod($directory, 0700);
-        $path = $directory . '/macro-' . hash('xxh128', static::class) . '.lock';
+        $path = $directory . '/macro-' . hash('xxh128', self::class) . '.lock';
+        if (is_link($directory) || is_link($path)) {
+            throw new RuntimeException('MacroMix requires a local lock directory and file.');
+        }
+
         $handle = fopen($path, 'c');
         if ($handle === false) {
             throw new RuntimeException('Unable to open the MacroMix mutation lock.');
@@ -256,9 +262,12 @@ trait MacroMix
             throw new RuntimeException('Unable to acquire the MacroMix mutation lock.');
         }
 
+        self::$mutatingMacros = true;
+
         try {
             return $operation();
         } finally {
+            self::$mutatingMacros = false;
             flock($handle, LOCK_UN);
             fclose($handle);
         }
@@ -333,21 +342,15 @@ trait MacroMix
      * @param array<string, callable> $macros
      * @throws \RuntimeException
      */
-    private static function registerMany(array $macros): void
+    private static function registerMany(array $macros, bool $replace = true): void
     {
         if (!self::isLockEnabled()) {
-            foreach ($macros as $name => $macro) {
-                self::registerMacroUnlocked($name, $macro);
-            }
+            self::registerMixinUnlocked($macros, $replace);
 
             return;
         }
 
-        self::mutate(static function () use ($macros): void {
-            foreach ($macros as $name => $macro) {
-                self::registerMacroUnlocked($name, $macro);
-            }
-        });
+        self::mutate(static fn() => self::registerMixinUnlocked($macros, $replace));
     }
 
     /**

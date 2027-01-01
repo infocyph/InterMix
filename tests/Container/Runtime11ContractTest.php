@@ -134,7 +134,13 @@ test('builder rejects statically visible captive dependency graphs', function ()
         ->autowire(Runtime11Scoped::class, Runtime11Scoped::class, lifetime: LifetimeEnum::Scoped)
         ->autowire(Runtime11Captive::class, Runtime11Captive::class);
 
-    expect(fn() => $builder->build())->toThrow(ContainerException::class);
+    $issue = "Singleton '" . Runtime11Captive::class . "' depends on scoped entry '" . Runtime11Scoped::class . "'.";
+    expect($builder->validate())->toContain($issue)
+        ->and(fn() => $builder->validate(strict: true))->toThrow(ContainerException::class, $issue)
+        ->and(fn() => $builder->build())->toThrow(ContainerException::class, $issue);
+
+    $builder->unbind(Runtime11Captive::class);
+    expect($builder->validate())->toBe([]);
 });
 
 test('tagged iteration is lazy and tied to its originating scope', function () {

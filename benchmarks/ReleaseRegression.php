@@ -55,34 +55,6 @@ final class ReleaseRegression
     }
 
     /**
-     * @param non-empty-list<mixed> $results
-     * @return array{php: string, sequential_production_ns: float, fiber_isolated_ns: float, samples: int}
-     * @throws \RuntimeException
-     */
-    private static function aggregateResults(array $results): array
-    {
-        $php = null;
-        $sequential = [];
-        $fiber = [];
-        foreach ($results as $index => $raw) {
-            $result = self::readResult($raw, $index);
-            $php ??= $result['php'];
-            if ($result['php'] !== $php) {
-                throw new RuntimeException('Aggregated benchmark results must use the same PHP version.');
-            }
-            $sequential[] = $result['sequential_production_ns'];
-            $fiber[] = $result['fiber_isolated_ns'];
-        }
-
-        return [
-            'php' => $php,
-            'sequential_production_ns' => self::median($sequential),
-            'fiber_isolated_ns' => self::median($fiber),
-            'samples' => count($results),
-        ];
-    }
-
-    /**
      * @param non-empty-list<mixed> $baselineResults
      * @param non-empty-list<mixed> $currentResults
      * @throws \RuntimeException
@@ -93,33 +65,38 @@ final class ReleaseRegression
         float $maxSequential,
         float $maxFiber,
     ): void {
-        $baseline = self::aggregateResults($baselineResults);
-        $current = self::aggregateResults($currentResults);
-        if ($baseline['samples'] !== $current['samples']) {
+        if (count($baselineResults) !== count($currentResults)) {
             throw new RuntimeException('Baseline and current must have the same number of paired samples.');
         }
-        if ($baseline['php'] !== $current['php']) {
-            throw new RuntimeException('Baseline and current results must use the same PHP version.');
-        }
 
-        $sequential = self::regression(
-            $baseline['sequential_production_ns'],
-            $current['sequential_production_ns'],
-        );
-        $fiber = self::regression($baseline['fiber_isolated_ns'], $current['fiber_isolated_ns']);
+        $baseline = array_map(self::readResult(...), $baselineResults, array_keys($baselineResults));
+        $current = array_map(self::readResult(...), $currentResults, array_keys($currentResults));
+        $php = $baseline[0]['php'];
+        $sequentialPairs = [];
+        $fiberPairs = [];
+        foreach ($baseline as $index => $sample) {
+            $candidate = $current[$index];
+            if ($sample['php'] !== $php || $candidate['php'] !== $php) {
+                throw new RuntimeException('Baseline and current results must use the same PHP version.');
+            }
+            $sequentialPairs[] = self::regression($sample['sequential_production_ns'], $candidate['sequential_production_ns']);
+            $fiberPairs[] = self::regression($sample['fiber_isolated_ns'], $candidate['fiber_isolated_ns']);
+        }
+        $sequential = self::median($sequentialPairs);
+        $fiber = self::median($fiberPairs);
 
         fwrite(
             STDOUT,
             sprintf(
-                "PHP %s release regression comparison (%d paired process samples)\nsequential production: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\nisolated Fiber: %.3f ns -> %.3f ns (%+.2f%%, limit %.2f%%)\n",
-                $current['php'],
-                min($baseline['samples'], $current['samples']),
-                $baseline['sequential_production_ns'],
-                $current['sequential_production_ns'],
+                "PHP %s release regression comparison (%d paired process samples)\nsequential production: %.3f ns -> %.3f ns (paired median %+.2f%%, limit %.2f%%)\nisolated Fiber: %.3f ns -> %.3f ns (paired median %+.2f%%, limit %.2f%%)\n",
+                $php,
+                count($baseline),
+                self::median(array_column($baseline, 'sequential_production_ns')),
+                self::median(array_column($current, 'sequential_production_ns')),
                 $sequential,
                 $maxSequential,
-                $baseline['fiber_isolated_ns'],
-                $current['fiber_isolated_ns'],
+                self::median(array_column($baseline, 'fiber_isolated_ns')),
+                self::median(array_column($current, 'fiber_isolated_ns')),
                 $fiber,
                 $maxFiber,
             ),
@@ -299,8 +276,8 @@ final class ReleaseRegression
      */
     private static function regression(float $baseline, float $current): float
     {
-        if ($baseline <= 0.0) {
-            throw new RuntimeException('Benchmark baseline must be greater than zero.');
+        if ($baseline <= 0.0 || $current <= 0.0 || !is_finite($baseline) || !is_finite($current)) {
+            throw new RuntimeException('Benchmark timings must be finite and greater than zero.');
         }
 
         return (($current / $baseline) - 1.0) * 100.0;

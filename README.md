@@ -10,7 +10,7 @@
 
 InterMix is a PHP 8.4+ dependency-injection and runtime utility library focused on explicit configuration, immutable runtime wiring, scoped execution, compiled resolution, and low host overhead.
 
-InterMix 11 separates configuration from execution. The [11.3 release notes](docs/release-11.3.rst) cover the latest compiler and lifecycle corrections, integration targets, and Fence migration.
+InterMix separates configuration from execution. For version-specific integration and artifact changes, see the [12.0 upgrade guide](docs/upgrade-12.0.rst) and [11.3 release notes](docs/release-11.3.rst).
 
 The runtime architecture remains:
 
@@ -33,8 +33,8 @@ The runtime architecture remains:
 - **Compiled production runtime** — Generate and validate immutable resolution
   artifacts with native scoped inputs while retaining narrow fallbacks for dynamic behavior.
 - **Definition caching** — Warm eligible factory results through a caller-owned
-  PSR-6 pool, including the tested optional CacheLayer 4.2 series, with bounded persistence and configurable fail-open handling.
-- **Runwire integration** — Accept the host's active Runwire 4.0.1 runtime and
+  PSR-6 pool, including optional CacheLayer 4.3, with bounded persistence and configurable fail-open handling.
+- **Runwire integration** — Accept the host's active Runwire 5.0 runtime and
   request/task context, forward it to compatible capabilities such as
   CacheLayer, and leave worker and event-loop ownership with the host.
 - **Closure serialization** — Serialize versioned Closure payloads with
@@ -55,8 +55,8 @@ composer require infocyph/intermix
 Optional integrations:
 
 ~~~bash
-composer require infocyph/cachelayer:^4.2
-composer require infocyph/runwire:^4.0.1
+composer require infocyph/cachelayer:^4.3
+composer require infocyph/runwire:^5.0
 composer require opis/closure:^4.5
 ~~~
 
@@ -229,10 +229,10 @@ Declared `input()` entries compile natively with scoped lifetime. Supply them
 through `withinScope()` seeds; missing inputs and undeclared seeds fail closed.
 Inputs require an active scope and cannot be captured by singleton construction.
 
-InterMix 11.3 retains compiled artifact ABI 3. Rebuild deployment artifacts and
-preloads when upgrading to pick up compiler corrections, and deploy matching graph
-and digest metadata. See [compiled runtimes](docs/di/compiled-resolvers.rst) for
-trusted prevalidated loading.
+InterMix 12.0 uses compiled artifact ABI 3 and manifest major 12. Rebuild
+deployment artifacts and preloads when upgrading, then deploy the matching
+graph and digest metadata. See [compiled runtimes](docs/di/compiled-resolvers.rst)
+for trusted prevalidated loading.
 
 ## Definition cache
 

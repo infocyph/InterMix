@@ -58,7 +58,7 @@ final class RuntimeFeaturesBench
         $this->invokable = new RuntimeInvokable();
         $this->closure = static fn(): int => 1;
         $this->serializedClosure = ClosureSerializer::serialize($this->closure);
-        $this->signedSerializer = ClosureSerializer::signed('runtime-benchmark-key');
+        $this->signedSerializer = ClosureSerializer::signed(random_bytes(32));
         $this->signedSerializedClosure = $this->signedSerializer->serialize($this->closure);
 
         RuntimeUnlockedMacros::macro('instanceMacro', fn(): int => 1);

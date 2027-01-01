@@ -11,6 +11,8 @@ use ReflectionMethod;
 use RuntimeException;
 use Throwable;
 
+require_once __DIR__ . '/BenchmarkInput.php';
+
 final class HostAcceptanceDynamicMarker
 {
     public string $marker = 'dynamic';
@@ -66,14 +68,11 @@ final class HostAcceptance
     {
         $duration = self::floatOption($arguments, 'duration', 30.0);
         $concurrency = self::intOption($arguments, 'concurrency', 1);
-        $mode = self::stringOption($arguments, 'mode', 'dynamic');
+        $mode = BenchmarkInput::mode(self::stringOption($arguments, 'mode', 'dynamic'));
         $soak = self::hasFlag($arguments, 'soak');
 
         if ($duration <= 0.0 || $concurrency < 1) {
             throw new RuntimeException('Duration and concurrency must be positive.');
-        }
-        if (!in_array($mode, ['dynamic', 'production', 'hybrid'], true)) {
-            throw new RuntimeException('Mode must be dynamic, production, or hybrid.');
         }
         if (!class_exists(ContainerBuilder::class)) {
             throw new RuntimeException('Preload the selected Composer autoloader with PHP auto_prepend_file.');
@@ -84,6 +83,19 @@ final class HostAcceptance
         self::warm($calls, $concurrency);
 
         $result = self::measure($calls, $duration, $concurrency, $soak);
+        $extensions = get_loaded_extensions();
+        sort($extensions, SORT_STRING);
+        $opcache = function_exists('opcache_get_status') ? opcache_get_status(false) : false;
+        $opcacheMemory = $opcache['memory_usage'] ?? null;
+        $result['environment'] = [
+            'sapi' => PHP_SAPI,
+            'zend' => zend_version(),
+            'int_bits' => PHP_INT_SIZE * 8,
+            'extensions' => $extensions,
+            'opcache_enabled' => is_array($opcache),
+            'opcache_used_bytes' => is_array($opcacheMemory) ? ($opcacheMemory['used_memory'] ?? null) : null,
+            'jit' => ini_get('opcache.jit'),
+        ];
         $encoded = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
 
         fwrite(STDOUT, $encoded);
@@ -196,6 +208,51 @@ final class HostAcceptance
     private static function invokeSetup(object $target, string $method, array $arguments = []): mixed
     {
         return new ReflectionMethod($target, $method)->invokeArgs($target, $arguments);
+    }
+
+    /**
+     * @throws \ReflectionException
+     * @throws \RuntimeException
+     */
+    private static function legacyRuntime(ContainerBuilder $builder, string $mode): object
+    {
+        if ($mode === 'prevalidated') {
+            throw new RuntimeException('The legacy builder cannot load a prevalidated runtime.');
+        }
+
+        self::invokeSetup($builder, 'singleton', [HostAcceptanceLeaf::class, HostAcceptanceLeaf::class]);
+        self::invokeSetup($builder, 'scoped', [HostAcceptanceRequest::class, HostAcceptanceRequest::class]);
+        self::invokeSetup($builder, 'scoped', [HostAcceptanceHandler::class, HostAcceptanceHandler::class]);
+
+        if ($mode === 'hybrid') {
+            self::invokeSetup(
+                $builder,
+                'bindFactory',
+                [
+                    HostAcceptanceDynamicMarker::class,
+                    static fn(): HostAcceptanceDynamicMarker => new HostAcceptanceDynamicMarker(),
+                    LifetimeEnum::Scoped,
+                ],
+            );
+        }
+
+        if ($mode === 'dynamic') {
+            $runtime = self::invokeSetup($builder, 'development');
+            if (!is_object($runtime)) {
+                throw new RuntimeException('InterMix 10.1 builder did not return a runtime.');
+            }
+
+            return $runtime;
+        }
+
+        $path = self::artifactPath($mode);
+        self::invokeSetup($builder, 'compile', [$path]);
+        $runtime = self::invokeSetup($builder, 'production', [$path]);
+        if (!is_object($runtime)) {
+            throw new RuntimeException('InterMix 10.1 builder did not return a production runtime.');
+        }
+
+        return $runtime;
     }
 
     /**
@@ -548,44 +605,16 @@ final class HostAcceptance
             }
 
             $path = self::artifactPath($mode);
-            $builder->compile($path, strict: $mode === 'production');
+            $report = $builder->compile($path, strict: $mode !== 'hybrid');
 
-            return $builder->production($path);
+            return match ($mode) {
+                'production' => ContainerBuilder::loadProductionArtifact($path, $report['graph']),
+                'prevalidated' => $builder->productionPrevalidated($path, $report['digest']),
+                default => $builder->production($path),
+            };
         }
 
-        self::invokeSetup($builder, 'singleton', [HostAcceptanceLeaf::class, HostAcceptanceLeaf::class]);
-        self::invokeSetup($builder, 'scoped', [HostAcceptanceRequest::class, HostAcceptanceRequest::class]);
-        self::invokeSetup($builder, 'scoped', [HostAcceptanceHandler::class, HostAcceptanceHandler::class]);
-
-        if ($mode === 'hybrid') {
-            self::invokeSetup(
-                $builder,
-                'bindFactory',
-                [
-                    HostAcceptanceDynamicMarker::class,
-                    static fn(): HostAcceptanceDynamicMarker => new HostAcceptanceDynamicMarker(),
-                    LifetimeEnum::Scoped,
-                ],
-            );
-        }
-
-        if ($mode === 'dynamic') {
-            $runtime = self::invokeSetup($builder, 'development');
-            if (!is_object($runtime)) {
-                throw new RuntimeException('InterMix 10.1 builder did not return a runtime.');
-            }
-
-            return $runtime;
-        }
-
-        $path = self::artifactPath($mode);
-        self::invokeSetup($builder, 'compile', [$path]);
-        $runtime = self::invokeSetup($builder, 'production', [$path]);
-        if (!is_object($runtime)) {
-            throw new RuntimeException('InterMix 10.1 builder did not return a production runtime.');
-        }
-
-        return $runtime;
+        return self::legacyRuntime($builder, $mode);
     }
 
     /**

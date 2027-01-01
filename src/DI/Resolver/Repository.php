@@ -143,6 +143,15 @@ class Repository
     }
 
     /**
+     * @return array<string, string>
+     * @internal
+     */
+    public function activeEnvironmentBindings(): array
+    {
+        return $this->environment === null ? [] : ($this->conditionalBindings[$this->environment] ?? []);
+    }
+
+    /**
      * Store changed constructor, method or property metadata and invalidate derived class state.
      *
      * @param array<string, mixed> $data
@@ -202,6 +211,24 @@ class Repository
     public function container(): Container
     {
         return $this->container;
+    }
+
+    /**
+     * Snapshot contextual binding records in stable consumer and dependency order.
+     *
+     * @return array<string, array<string, mixed>>
+     * @internal
+     */
+    public function contextualBindings(): array
+    {
+        $bindings = $this->contextualBindings;
+        foreach ($bindings as &$consumer) {
+            ksort($consumer, SORT_STRING);
+        }
+        unset($consumer);
+        ksort($bindings, SORT_STRING);
+
+        return $bindings;
     }
 
     /**
@@ -467,25 +494,6 @@ class Repository
     }
 
     /**
-     * Expose sorted consumer and dependency identifiers without executable binding values.
-     *
-     * @return array<string, array<int, string>>
-     * @internal
-     */
-    public function getContextualBindingShape(): array
-    {
-        $shape = [];
-        foreach ($this->contextualBindings as $consumer => $bindings) {
-            $dependencies = array_keys($bindings);
-            sort($dependencies, SORT_STRING);
-            $shape[$consumer] = $dependencies;
-        }
-        ksort($shape, SORT_STRING);
-
-        return $shape;
-    }
-
-    /**
      * Expose the optional method selected after class construction.
      */
     public function getDefaultMethod(): ?string
@@ -523,7 +531,7 @@ class Repository
      */
     public function getEnvConcrete(?string $interface): ?string
     {
-        if ($this->environment === null || $interface === null) {
+        if (!isset($this->environment, $interface)) {
             return null;
         }
 

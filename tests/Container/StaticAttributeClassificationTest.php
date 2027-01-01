@@ -175,6 +175,7 @@ it('keeps registered custom property attribute resolvers as targeted runtime isl
 
         expect($report['compiled'])->toContain('consumer')
             ->and($source)->toContain('applyCompiledRuntimePropertyAttribute')
+            ->and($report['fallback_reasons'])->toContain("consumer: property 'StaticRuntimePropertyConsumer::\$value' needs a runtime attribute resolver")
             ->and($consumer->value)->toBe('runtime-property');
     } finally {
         removeStaticAttributeArtifact($path);

@@ -68,31 +68,10 @@ final class StaticRuntimePlanner
     {
         [$plans, $skipped] = $this->buildPlans($graph);
         $plans = $this->expandImplicitClasses($graph, $plans, $skipped);
-        $plans = $this->pruneUnavailableDependencies($plans, $skipped);
-        $plans = $this->pruneCycles($plans, $skipped);
+        $plans = $this->pruneDependencies($plans, $skipped);
         ksort($plans, SORT_STRING);
 
         return ['plans' => $plans, 'skipped' => $skipped];
-    }
-
-    /**
-     * @param array<int|string, mixed> $definitions
-     * @return list<string>
-     */
-    private function aliasCycleIds(array $definitions, string $current): array
-    {
-        $path = [];
-        $positions = [];
-        while (($alias = $definitions[$current] ?? null) instanceof AliasDefinition) {
-            if (isset($positions[$current])) {
-                return array_slice($path, $positions[$current]);
-            }
-            $positions[$current] = count($path);
-            $path[] = $current;
-            $current = $alias->target;
-        }
-
-        return [];
     }
 
     /**
@@ -104,18 +83,20 @@ final class StaticRuntimePlanner
         $plans = [];
         $skipped = [];
         $definitions = $graph->definitions();
-        $aliasCycles = $this->detectAliasCycles($definitions);
+        $aliasTargets = DefinitionGraph::aliasTargets($definitions);
         ksort($definitions, SORT_STRING);
 
         foreach ($definitions as $rawId => $definition) {
             $id = (string) $rawId;
-            if (isset($aliasCycles[$id])) {
+            if ($definition instanceof AliasDefinition && $aliasTargets[$id] === false) {
                 $skipped[$id] = 'alias graph contains a cycle';
 
                 continue;
             }
 
-            $plan = $this->planDefinition($graph, $id, $definition);
+            $plan = is_string($target = $aliasTargets[$id] ?? null)
+                ? $this->planAlias($graph, $target)
+                : $this->planDefinition($graph, $id, $definition);
             if (is_string($plan)) {
                 $skipped[$id] = $plan;
 
@@ -189,27 +170,6 @@ final class StaticRuntimePlanner
                 ...$methodDependencies,
             ])),
         ];
-    }
-
-    /**
-     * @param array<int|string, mixed> $definitions
-     * @return array<int|string, true>
-     */
-    private function detectAliasCycles(array $definitions): array
-    {
-        $cyclic = [];
-        foreach ($definitions as $rawId => $definition) {
-            $id = (string) $rawId;
-            if (!$definition instanceof AliasDefinition) {
-                continue;
-            }
-
-            foreach ($this->aliasCycleIds($definitions, $id) as $cycleId) {
-                $cyclic[$cycleId] = true;
-            }
-        }
-
-        return $cyclic;
     }
 
     /**
@@ -327,18 +287,6 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @param array<int|string, ServicePlan> $plans
-     * @param array<int|string, true> $remaining
-     */
-    private function hasRemainingDependency(array $plans, array $remaining, string $id): bool
-    {
-        return array_any(
-            $plans[$id]['dependencies'],
-            static fn(string $dependency): bool => isset($remaining[$dependency]),
-        );
-    }
-
-    /**
      * @return array{kind: 'class', class: class-string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, postMethod: MethodPlan|null, dependencies: list<string>}|string
      * @throws \ReflectionException
      */
@@ -414,17 +362,8 @@ final class StaticRuntimePlanner
     }
 
     /** @return array{kind: 'alias', target: string, lifetime: LifetimeEnum, arguments: list<ServiceArgument>, properties: list<PropertyPlan>, dependencies: list<string>} */
-    private function planAlias(
-        DefinitionGraph $graph,
-        AliasDefinition $definition,
-    ): array {
-        $target = $definition->target;
-        $definitions = $graph->definitions();
-
-        while (($alias = $definitions[$target] ?? null) instanceof AliasDefinition) {
-            $target = $alias->target;
-        }
-
+    private function planAlias(DefinitionGraph $graph, string $target): array
+    {
         return [
             'kind' => 'alias',
             'target' => $target,
@@ -452,7 +391,7 @@ final class StaticRuntimePlanner
     }
 
     /**
-     * @return ServicePlan|string
+     * @return ClassPlan|FactoryPlan|InvocationPlan|ValuePlan|InputPlan|string
      * @throws \ReflectionException
      */
     private function planDefinition(DefinitionGraph $graph, string $id, mixed $definition): array|string
@@ -461,9 +400,6 @@ final class StaticRuntimePlanner
             return 'service requires the dynamic runtime';
         }
 
-        if ($definition instanceof AliasDefinition) {
-            return $this->planAlias($graph, $definition);
-        }
         if ($definition instanceof InputDefinition) {
             return [
                 'kind' => 'input',
@@ -513,53 +449,30 @@ final class StaticRuntimePlanner
      * @param array<int|string, string> $skipped
      * @return array<int|string, ServicePlan>
      */
-    private function pruneCycles(array $plans, array &$skipped): array
+    private function pruneDependencies(array $plans, array &$skipped): array
     {
-        $remaining = array_fill_keys(array_keys($plans), true);
-        do {
-            $changed = false;
-            foreach (array_keys($remaining) as $rawId) {
-                $id = (string) $rawId;
-                if ($this->hasRemainingDependency($plans, $remaining, $id)) {
-                    continue;
-                }
-                unset($remaining[$id]);
-                $changed = true;
-            }
-        } while ($changed);
-
-        foreach (array_keys($remaining) as $rawId) {
-            $id = (string) $rawId;
-            $skipped[$id] = 'static dependency graph contains or depends on a cycle';
+        $dependents = DefinitionGraph::dependents($plans);
+        $missing = array_keys(array_diff_key($dependents, $plans));
+        $unavailable = DefinitionGraph::dependentCauses($missing, $dependents);
+        foreach (array_intersect_key($unavailable, $plans) as $id => $dependency) {
+            $skipped[$id] = "dependency '{$dependency}' is not statically compiled";
             unset($plans[$id]);
         }
 
-        return $plans;
-    }
-
-    /**
-     * @param array<int|string, ServicePlan> $plans
-     * @param array<int|string, string> $skipped
-     * @return array<int|string, ServicePlan>
-     */
-    private function pruneUnavailableDependencies(array $plans, array &$skipped): array
-    {
-        $dependencies = array_map(static fn(array $plan): array => $plan['dependencies'], $plans);
-        do {
-            $changed = false;
-            foreach ($dependencies as $id => $required) {
-                foreach ($required as $dependency) {
-                    if (isset($plans[$dependency])) {
-                        continue;
-                    }
-                    $skipped[$id] = "dependency '$dependency' is not statically compiled";
-                    unset($plans[$id], $dependencies[$id]);
-                    $changed = true;
-
-                    break;
+        $remaining = array_map(static fn(array $plan): int => count($plan['dependencies']), $plans);
+        $ready = array_keys(array_filter($remaining, static fn(int $count): bool => $count === 0));
+        while (($id = array_pop($ready)) !== null) {
+            unset($remaining[$id]);
+            foreach ($dependents[$id] ?? [] as $dependent) {
+                if (isset($remaining[$dependent]) && --$remaining[$dependent] === 0) {
+                    $ready[] = $dependent;
                 }
             }
-        } while ($changed);
+        }
+        foreach ($remaining as $id => $_) {
+            $skipped[$id] = 'static dependency graph contains or depends on a cycle';
+            unset($plans[$id]);
+        }
 
         return $plans;
     }

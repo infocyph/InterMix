@@ -2,15 +2,16 @@
 Runwire and Cache Integration
 ================================================
 
-InterMix 11 keeps runtime and cache providers optional. Normal PHP execution does
-not require Runwire or CacheLayer.
+InterMix runs with PHP and its PSR interfaces. Add Runwire for host context
+propagation or a PSR-6 provider for definition caching.
 
 Supported targets
 -----------------
 
-The current InterMix integration matrix targets ``infocyph/runwire:^4.0.1`` and
-``infocyph/cachelayer:^4.2``. Core definition caching remains a PSR-6 boundary;
-production InterMix code does not require CacheLayer.
+The integration targets are ``infocyph/runwire:^5.0`` and
+``infocyph/cachelayer:^4.3``. The Runwire package requires 64-bit PHP 8.4 or
+later in the 8.x series and ``ext-filter``. The core definition cache accepts
+any PSR-6 pool. See :doc:`upgrade-12.0` for deployment and migration.
 
 Runwire ownership
 -----------------
@@ -81,11 +82,15 @@ The host must await or join child work before completing the request boundary.
 CacheLayer forwarding
 ---------------------
 
-When using the supported CacheLayer 4.2 series, InterMix forwards the same ``RuntimeContext``,
-``RequestContext`` and ``CoroutineScope`` through CacheLayer's existing Runwire
-integration. Only one host-designated bridge should use
-``ownsCacheLayerLifecycle: true``. Borrower bridges never release a downstream
-worker binding. A conflicting live RuntimeContext is rejected.
+InterMix shares the same ``RuntimeContext``, ``RequestContext`` and
+``CoroutineScope`` with CacheLayer for the duration of the callback, including
+when CacheLayer has no worker binding. A matching outer CacheLayer context is
+restored when the callback returns or throws. InterMix rejects a conflicting
+active CacheLayer runtime.
+
+Leave ``ownsCacheLayerLifecycle`` at its default of ``false`` to borrow context.
+Set it to ``true`` on the single host-designated bridge that should acquire and
+release a CacheLayer worker binding.
 
 Definition caching
 ------------------
@@ -110,8 +115,8 @@ closures, resources, cyclic arrays, over-depth values and over-budget values are
 not admitted. Cache keys are opaque and isolate the explicit namespace, generation, selected
 environment (including unset versus a literal name), and service ID. Reuse the
 same deployment generation across equivalent builders, and change it on release
-or cache policy changes. Previously populated environment-agnostic entries will
-miss after this fix and can be retired using provider retention policy.
+or cache policy changes. InterMix 12 uses a new explicit key format.
+Retire older entries using the provider retention policy.
 
 Cache-provider lifecycle, invalidation, topology and transport configuration stay
 with the supplied PSR-6 provider. InterMix does not create or infer a cache
@@ -126,8 +131,11 @@ Definition-cache failures are fail-open by default. Pass ``failOpen: false`` to
 Runwire context mismatches fail closed. Completed, canceled, deadline-expired
 or differently bound requests, conflicting CacheLayer worker bindings, and
 coroutine scopes supplied without ``RUNWIRE_COROUTINES`` capability are rejected.
-Call ``checkpoint(scope, request)`` at explicit cancellation boundaries when
-request cancellation should be checked during work, not only on entry.
+An attached child must use the request that owns the captured DI scope, even
+when two requests share a runtime. Check cancellation during work with
+``checkpoint(scope, request)``. When the host has the current task's token,
+pass it as ``taskCancellation:`` to check task-specific cancellation as well.
+The host retains ownership of the task and its token.
 A bridge configured with ``ownsCacheLayerLifecycle: true`` releases the downstream
 worker binding only when it actually created that binding; an existing
 compatible host-owned binding remains with its original owner.

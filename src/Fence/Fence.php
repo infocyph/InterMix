@@ -1,6 +1,5 @@
 <?php
 
-// src/Fence/Fence.php
 declare(strict_types=1);
 
 namespace Infocyph\InterMix\Fence;
@@ -11,15 +10,10 @@ use InvalidArgumentException;
 
 trait Fence
 {
-    private const int REQUIREMENT_CACHE_LIMIT = 256;
-
     private const string SINGLE_SLOT = '__single';
 
-    /** @var array<string, bool> */
-    private static array $classExistsCache = [];
-
-    /** @var array<string, bool> */
-    private static array $extensionExistsCache = [];
+    /** @var array<class-string, array<int|string, true>> */
+    private static array $constructing = [];
 
     /** @var array<class-string, array<int|string, object>> */
     private static array $instances = [];
@@ -101,27 +95,32 @@ trait Fence
         $class = static::class;
         $slot = self::slotFor($key);
 
-        // Fast path – instance already exists
-        if (isset(self::$instances[$class][$slot])) {
+        $instance = self::$instances[$class][$slot] ?? null;
+        if ($instance !== null) {
             /** @var static $instance */
-            $instance = self::$instances[$class][$slot];
-
             return $instance;
         }
 
-        self::checkRequirements($constraints);
-
-        $limit = self::getLimit();
-        if (count(self::$instances[$class] ?? []) >= $limit) {
-            throw new LimitExceededException(
-                'Instance limit of ' . $limit . ' exceeded for ' . static::class,
-            );
+        if (isset(self::$constructing[$class][$slot])) {
+            throw new LimitExceededException("Fence instance '{$slot}' is already being constructed for '{$class}'.");
         }
 
-        $created = new static();
-        self::$instances[$class][$slot] = $created;
+        self::$constructing[$class][$slot] = true;
 
-        return $created;
+        try {
+            self::checkRequirements($constraints);
+            $limit = self::getLimit();
+            if (count(self::$instances[$class] ?? []) + count(self::$constructing[$class]) > $limit) {
+                throw new LimitExceededException('Instance limit of ' . $limit . ' exceeded for ' . $class);
+            }
+
+            return self::$instances[$class][$slot] = new static();
+        } finally {
+            unset(self::$constructing[$class][$slot]);
+            if (self::$constructing[$class] === []) {
+                unset(self::$constructing[$class]);
+            }
+        }
     }
 
     /** Reset created instances and restore the class-declared limit. */
@@ -162,12 +161,8 @@ trait Fence
 
         $extensions = self::normalizeRequirements($c['extensions'] ?? [], 'extensions');
         $classes = self::normalizeRequirements($c['classes'] ?? [], 'classes');
-        if ($extensions === [] && $classes === []) {
-            return;
-        }
-
-        $missingE = self::findMissingExtensions($extensions);
-        $missingC = self::findMissingClasses($classes);
+        $missingE = array_filter($extensions, static fn(string $name): bool => $name !== '' && !extension_loaded($name));
+        $missingC = array_filter($classes, static fn(string $name): bool => $name !== '' && !class_exists($name));
 
         if ($missingE === [] && $missingC === []) {
             return;
@@ -176,67 +171,6 @@ trait Fence
         throw new RequirementException(
             'Requirements not met: ' . self::formatMissingRequirements($missingE, $missingC),
         );
-    }
-
-    /**
-     * @param array<string, bool> $cache
-     */
-    private static function evictRequirementCacheEntryIfNeeded(array &$cache): void
-    {
-        if (count($cache) >= self::REQUIREMENT_CACHE_LIMIT) {
-            unset($cache[array_key_first($cache)]);
-        }
-    }
-
-    /**
-     * @param array<int, string> $required
-     * @return array<int, string>
-     */
-    private static function findMissingClasses(array $required): array
-    {
-        $missing = [];
-
-        foreach ($required as $class) {
-            if ($class === '') {
-                continue;
-            }
-
-            if (!isset(self::$classExistsCache[$class]) && class_exists($class)) {
-                self::evictRequirementCacheEntryIfNeeded(self::$classExistsCache);
-                self::$classExistsCache[$class] = true;
-            }
-            if (!isset(self::$classExistsCache[$class])) {
-                $missing[] = $class;
-            }
-        }
-
-        return $missing;
-    }
-
-    /**
-     * @param array<int, string> $required
-     * @return array<int, string>
-     */
-    private static function findMissingExtensions(array $required): array
-    {
-        $missing = [];
-
-        foreach ($required as $extension) {
-            if ($extension === '') {
-                continue;
-            }
-
-            $cacheKey = strtolower($extension);
-            if (!isset(self::$extensionExistsCache[$cacheKey]) && extension_loaded($extension)) {
-                self::evictRequirementCacheEntryIfNeeded(self::$extensionExistsCache);
-                self::$extensionExistsCache[$cacheKey] = true;
-            }
-            if (!isset(self::$extensionExistsCache[$cacheKey])) {
-                $missing[] = $extension;
-            }
-        }
-
-        return $missing;
     }
 
     /**

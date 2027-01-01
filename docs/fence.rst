@@ -260,3 +260,9 @@ Best Practices
 * If you want to cap how many objects can coexist, use ``Limit``.
 * To enforce startup requirements, pass a constraints array to ``::instance()`` and catch ``RequirementException``.
 * Prefer ``countInstances()``, ``hasInstance()`` and ``getKeys()`` for runtime inspection; use ``getInstances()`` mainly for debug/tests.
+
+Fence checks requirements when creating a new instance. The registry counts
+construction in progress toward the limit. A Fiber that tries to create the
+same slot while its constructor is running receives a ``LimitExceededException``.
+If construction throws, the slot can be retried. ``clearInstances()`` clears
+published instances while their callers retain any references they hold.

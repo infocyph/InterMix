@@ -17,6 +17,12 @@ readonly class BatchBConsumer
         public bool $enabled,
         public ?string $label,
     ) {}
+
+    /** @return array{int, BatchBEnvironmentService} */
+    public function report(int $limit, BatchBEnvironmentService $service): array
+    {
+        return [$limit, $service];
+    }
 }
 
 final readonly class BatchBReportConsumer extends BatchBConsumer {}
@@ -41,14 +47,19 @@ test('named contextual literals and environment aliases have dynamic and compile
     $builder->when(BatchBReportConsumer::class)->needs('$label')->giveValue('report');
     $report = $builder->compile($path, strict: true);
     try {
-        foreach ([$builder->build(), $builder->production($path)] as $runtime) {
+        $sourceFree = ContainerBuilder::loadProductionArtifact($path, $report['graph'], 'test');
+        foreach ([$builder->build(), $builder->production($path), $sourceFree] as $runtime) {
             $consumer = $runtime->get(BatchBConsumer::class);
             if (!$consumer instanceof BatchBConsumer) {
                 throw new RuntimeException('Expected contextual consumer.');
             }
             $reportConsumer = testRequireInstance($runtime->get(BatchBReportConsumer::class), BatchBReportConsumer::class);
             $tagged = iterator_to_array($runtime->tagged('batch-b-contextual'));
-            expect($reportConsumer->limit)->toBe(100)
+            $fresh = $runtime->make(BatchBReportConsumer::class);
+            expect($runtime->invoke([$reportConsumer, 'report']))->toBe([100, $reportConsumer->service])
+                ->and($fresh->limit)->toBe(100)
+                ->and($fresh->label)->toBe('report')
+                ->and($reportConsumer->limit)->toBe(100)
                 ->and($reportConsumer->enabled)->toBeTrue()
                 ->and($reportConsumer->label)->toBe('report')
                 ->and($reportConsumer->service)->toBe($consumer->service)

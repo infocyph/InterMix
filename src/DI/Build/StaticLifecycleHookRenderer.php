@@ -33,7 +33,7 @@ final class StaticLifecycleHookRenderer
         bool $guardCaptive = true,
     ): string {
         $source = "    private function s{$slot}(): mixed\n    {\n";
-        $source .= new StaticScopeAccessRenderer()->seedGuard($slot, $lifetime, $id, $guardCaptive);
+        $source .= StaticRuntimeDispatchRenderer::seedGuard($slot, $lifetime, $id, $guardCaptive);
         if ($lifetime === LifetimeEnum::Scoped) {
             $source .= "        if (isset(\$scope->resolved[{$slot}])) {\n";
             $source .= "            return \$scope->resolved[{$slot}];\n";
@@ -43,7 +43,7 @@ final class StaticLifecycleHookRenderer
             $source .= "            return \$this->v{$slot};\n";
             $source .= "        }\n\n";
         }
-        $source .= new StaticScopeAccessRenderer()->constructionGuard($lifetime, $id);
+        $source .= StaticRuntimeDispatchRenderer::constructionGuard($lifetime, $id);
         if ($graph->hasResolvingHook($id)) {
             $source .= '        $this->dispatchCompiledResolvingHooks(' . var_export($id, true) . ");\n\n";
         }
@@ -73,7 +73,7 @@ final class StaticLifecycleHookRenderer
         bool $guardCaptive = true,
     ): string {
         $source = "    private function s{$slot}(): mixed\n    {\n";
-        $source .= new StaticScopeAccessRenderer()->seedGuard($slot, $lifetime, $id, $guardCaptive);
+        $source .= StaticRuntimeDispatchRenderer::seedGuard($slot, $lifetime, $id, $guardCaptive);
         if ($lifetime === LifetimeEnum::Scoped) {
             $source .= "        if (array_key_exists({$slot}, \$scope->resolved)) {\n";
             $source .= "            return \$scope->resolved[{$slot}];\n";
@@ -83,7 +83,7 @@ final class StaticLifecycleHookRenderer
             $source .= "            return \$this->{$singletonStore}[{$slot}];\n";
             $source .= "        }\n\n";
         }
-        $source .= new StaticScopeAccessRenderer()->constructionGuard($lifetime, $id);
+        $source .= StaticRuntimeDispatchRenderer::constructionGuard($lifetime, $id);
         if ($graph->hasResolvingHook($id)) {
             $source .= '        $this->dispatchCompiledResolvingHooks(' . var_export($id, true) . ");\n\n";
         }

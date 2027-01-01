@@ -85,7 +85,7 @@ final readonly class CompiledInputCapturingSingleton
     }
 }
 
-/** @param array{compiled: list<string>, skipped: array<int|string, string>, digest: string, graph: string, build: string, artifact: string} $report */
+/** @param array{digest: string, graph: string, ...} $report */
 function loadInputArtifact(string $loader, string $path, array $report): ProductionContainer
 {
     return $loader === 'compiled'
@@ -490,15 +490,16 @@ it('loads and seeds an input artifact in a fresh process with no source graph', 
         ->and($process->getOutput())->toBe('fresh');
 })->with(['compiled', 'prevalidated']);
 
-it('rejects manifest tampering and incompatible artifact versions with native inputs', function (string $loader, string $field, mixed $value) {
+it('rejects manifest tampering and incompatible artifact versions with native inputs', function (string $loader, string $field, mixed $value, string $message = '') {
     $manifestPath = dirname(testRequireCompilationReport($this->report)['artifact']) . '/manifest.json';
     $manifest = readInputManifest($manifestPath);
     $manifest[$field] = $value;
     file_put_contents($manifestPath, json_encode($manifest, JSON_THROW_ON_ERROR));
-    expect(fn() => loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report)))->toThrow(ContainerException::class);
+    expect(fn() => loadInputArtifact($loader, $this->path, testRequireCompilationReport($this->report)))
+        ->toThrow(ContainerException::class, $message);
 })->with(['compiled', 'prevalidated'])->with([
     'old ABI' => ['abi', 1],
-    'wrong major' => ['intermix_major', 10],
+    'previous major' => ['intermix_major', 11, 'generated for a different InterMix major'],
     'wrong PHP' => ['php', '8.3'],
     'changed digest' => ['digest', str_repeat('0', 32)],
     'invalid fallback' => ['fallback', ['required' => false]],

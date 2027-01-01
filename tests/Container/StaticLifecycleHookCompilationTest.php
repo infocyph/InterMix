@@ -211,6 +211,26 @@ it('fails closed when a hooked artifact is loaded without its runtime hook graph
     }
 });
 
+it('rejects runtime scope hooks in strict mode before activating an artifact', function (): void {
+    $builder = ContainerBuilder::create()
+        ->value('answer', 42)
+        ->releaseIdentity('intermix-test')
+        ->onScopeLeave('request', static function (): void {});
+    $path = staticLifecycleHookArtifactPath();
+
+    try {
+        expect(fn(): array => $builder->compile($path, strict: true))
+            ->toThrow(ContainerException::class, "scope 'request': scope-leave hook needs the runtime graph")
+            ->and(is_file($path))->toBeFalse();
+
+        $report = $builder->compile($path);
+        expect($report)->toHaveKey('fallback_reasons', ["scope 'request': scope-leave hook needs the runtime graph"])
+            ->and($builder->production($path)->get('answer'))->toBe(42);
+    } finally {
+        removeStaticLifecycleHookArtifact($path);
+    }
+});
+
 it('emits no lifecycle-hook calls for an artifact without hooks', function () {
     $builder = ContainerBuilder::create(uniqid('static_hook_free_'))
         ->releaseIdentity('intermix-test');

@@ -227,22 +227,6 @@ final class InvocationManager
     }
 
     /**
-     * Inject missing callable arguments while preserving caller-supplied argument overrides.
-     *
-     * @param array<int|string, mixed> $arguments
-     * @throws \Infocyph\InterMix\Exceptions\ContainerException
-     * @throws \Psr\Cache\InvalidArgumentException
-     * @throws \ReflectionException
-     * @throws \InvalidArgumentException
-     * @throws \Exception
-     * @throws \Throwable
-     */
-    public function invoke(callable $callable, array $arguments = []): mixed
-    {
-        return ContainerAccess::resolver($this->container)->closureSettler($callable, $arguments);
-    }
-
-    /**
      * Construct a fresh class instance without returning its cached lifetime instance.
      *
      * @template T of object

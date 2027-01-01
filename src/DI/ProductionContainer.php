@@ -511,8 +511,9 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         }
 
         if ($this->fallback instanceof ConfigurationContainer) {
-            foreach ($this->fallback->findByTag($tag) as $id => $value) {
-                $matches[$id] ??= $value;
+            $ids = array_fill_keys($this->fallback->getRepository()->getIdsByTag($tag), true);
+            foreach (array_diff_key($ids, $matches) as $id => $_) {
+                $matches[$id] = $this->get((string) $id);
             }
         }
 
@@ -952,10 +953,8 @@ abstract class ProductionContainer implements RuntimeContainerInterface
         array $compiledIds,
         ?ConfigurationContainer $fallback,
     ): iterable {
-        $seen = [];
         foreach ($compiledIds as $id) {
             $this->assertTaggedScope($scopeContext);
-            $seen[$id] = true;
             yield $id => $this->get($id);
         }
 
@@ -963,10 +962,11 @@ abstract class ProductionContainer implements RuntimeContainerInterface
             return;
         }
 
-        foreach ($fallback->tagged($tag) as $id => $value) {
+        $seen = array_fill_keys($compiledIds, true);
+        foreach ($fallback->getRepository()->getIdsByTag($tag) as $id) {
             if (!isset($seen[$id])) {
                 $this->assertTaggedScope($scopeContext);
-                yield $id => $value;
+                yield $id => $this->get($id);
             }
         }
     }
