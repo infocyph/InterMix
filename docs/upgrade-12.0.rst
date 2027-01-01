@@ -20,6 +20,9 @@ active request and coroutine scope on entry and await child work before leaving
 the boundary. Borrowed CacheLayer context is now available during that callback
 even without a CacheLayer worker binding. The host remains responsible for
 completing its requests and managing workers, event loops and coroutine scopes.
+A child using a captured InterMix scope passes the same ``RequestContext`` as
+its owner. When a host exposes its current task's cancellation token, pass it
+as the optional ``taskCancellation`` argument to ``checkpoint()``.
 See :doc:`integrations` for examples.
 
 Compiled runtime and preload
@@ -42,6 +45,34 @@ the application, compiled artifacts and preload together and restart workers
 to pick up the new code. Roll back by reactivating the complete previous
 installation, including its matching artifacts and preload.
 
+Definition and invocation contracts
+-----------------------------------
+
+``value()`` and contextual ``giveValue()`` snapshot array data when the recipe
+is declared. Configure large execution-owned data as a scoped input. Input
+lifetime remains scoped in every environment. A plain ``validate()`` call
+reports singleton capture of scoped dependencies without running service
+factories.
+
+A named argument wins when the same fixed parameter is supplied positionally.
+Variadic arguments retain named keys, and reference parameters can use
+caller-owned array references in dynamic invocation. Deploy a fallback graph
+when a compiled service depends on a constructor requiring reference binding.
+See :doc:`di/definitions` and :doc:`di/invocation`.
+
+The internal ``Repository::getContextualBindingShape()`` helper has moved to
+``DefinitionGraph::contextualBindingShape()``. The shape now comes from the
+frozen graph.
+
+Definition cache
+----------------
+
+Explicit definition caching uses the ``imx12.`` key format, so equivalent 11.x
+cache entries are cold after an upgrade. Retire the old keys through your
+pool's retention policy. Warmup commits batches of up to 128 items and can
+leave earlier batches committed if a later one fails. Use a new generation
+when deployment wiring or factories change. See :doc:`di/cache`.
+
 Downstream model binding
 ------------------------
 
@@ -56,3 +87,12 @@ Debug trace context
 Trace context now keeps bounded scalar diagnostics. Objects and arrays appear
 as type names, and credential-like fields are redacted. Formatters and
 exporters should use scalar context values.
+
+Fence and MacroMix
+------------------
+
+Fence includes in-progress constructions in the limit for each concrete class.
+A concurrent attempt on the same slot receives ``LimitExceededException``.
+With ``ENABLE_LOCK``, inherited MacroMix registries share the declaring
+class's mutation lock and reject reentrant mutation. See :doc:`fence` and
+:doc:`remix/macro-mix`.
