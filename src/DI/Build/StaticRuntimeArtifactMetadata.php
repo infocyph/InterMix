@@ -458,7 +458,7 @@ final class StaticRuntimeArtifactMetadata
 
     /**
      * @param array<array-key, mixed> $value
-     * @return array<array-key, mixed>
+     * @return array<array-key, array<array-key, mixed>|scalar|null>
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function identityArray(array $value, int $depth, int &$remaining): array
@@ -472,7 +472,7 @@ final class StaticRuntimeArtifactMetadata
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<string, array<array-key, mixed>|scalar|null>
      * @throws \Infocyph\InterMix\Exceptions\ContainerException
      */
     private function identityObject(object $value, int $depth, int &$remaining): array
@@ -494,8 +494,11 @@ final class StaticRuntimeArtifactMetadata
         };
     }
 
-    /** @throws \Infocyph\InterMix\Exceptions\ContainerException */
-    private function identityValue(mixed $value, int $depth, int &$remaining): mixed
+    /**
+     * @return array<array-key, mixed>|bool|float|int|string|null
+     * @throws \Infocyph\InterMix\Exceptions\ContainerException
+     */
+    private function identityValue(mixed $value, int $depth, int &$remaining): array|bool|float|int|string|null
     {
         if (--$remaining < 0) {
             throw new ContainerException('Static runtime graph identity exceeds its node limit.');
