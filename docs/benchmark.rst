@@ -20,12 +20,20 @@ The suites cover dynamic and compiled resolution, definition caching, request pa
 Release regression
 ------------------
 
-benchmarks/ReleaseRegression.php compares the immutable 10.1.1 and 11.2.1 baselines with the current candidate on PHP 8.4, 8.5 and 8.6. It remains a mandatory diagnostic signal for hot-path regressions.
+``benchmarks/ReleaseRegression.php`` compares the release candidate with the
+published InterMix 11.3 revision on PHP 8.4, 8.5 and 8.6. Its paired-median
+limits are 3% for sequential production lookups and 5% for isolated Fiber work.
 
 Representative host acceptance
 ------------------------------
 
-benchmarks/HostAcceptance.php measures equivalent persistent-host request/job work using version-specific setup outside the measured loop. Dynamic mode is measured across the full concurrency curve, while generated production and hybrid-fallback modes are measured at the representative c32 point on PHP 8.4, 8.5 and 8.6. Provider acceptance separately exercises the Runwire 4.0.1 and CacheLayer 4.2 host boundaries.
+``benchmarks/HostAcceptance.php`` measures equivalent persistent-host work with
+version-specific setup outside the measured loop. Dynamic mode runs at
+concurrency 1, 8, 32 and 64. Strict source-free production and hybrid modes run
+at concurrency 32 on PHP 8.4, 8.5 and 8.6. The trusted prevalidated mode also
+runs at concurrency 32 on PHP 8.5. Provider acceptance exercises Runwire 5.0
+and CacheLayer 4.3. Isolated package tests cover the older bridge combinations
+listed in :doc:`upgrade-12.0`.
 
 It records:
 
@@ -41,7 +49,12 @@ It records:
 
 The workload is closed-loop and has no external request queue, so it reports that queue model explicitly instead of publishing a fabricated queue-depth value.
 
-The release comparison uses seven alternating baseline/candidate process pairs plus two five-minute sustained baseline/candidate pairs run in opposite orders. Both throughput gates retain the 2% regression ceiling; the balanced long-run ordering reduces host-frequency and thermal drift without widening the budget. Tail-latency and resource ceilings use the worst observed five-minute baseline/candidate evidence. Response validation is mandatory; invalid or failed responses never count as successful throughput.
+The runner first compares 11.3 with itself and requires less than 2% median
+absolute RPM variation across seven pairs. The release comparison then uses
+seven alternating 30-second baseline/candidate pairs and two five-minute pairs
+run in opposite orders. Both throughput gates retain the 2% regression ceiling.
+Tail-latency and resource ceilings use the worst five-minute observations.
+Only correct, completed responses count toward successful throughput.
 
 A component microbenchmark is diagnostic evidence, not proof of application-level performance.
 
